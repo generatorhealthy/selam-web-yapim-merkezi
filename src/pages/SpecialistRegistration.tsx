@@ -1,14 +1,8 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import FileUpload from "@/components/FileUpload";
 import RegistrationAnalyticsTracker from "@/components/RegistrationAnalyticsTracker";
@@ -22,8 +16,11 @@ import { isValidEmail, normalizeTrMobile } from "@/lib/registrationForm";
 import { saveSpecialistProfileOnce } from "@/lib/registrationCompletion";
 import {
   User, Mail, Lock, Stethoscope, MapPin, GraduationCap, Camera, Sparkles,
-  Check, ChevronRight, ChevronLeft, Shield, Loader2, Eye, EyeOff, CreditCard, Calculator
+  Check, Loader2, Eye, EyeOff, Calculator, Phone, ShieldCheck, Gift, ArrowLeft, ArrowRight,
+  Minus, Plus, Info, ChevronDown, Search, Star, Building2, Briefcase, Globe, Users, Wand2, RefreshCw,
+  AlertCircle, Award, Heart, HelpCircle, X, FileText, BadgeCheck
 } from "lucide-react";
+import "./specialist-registration.css";
 
 const PRIORITY_SPECIALTIES = [
   "Psikolog", "Psikolojik Danışmanlık", "Klinik Psikolog", "Aile Danışmanı", "Cildiye", "Kadın Doğum ve Hastalıkları", "Diş Hekimi"
@@ -59,6 +56,26 @@ interface FAQItem {
   question: string;
   answer: string;
 }
+
+const Field = ({ label, required, icon: Icon, children }: { label: string; required?: boolean; icon?: any; children: ReactNode }) => (
+  <div className="sr-field">
+    <label className="sr-label">{label}{required && <span className="sr-req"> *</span>}</label>
+    <div className={`sr-input-wrap${Icon ? " has-icon" : ""}`}>
+      {Icon && <Icon className="sr-input-ic" />}
+      {children}
+    </div>
+  </div>
+);
+
+const NavButtons = ({ onBack, onNext, nextLabel, loading, loadingLabel, disabledBack }: { onBack?: () => void; onNext: () => void; nextLabel: string; loading?: boolean; loadingLabel?: string; disabledBack?: boolean }) => (
+  <div className="sr-nav">
+    {onBack && <button type="button" className="sr-back" onClick={onBack} disabled={disabledBack} aria-label="Geri"><ArrowLeft className="w-5 h-5" /></button>}
+    <button type="button" className="sr-next" onClick={onNext} disabled={loading}>
+      {loading ? <><Loader2 className="w-5 h-5 animate-spin" />{loadingLabel}</> : <>{nextLabel}{nextLabel === "Devam Et" && <ArrowRight className="w-5 h-5" />}</>}
+    </button>
+  </div>
+);
+
 
 const SpecialistRegistration = () => {
   const navigate = useNavigate();
@@ -168,6 +185,15 @@ const SpecialistRegistration = () => {
   const [bio, setBio] = useState("");
   const [interests, setInterests] = useState<string[]>([]);
   const [referralCode, setReferralCode] = useState("");
+  const [specialtyOpen, setSpecialtyOpen] = useState(false);
+  const [specialtyQuery, setSpecialtyQuery] = useState("");
+  const specialtyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!specialtyOpen) return;
+    const close = (e: MouseEvent) => { if (specialtyRef.current && !specialtyRef.current.contains(e.target as Node)) setSpecialtyOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [specialtyOpen]);
 
   // Kapasite Öngörü Aracı — yalnızca kullanıcının kendi girdileriyle hesaplanır
   const [calcFee, setCalcFee] = useState("");
@@ -553,18 +579,25 @@ const SpecialistRegistration = () => {
     }
   };
 
-  const packageFeatures = [
-    "Her Ay Danışan Yönlendirme Garantisi",
-    "Detaylı Profil", "Uzman Profili", "İletişim", "Adres ve Konum",
-    "Video Yayınlama", "Danışan Görüşleri",
-    "Uzman Sayfasına Özgün SEO Çalışması", "Online Randevu Takimi",
-    "Profesyonel Makale Yazıları", "Sosyal Medya Paylaşımları",
-    "Danışan Takibi", "Yapay Zeka Destekli Testler", "Yapay Zeka Destekli Blog Sayfası", "Dahili Hat Tanımlama"
+
+  const stepMeta = [
+    { label: "Hesap", desc: "E-posta, telefon ve şifre" },
+    { label: "Kapasite", desc: "Ücret ve haftalık plan" },
+    { label: "Bilgiler", desc: "Branş, şehir ve eğitim" },
+    { label: "Profil", desc: "Fotoğraf, alanlar ve biyografi" },
+    { label: "Profil Yayınlama", desc: "İnceleme ve yayın" },
   ];
-
-  const inputClass = "h-12 rounded-2xl border-muted bg-muted/40 px-4 text-base placeholder:text-muted-foreground/60 focus:bg-background focus:border-primary/40 transition-all";
-
-  const selectTriggerClass = "h-12 rounded-2xl border-muted bg-muted/40 px-4 text-base focus:bg-background focus:border-primary/40 transition-all";
+  const passwordScore = !password ? 0 : password.length < 6 ? 1 : (password.length >= 10 && /\d/.test(password) && /[A-Za-zÇĞİÖŞÜçğıöşü]/.test(password)) ? 4 : (password.length >= 8 ? 3 : 2);
+  const passwordLabel = ["", "Zayıf şifre", "Orta şifre", "İyi şifre", "Güçlü şifre"][passwordScore];
+  const sessionsNum = Math.min(40, Math.max(0, parseInt(calcSessions) || 0));
+  const setSessions = (n: number) => setCalcSessions(String(Math.min(40, Math.max(1, n))));
+  const keywordList = seoKeywords.split(",").map(k => k.trim()).filter(Boolean);
+  const removeKeyword = (k: string) => setSeoKeywords(keywordList.filter(x => x !== k).join(", "));
+  const bioWords = bio.split(/\s+/).filter(w => w).length;
+  const slugPreview = (formData.name || "uzman").toLocaleLowerCase("tr-TR").replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const initials = (formData.name || "U").split(" ").filter(Boolean).slice(0, 2).map(p => p[0]).join("").toUpperCase();
+  const filteredOther = OTHER_SPECIALTIES.filter(s => s.toLocaleLowerCase("tr-TR").includes(specialtyQuery.toLocaleLowerCase("tr-TR")));
+  const filteredPriority = PRIORITY_SPECIALTIES.filter(s => s.toLocaleLowerCase("tr-TR").includes(specialtyQuery.toLocaleLowerCase("tr-TR")));
 
   return (
     <>
@@ -574,638 +607,424 @@ const SpecialistRegistration = () => {
         <meta name="description" content="Doktorum Ol platformuna uzman olarak kayıt olun. Profesyonel profilinizi oluşturun ve danışanlarınıza ulaşın." />
       </Helmet>
 
-      <div className="min-h-screen bg-background">
-        <div
-          className="border-b border-border/40 bg-background sticky top-0 z-50"
-          style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
-        >
-          <div className="container mx-auto px-4 py-3 md:py-4 flex items-center justify-between">
-            <a href="/" className="flex items-center">
-              <img src="/logo.webp" alt="Doktorum Ol" className="h-7 md:h-8" />
-            </a>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Shield className="w-3.5 h-3.5" />
-              <span>Güvenli Kayıt</span>
+      <div className="sr-page">
+        <header className="sr-top" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+          <div className="sr-top-in">
+            <a href="/" className="flex items-center"><img src="/logo.webp" alt="Doktorum Ol" className="h-8" /></a>
+            <div className="flex items-center gap-3">
+              <span className="sr-step-count">Adım {displayStep} / 5</span>
+              <span className="sr-secure"><ShieldCheck className="w-4 h-4" /><span>Güvenli Kayıt</span></span>
             </div>
           </div>
-        </div>
+          <div className="sr-progress"><span style={{ width: `${displayStep * 20}%` }} /></div>
+        </header>
 
-        <div
-          className="container mx-auto px-4 py-6 md:py-12 max-w-lg"
-          style={{ paddingBottom: "calc(120px + env(safe-area-inset-bottom, 0px))" }}
-        >
-          {currentStep !== 5 && (
-            <div className={`${currentStep === 1 ? "hidden md:flex" : "flex"} items-center justify-center gap-2 mb-10`}>
-              {steps.map((step, index) => (
-                <div key={step.num} className="flex items-center gap-2">
-                  <div className={`flex items-center gap-1.5 transition-all ${
-                    displayStep === step.num
-                      ? "text-foreground font-semibold"
-                      : displayStep > step.num
-                      ? "text-green-600"
-                      : "text-muted-foreground/50"
-                  }`}>
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                      displayStep === step.num
-                        ? "bg-foreground text-background"
-                        : displayStep > step.num
-                        ? "bg-green-100 text-green-600"
-                        : "bg-muted text-muted-foreground/50"
-                    }`}>
-                      {displayStep > step.num ? <Check className="w-4 h-4" /> : step.num}
-                    </div>
-                    <span className="text-sm hidden sm:inline">{step.label}</span>
-                  </div>
-                  {index < steps.length - 1 && (
-                    <div className={`w-8 h-px ${
-                      displayStep > step.num ? "bg-green-300" : "bg-border"
-                    }`} />
-                  )}
-                </div>
-              ))}
+        <div className="sr-body">
+          <aside className="sr-side">
+            <p className="sr-side-eyebrow">UZMAN KAYDI</p>
+            <h2 className="sr-side-title">5 adımda profiliniz yayında</h2>
+            <ol className="sr-steps">
+              {stepMeta.map((s, i) => {
+                const n = i + 1;
+                const state = displayStep > n ? "done" : displayStep === n ? "active" : "todo";
+                return (
+                  <li key={s.label} className={`sr-st ${state}`}>
+                    <span className="sr-st-num">{state === "done" ? <Check className="w-4 h-4" /> : n}</span>
+                    <span><strong>{s.label}</strong><small>{s.desc}</small></span>
+                  </li>
+                );
+              })}
+            </ol>
+            <a className="sr-help" href="https://wa.me/905308232275" target="_blank" rel="noopener noreferrer">
+              <img src="/app-icon-small.webp" alt="" />
+              <span><strong>Yardıma mı ihtiyacınız var?</strong><small>0530 823 22 75 · WhatsApp</small></span>
+            </a>
+            <img src="/doktorumol-3d-icon.webp" alt="" aria-hidden="true" className="sr-side-deco" />
+          </aside>
+
+          <main className={`sr-main${currentStep === 4 ? " wide" : ""}`} style={{ paddingBottom: "calc(48px + env(safe-area-inset-bottom, 0px))" }}>
+            <div className="sr-mobile-step">
+              <span className="sr-st-num">{displayStep}</span>
+              <span><strong>{stepMeta[displayStep - 1].label}</strong>{displayStep < 5 && <small>Sonraki: {stepMeta[displayStep].label}</small>}</span>
             </div>
-          )}
 
           {currentStep === 1 && (
-            <div className="space-y-5 md:space-y-8" onFocusCapture={() => trackLeadEventOnce("first_field_focus", "first_field_focus")}>
-              <div className="text-center space-y-2">
-                <h1 className="text-[22px] leading-tight md:text-3xl font-bold text-foreground tracking-tight">Uzman profilinizi oluşturun, danışanların sizi keşfetmesini kolaylaştırın.</h1>
-                <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 pt-1 text-xs md:text-sm text-muted-foreground">
-                  {["Danışan yönlendirme", "Google'da görünür uzman profili", "Online randevu"].map((b) => (
-                    <li key={b} className="inline-flex items-center gap-1"><Check className="w-3.5 h-3.5 text-primary" />{b}</li>
-                  ))}
-                </ul>
-              </div>
+            <div onFocusCapture={() => trackLeadEventOnce("first_field_focus", "first_field_focus")}>
+              <h1 className="sr-h1">Uzman profilinizi oluşturun, <span>danışanlar sizi keşfetsin</span></h1>
+              <ul className="sr-pills">
+                {["Danışan yönlendirme", "Google'da görünür uzman profili", "Online randevu"].map((b) => (
+                  <li key={b}><Check className="w-3.5 h-3.5" />{b}</li>
+                ))}
+              </ul>
 
-              <div className="space-y-4 md:space-y-5">
-                <div className="space-y-2">
-                  <Label className="text-sm text-muted-foreground font-normal">E-posta adresiniz *</Label>
-                  <div className="relative">
-                    <Input
-                      type="email"
-                      inputMode="email"
-                      autoComplete="email"
-                      autoCapitalize="none"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      onBlur={() => { if (isValidEmail(email)) trackLeadEventOnce("email_entered", "email_entered"); }}
-                      placeholder="ornek@email.com"
-                      className={inputClass + " pr-12"}
-                    />
-                    {isValidEmail(email) && (
-                      <Check className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-green-500" />
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-sm text-muted-foreground font-normal">Telefon numaranız *</Label>
-                  <div className="relative">
-                    <Input
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      onBlur={() => { if (normalizeTrMobile(phone)) trackLeadEventOnce("phone_entered", "phone_entered"); }}
-                      placeholder="05XX XXX XX XX"
-                      className={inputClass + " pr-12"}
-                    />
-                    {normalizeTrMobile(phone) && (
-                      <Check className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-green-500" />
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-sm text-muted-foreground font-normal">Şifrenizi belirleyin *</Label>
-                  <div className="relative">
-                    <Input
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="new-password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="En az 6 karakter"
-                      className={inputClass + " pr-12"}
-                    />
-                    <button
-                      type="button"
-                      aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"}
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground/60 hover:text-foreground transition-colors"
-                    >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                </div>
-
-                {showReferralInput || referralCode ? (
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground font-normal">
-                      Davet Kodu <span className="text-xs opacity-60">(isteğe bağlı)</span>
-                    </Label>
-                    <Input
-                      type="text"
-                      value={referralCode}
-                      onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                      placeholder="Örn: A1B2C3D4"
-                      maxLength={8}
-                      className={inputClass}
-                    />
-                    <p className="text-xs text-muted-foreground/70">
-                      Sizi davet eden uzmanın kodunu girerseniz, ilk yıl ödemeniz tamamlandığında o uzmana 2 ay hediye üyelik tanımlanır.
-                    </p>
-                  </div>
-                ) : (
-                  <button type="button" onClick={() => setShowReferralInput(true)} className="text-sm text-primary underline-offset-2 hover:underline">
-                    Davet kodum var
+              <div className="sr-card">
+                <Field label="E-posta adresiniz" required icon={Mail}>
+                  <input
+                    className="sr-input"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onBlur={() => { if (isValidEmail(email)) trackLeadEventOnce("email_entered", "email_entered"); }}
+                    placeholder="ornek@email.com"
+                  />
+                  {isValidEmail(email) && <Check className="sr-input-ok" />}
+                </Field>
+                <Field label="Telefon numaranız" required icon={Phone}>
+                  <input
+                    className="sr-input"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    onBlur={() => { if (normalizeTrMobile(phone)) trackLeadEventOnce("phone_entered", "phone_entered"); }}
+                    placeholder="05XX XXX XX XX"
+                  />
+                  {normalizeTrMobile(phone) && <Check className="sr-input-ok" />}
+                </Field>
+                <Field label="Şifrenizi belirleyin" required icon={Lock}>
+                  <input
+                    className="sr-input"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="En az 6 karakter"
+                  />
+                  <button type="button" className="sr-eye" aria-label={showPassword ? "Şifreyi gizle" : "Şifreyi göster"} onClick={() => setShowPassword(!showPassword)}>
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
+                </Field>
+                {password && (
+                  <div className="sr-strength" data-score={passwordScore}>
+                    <div>{[1, 2, 3, 4].map(i => <span key={i} className={i <= passwordScore ? "on" : ""} />)}</div>
+                    <small>{passwordLabel}</small>
+                  </div>
                 )}
 
-                {/* CTA her zaman görünür: çerez bandı açıksa onun hemen üstünde durur (bant yüksekliği --cookie-banner-h) */}
-                <div className="h-24" aria-hidden="true" />
-                <div
-                  className="fixed inset-x-0 z-[55] border-t border-border/40 bg-background/95 backdrop-blur px-4 pt-2 pb-2"
-                  style={{ bottom: "var(--cookie-banner-h, 0px)", paddingBottom: "calc(0.5rem + env(safe-area-inset-bottom, 0px))" }}
-                >
-                  <div className="mx-auto max-w-lg space-y-1.5">
-                    <Button
-                      onClick={handleCreateAccount}
-                      disabled={isLoading}
-                      className="w-full h-14 text-base font-semibold rounded-2xl bg-foreground text-background hover:bg-foreground/90 transition-all"
-                    >
-                      {isLoading ? (
-                        <><Loader2 className="w-5 h-5 mr-2 animate-spin" />Hesap Oluşturuluyor...</>
-                      ) : (
-                        "Devam Et"
-                      )}
-                    </Button>
-                    <p className="text-center text-xs text-muted-foreground/70">
-                      Kayıt olarak <Link to="/gizlilik-politikasi" className="underline hover:text-foreground transition-colors">Gizlilik Politikası</Link>'nı kabul etmiş olursunuz.
-                    </p>
+                {showReferralInput || referralCode ? (
+                  <div className="sr-field">
+                    <label className="sr-label">Davet Kodu <span className="sr-muted">(isteğe bağlı)</span></label>
+                    <div className="sr-input-wrap has-icon">
+                      <Gift className="sr-input-ic" />
+                      <input
+                        className="sr-input"
+                        type="text"
+                        value={referralCode}
+                        onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                        placeholder="Örn: A1B2C3D4"
+                        maxLength={8}
+                      />
+                    </div>
+                    <p className="sr-hint">Sizi davet eden uzmanın kodunu girerseniz, ilk yıl ödemeniz tamamlandığında o uzmana 2 ay hediye üyelik tanımlanır.</p>
                   </div>
-                </div>
+                ) : (
+                  <button type="button" onClick={() => setShowReferralInput(true)} className="sr-invite"><Gift className="w-4 h-4" />Davet kodum var</button>
+                )}
+              </div>
+
+              <div className="sr-sticky" style={{ bottom: "var(--cookie-banner-h, 0px)" }}>
+                <NavButtons onNext={handleCreateAccount} nextLabel="Devam Et" loading={isLoading} loadingLabel="Hesap Oluşturuluyor..." />
+                <p className="sr-legal">Kayıt olarak <Link to="/gizlilik-politikasi">Gizlilik Politikası</Link>'nı kabul etmiş olursunuz.</p>
               </div>
             </div>
           )}
 
           {currentStep === 2 && (
-            <div className="space-y-8">
-              <div className="text-center space-y-2">
-                <h2 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">Kapasite Öngörü Aracı</h2>
-                <p className="text-muted-foreground text-sm">Kendi ücret ve çalışma planınızla aylık kapasitenizi hesaplayın</p>
-              </div>
+            <div>
+              <h1 className="sr-h1">Kapasite <span>öngörü aracı</span></h1>
+              <p className="sr-sub">Kendi ücret ve çalışma planınızla aylık kapasitenizi hesaplayın</p>
 
-              <div className="rounded-3xl border border-primary/15 bg-primary/5 p-5 space-y-5">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <Calculator className="w-4 h-4 text-primary" />
+              <div className="sr-card">
+                <div className="sr-card-head"><span className="sr-ic-box"><Calculator className="w-5 h-5" /></span><strong>Seans ücretiniz ve haftalık planınız</strong></div>
+                <div className="sr-grid2">
+                  <div className="sr-field">
+                    <label className="sr-label">Seans Ücretiniz (₺)</label>
+                    <div className="sr-input-wrap">
+                      <input className="sr-input" type="number" min="0" value={calcFee} onChange={(e) => setCalcFee(e.target.value)} placeholder="800" />
+                      <span className="sr-suffix">₺</span>
+                    </div>
                   </div>
-                  <span className="text-sm font-semibold text-foreground">Seans ücretiniz ve haftalık planınız</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground font-normal">Seans Ücretiniz (₺)</Label>
-                    <Input
-                      type="number"
-                      min="0"
-                      value={calcFee}
-                      onChange={(e) => setCalcFee(e.target.value)}
-                      placeholder="800"
-                      className={inputClass}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground font-normal">Haftalık Seans Sayınız</Label>
-                    <Input
-                      type="number"
-                      min="0"
-                      max="60"
-                      value={calcSessions}
-                      onChange={(e) => setCalcSessions(e.target.value)}
-                      placeholder="10"
-                      className={inputClass}
-                    />
+                  <div className="sr-field">
+                    <label className="sr-label">Haftalık Seans Sayınız</label>
+                    <div className="sr-stepper">
+                      <button type="button" aria-label="Azalt" onClick={() => setSessions(sessionsNum - 1)}><Minus className="w-4 h-4" /></button>
+                      <input className="sr-input" type="number" min="0" max="60" value={calcSessions} onChange={(e) => setCalcSessions(e.target.value)} placeholder="10" />
+                      <button type="button" aria-label="Artır" onClick={() => setSessions(sessionsNum + 1)}><Plus className="w-4 h-4" /></button>
+                    </div>
                   </div>
                 </div>
-
-                <div className="rounded-2xl bg-background border border-border/60 overflow-hidden">
-                  <div className="flex items-center justify-between px-4 py-3.5 border-b border-border/60">
-                    <span className="text-sm text-muted-foreground">Aylık Seans Kapasitesi</span>
-                    <span className="text-sm font-semibold text-foreground">{monthlyCapacity.toLocaleString("tr-TR")} seans</span>
-                  </div>
-                  <div className="flex items-center justify-between px-4 py-3.5">
-                    <span className="text-sm text-muted-foreground">Kendi Ücretinizle Toplam</span>
-                    <span className="text-lg font-bold text-primary">{monthlyTotal.toLocaleString("tr-TR")} ₺</span>
-                  </div>
+                <div className="sr-range">
+                  <span>1</span>
+                  <input type="range" min={1} max={40} value={sessionsNum || 1} onChange={(e) => setCalcSessions(e.target.value)} aria-label="Haftalık seans sayısı" />
+                  <span>40</span>
                 </div>
+                <p className="sr-range-val">{sessionsNum} seans / hafta</p>
 
+                <div className="sr-grid2">
+                  <div className="sr-result lav"><small>Aylık seans kapasitesi</small><strong>{monthlyCapacity.toLocaleString("tr-TR")} seans</strong></div>
+                  <div className="sr-result blue"><small>Kendi ücretinizle toplam</small><strong>{monthlyTotal.toLocaleString("tr-TR")} ₺</strong></div>
+                </div>
                 {monthlyCapacity > 0 && (
-                  <p className="text-[11px] text-center text-muted-foreground/70">
-                    {(parseInt(calcSessions) || 0).toLocaleString("tr-TR")} seans/hafta × 4 hafta × {monthlyTotal / monthlyCapacity} ₺
-                  </p>
+                  <p className="sr-hint text-center">{(parseInt(calcSessions) || 0).toLocaleString("tr-TR")} seans/hafta × 4 hafta × {monthlyTotal / monthlyCapacity} ₺</p>
                 )}
-                <p className="text-[11px] italic text-center text-muted-foreground/70 leading-relaxed">
-                  Bu hesaplama yalnızca girdiğiniz ücret ve saatlere dayalı bir gösterimdir; Doktorumol tarafından verilmiş herhangi bir kazanç taahhüdü içermez.
-                </p>
+                <div className="sr-note"><Info className="w-4 h-4 shrink-0" /><p>Bu hesaplama yalnızca girdiğiniz ücret ve saatlere dayalı bir gösterimdir; Doktorumol tarafından verilmiş herhangi bir kazanç taahhüdü içermez.</p></div>
               </div>
 
-              <Button
-                onClick={() => { if (calcSessions) trackLeadEvent("capacity_entered", { sessions: parseInt(calcSessions) || 0 }); setCurrentStep(3); }}
-                className="w-full h-14 text-base font-semibold rounded-2xl bg-foreground text-background hover:bg-foreground/90 transition-all"
-              >
-                Devam Et
-              </Button>
+              <NavButtons onNext={() => { if (calcSessions) trackLeadEvent("capacity_entered", { sessions: parseInt(calcSessions) || 0 }); setCurrentStep(3); }} nextLabel="Devam Et" />
             </div>
           )}
 
           {currentStep === 3 && (
-            <div className="space-y-8">
-              <div className="text-center space-y-2">
-                <h2 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">Temel Bilgiler</h2>
-                <p className="text-muted-foreground text-sm">Uzman profiliniz için gerekli bilgileri doldurun</p>
+            <div>
+              <h1 className="sr-h1">Temel <span>bilgiler</span></h1>
+              <p className="sr-sub">Uzman profiliniz için gerekli bilgileri doldurun</p>
+
+              <div className="sr-account">
+                <span className="sr-account-ic"><Check className="w-5 h-5" /></span>
+                <span className="min-w-0"><small>Hesap</small><strong className="truncate block">{createdUserEmail}</strong></span>
               </div>
 
-              <div className="flex items-center gap-3 bg-muted/40 rounded-2xl px-5 py-3">
-                <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
-                  <Check className="w-4 h-4 text-green-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-muted-foreground">Hesap</p>
-                  <p className="text-sm font-medium text-foreground truncate">{createdUserEmail}</p>
-                </div>
-              </div>
+              <div className="sr-card">
+                <Field label="Ad Soyad" required icon={User}>
+                  <input className="sr-input" value={formData.name} onChange={(e) => handleInputChange('name', e.target.value)} placeholder="Adınız ve Soyadınız" />
+                </Field>
 
-              <div className="space-y-5">
-                <div className="space-y-2">
-                  <Label className="text-sm text-muted-foreground font-normal">Ad Soyad *</Label>
-                  <Input
-                    value={formData.name}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
-                    placeholder="Adınız ve Soyadınız"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground font-normal">Uzmanlık Alanı *</Label>
-                    <Select value={formData.specialty} onValueChange={(v) => handleInputChange('specialty', v)}>
-                      <SelectTrigger className={selectTriggerClass}>
-                        <SelectValue placeholder="Seçin" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ALL_SPECIALTIES.map((s) =>
-                          s === "---" ? (
-                            <div key="sep" className="border-t border-border my-1 mx-2" />
-                          ) : (
-                            <SelectItem key={s} value={s}>
-                              {PRIORITY_SPECIALTIES.includes(s) ? `⭐ ${s}` : s}
-                            </SelectItem>
-                          )
-                        )}
-                      </SelectContent>
-                    </Select>
+                <div className="sr-grid2">
+                  <div className="sr-field" ref={specialtyRef}>
+                    <label className="sr-label">Uzmanlık Alanı<span className="sr-req"> *</span></label>
+                    <button type="button" className={`sr-select${specialtyOpen ? " open" : ""}`} onClick={() => setSpecialtyOpen(o => !o)} aria-haspopup="listbox" aria-expanded={specialtyOpen}>
+                      <Stethoscope className="sr-input-ic" />
+                      <span className={formData.specialty ? "" : "sr-ph"}>{formData.specialty || "Seçin"}</span>
+                      <ChevronDown className="w-4 h-4 ml-auto opacity-60" />
+                    </button>
+                    {specialtyOpen && (
+                      <div className="sr-dd" role="listbox">
+                        <div className="sr-dd-search"><Search className="w-4 h-4" /><input autoFocus value={specialtyQuery} onChange={(e) => setSpecialtyQuery(e.target.value)} placeholder="Branş ara..." /></div>
+                        <div className="sr-dd-list">
+                          {filteredPriority.length > 0 && <p className="sr-dd-h">POPÜLER</p>}
+                          {filteredPriority.map(s => (
+                            <button type="button" key={s} role="option" aria-selected={formData.specialty === s} className={`sr-dd-item${formData.specialty === s ? " sel" : ""}`} onClick={() => { handleInputChange('specialty', s); setSpecialtyOpen(false); setSpecialtyQuery(""); }}>
+                              <Star className="w-4 h-4 text-[#1a3ee9]" />{s}{formData.specialty === s && <Check className="w-4 h-4 ml-auto" />}
+                            </button>
+                          ))}
+                          {filteredOther.length > 0 && <p className="sr-dd-h">TÜM BRANŞLAR</p>}
+                          {filteredOther.map(s => (
+                            <button type="button" key={s} role="option" aria-selected={formData.specialty === s} className={`sr-dd-item${formData.specialty === s ? " sel" : ""}`} onClick={() => { handleInputChange('specialty', s); setSpecialtyOpen(false); setSpecialtyQuery(""); }}>
+                              {s}{formData.specialty === s && <Check className="w-4 h-4 ml-auto" />}
+                            </button>
+                          ))}
+                          {filteredOther.length + filteredPriority.length === 0 && <p className="sr-hint px-3 py-2">Sonuç bulunamadı</p>}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground font-normal">Şehir *</Label>
+                  <div className="sr-field">
+                    <label className="sr-label">Şehir<span className="sr-req"> *</span></label>
                     <Select value={formData.city} onValueChange={(v) => handleInputChange('city', v)}>
-                      <SelectTrigger className={selectTriggerClass}>
+                      <SelectTrigger className="sr-select sr-select-radix">
+                        <MapPin className="sr-input-ic" />
                         <SelectValue placeholder="Seçin" />
                       </SelectTrigger>
                       <SelectContent>
-                        {CITIES.map((c) => (
-                          <SelectItem key={c} value={c}>{c}</SelectItem>
-                        ))}
+                        {CITIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground font-normal">Eğitim</Label>
-                    <Input
-                      value={formData.education}
-                      onChange={(e) => handleInputChange('education', e.target.value)}
-                      placeholder="Tıp Fakültesi, Psikoloji vb."
-                      className={inputClass}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground font-normal">Üniversite</Label>
-                    <Input
-                      value={formData.university}
-                      onChange={(e) => handleInputChange('university', e.target.value)}
-                      placeholder="İstanbul Üniversitesi"
-                      className={inputClass}
-                    />
-                  </div>
+                <div className="sr-grid2">
+                  <Field label="Eğitim" icon={GraduationCap}>
+                    <input className="sr-input" value={formData.education} onChange={(e) => handleInputChange('education', e.target.value)} placeholder="Tıp Fakültesi, Psikoloji vb." />
+                  </Field>
+                  <Field label="Üniversite" icon={Building2}>
+                    <input className="sr-input" value={formData.university} onChange={(e) => handleInputChange('university', e.target.value)} placeholder="İstanbul Üniversitesi" />
+                  </Field>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground font-normal">Deneyim (Yıl)</Label>
-                    <Input
-                      type="number"
-                      min="0"
-                      max="50"
-                      value={formData.experience}
-                      onChange={(e) => handleInputChange('experience', e.target.value)}
-                      placeholder="5"
-                      className={inputClass}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground font-normal">Telefon</Label>
-                    <Input
-                      value="0 216 706 06 11"
-                      disabled
-                      className={inputClass + " opacity-60"}
-                    />
-                  </div>
+                <div className="sr-grid2">
+                  <Field label="Deneyim (Yıl)" icon={Briefcase}>
+                    <input className="sr-input" type="number" min="0" max="50" value={formData.experience} onChange={(e) => handleInputChange('experience', e.target.value)} placeholder="5" />
+                  </Field>
+                  <Field label="Telefon" icon={Phone}>
+                    <input className="sr-input" value="0 216 706 06 11" disabled />
+                  </Field>
                 </div>
 
-                <div className="space-y-3">
-                  <Label className="text-sm text-muted-foreground font-normal">Danışmanlık Türleri</Label>
-                  <div className="flex gap-3">
-                    <label className={`flex-1 flex items-center gap-3 rounded-2xl px-4 py-3.5 cursor-pointer transition-all ${
-                      formData.online_consultation ? "bg-foreground/5 border-2 border-foreground/20" : "bg-muted/40 border-2 border-transparent"
-                    }`}>
-                      <Checkbox
-                        id="online"
-                        checked={formData.online_consultation}
-                        onCheckedChange={(c) => handleInputChange('online_consultation', c as boolean)}
-                      />
-                      <span className="text-sm font-medium">Online</span>
-                    </label>
-                    <label className={`flex-1 flex items-center gap-3 rounded-2xl px-4 py-3.5 cursor-pointer transition-all ${
-                      formData.face_to_face_consultation ? "bg-foreground/5 border-2 border-foreground/20" : "bg-muted/40 border-2 border-transparent"
-                    }`}>
-                      <Checkbox
-                        id="f2f"
-                        checked={formData.face_to_face_consultation}
-                        onCheckedChange={(c) => handleInputChange('face_to_face_consultation', c as boolean)}
-                      />
-                      <span className="text-sm font-medium">Yüz Yüze</span>
-                    </label>
+                <div className="sr-field">
+                  <label className="sr-label">Danışmanlık Türleri</label>
+                  <div className="sr-grid2 !mt-0">
+                    <button type="button" aria-pressed={formData.online_consultation} className={`sr-type lav${formData.online_consultation ? " on" : ""}`} onClick={() => handleInputChange('online_consultation', !formData.online_consultation)}>
+                      <span className="sr-type-ic"><Globe className="w-5 h-5" /></span>
+                      <span className="text-left"><strong>Online</strong><small>Görüntülü görüşme</small></span>
+                      <span className="sr-type-box">{formData.online_consultation && <Check className="w-4 h-4" />}</span>
+                    </button>
+                    <button type="button" aria-pressed={formData.face_to_face_consultation} className={`sr-type mint${formData.face_to_face_consultation ? " on" : ""}`} onClick={() => handleInputChange('face_to_face_consultation', !formData.face_to_face_consultation)}>
+                      <span className="sr-type-ic"><Users className="w-5 h-5" /></span>
+                      <span className="text-left"><strong>Yüz Yüze</strong><small>Ofis / klinik</small></span>
+                      <span className="sr-type-box">{formData.face_to_face_consultation && <Check className="w-4 h-4" />}</span>
+                    </button>
                   </div>
                 </div>
 
                 {formData.face_to_face_consultation && (
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground font-normal">Adres</Label>
-                    <Textarea
-                      value={formData.address}
-                      onChange={(e) => handleInputChange('address', e.target.value)}
-                      placeholder="Çalışma adresinizi yazın..."
-                      rows={3}
-                      className="rounded-2xl border-muted bg-muted/40 px-4 py-3 text-base placeholder:text-muted-foreground/60 focus:bg-background focus:border-primary/40 transition-all"
-                    />
+                  <div className="sr-field">
+                    <label className="sr-label">Adres</label>
+                    <textarea className="sr-textarea" value={formData.address} onChange={(e) => handleInputChange('address', e.target.value)} placeholder="Çalışma adresinizi yazın..." rows={3} />
                   </div>
                 )}
-
-                <div className="flex gap-3 pt-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setCurrentStep(1)}
-                    className="h-14 rounded-2xl px-6 border-muted"
-                    disabled
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </Button>
-                  <Button
-                    onClick={handleGenerateAndProceed}
-                    disabled={isGeneratingAI}
-                    className="flex-1 h-14 text-base font-semibold rounded-2xl bg-foreground text-background hover:bg-foreground/90 transition-all"
-                  >
-                    {isGeneratingAI ? (
-                      <><Loader2 className="w-5 h-5 mr-2 animate-spin" /><><Loader2 className="w-5 h-5 mr-2 animate-spin" />Profiliniz Oluşturuluyor...</></>
-                    ) : (
-                      "Devam Et"
-                    )}
-                  </Button>
-                </div>
               </div>
+
+              <NavButtons onBack={() => setCurrentStep(2)} onNext={handleGenerateAndProceed} nextLabel="Devam Et" loading={isGeneratingAI} loadingLabel="Profiliniz Oluşturuluyor..." />
             </div>
           )}
 
           {currentStep === 4 && (
-            <div className="space-y-8">
-              <div className="text-center space-y-2">
-                <h2 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">Profil Detayları</h2>
-                <p className="text-muted-foreground text-sm">Yapay zeka içeriklerinizi oluşturdu, düzenleyebilirsiniz</p>
+            <div>
+              <h1 className="sr-h1">Profil <span>detayları</span></h1>
+              <p className="sr-sub">Yapay zekâ içeriklerinizi oluşturdu, dilediğiniz gibi düzenleyebilirsiniz.</p>
+
+              <div className="sr-ai-bar">
+                <Wand2 className="w-5 h-5 shrink-0" />
+                <p><strong>İçerikleriniz hazır.</strong> SSS, SEO bilgileri ve biyografi branşınıza göre oluşturuldu.</p>
+                <button type="button" onClick={handleGenerateAndProceed} disabled={isGeneratingAI}>
+                  {isGeneratingAI ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}Yeniden oluştur
+                </button>
               </div>
 
-              <div className="space-y-6">
-                <div className="space-y-3">
-                  <Label className="text-sm text-muted-foreground font-normal flex items-center gap-2">
-                    <Camera className="w-4 h-4" /> Profil Resmi <span className="text-destructive">*</span>
-                  </Label>
-                  <FileUpload accept="image/*" onUpload={(url) => setProfilePicture(url)} />
-                  {profilePicture ? (
-                    <img src={profilePicture} alt="Profil" className="w-20 h-20 rounded-2xl object-cover border border-border" />
-                  ) : (
-                    <p className="text-xs text-destructive">Profil fotoğrafı zorunludur. Lütfen bir fotoğraf yükleyin.</p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-sm text-muted-foreground font-normal">Sertifikalar</Label>
-                  <Textarea
-                    value={certifications}
-                    onChange={(e) => setCertifications(e.target.value)}
-                    placeholder="Sahip olduğunuz sertifikaları yazın..."
-                    rows={3}
-                    className="rounded-2xl border-muted bg-muted/40 px-4 py-3 text-base placeholder:text-muted-foreground/60 focus:bg-background focus:border-primary/40 transition-all"
-                  />
-                </div>
-
-                {hasSuggestedInterests(formData.specialty) && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Label className="text-sm text-muted-foreground font-normal">İlgi Alanları</Label>
-                      <Badge variant="secondary" className="text-[10px] bg-primary/10 text-primary border-primary/20 rounded-full px-2">
-                        İsteğe bağlı
-                      </Badge>
-                    </div>
-                    <p className="text-[12px] text-muted-foreground/80">
-                      Profilinizde gösterilecek danışmanlık alanlarınızı seçebilirsiniz. İstediğiniz zaman değiştirebilirsiniz.
-                    </p>
-                    <div className="bg-muted/30 rounded-2xl p-4">
-                      <InterestsSelector
-                        specialty={formData.specialty}
-                        value={interests}
-                        onChange={setInterests}
-                        showHeader={false}
-                      />
-                    </div>
+              <section className="sr-card">
+                <div className="sr-card-head"><span className="sr-ic-box"><Camera className="w-5 h-5" /></span><span><strong>Profil Resmi<span className="sr-req"> *</span></strong><small>Danışanların ilk gördüğü şey; net ve güler yüzlü bir fotoğraf seçin.</small></span></div>
+                <div className={`sr-photo${profilePicture ? "" : " err"}`}>
+                  <div className="sr-photo-prev">{profilePicture ? <img src={profilePicture} alt="Profil" /> : <User className="w-10 h-10" />}</div>
+                  <div className="sr-photo-drop">
+                    <FileUpload accept="image/*" onUpload={(url) => setProfilePicture(url)} />
+                    <p className="sr-ok-line"><Check className="w-4 h-4" />Görseller otomatik olarak WebP formatına dönüştürülür</p>
                   </div>
-                )}
+                </div>
+                {!profilePicture && <p className="sr-err"><AlertCircle className="w-4 h-4" />Profil fotoğrafı zorunludur. Lütfen bir fotoğraf yükleyin.</p>}
+              </section>
 
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Label className="text-sm text-muted-foreground font-normal">Sık Sorulan Sorular</Label>
-                    <Badge variant="secondary" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 rounded-full px-2">AI</Badge>
+              <section className="sr-card">
+                <div className="sr-card-head"><span className="sr-ic-box"><Award className="w-5 h-5" /></span><span><strong>Sertifikalar</strong><small>Her sertifikayı ayrı satıra yazın.</small></span></div>
+                <textarea className="sr-textarea" value={certifications} onChange={(e) => setCertifications(e.target.value)} placeholder="Sahip olduğunuz sertifikaları yazın..." rows={3} />
+              </section>
+
+              {hasSuggestedInterests(formData.specialty) && (
+                <section className="sr-card">
+                  <div className="sr-card-head">
+                    <span className="sr-ic-box"><Heart className="w-5 h-5" /></span>
+                    <span><strong>İlgi Alanları <em className="sr-tag">İsteğe bağlı</em></strong><small>Profilinizde gösterilecek danışmanlık alanlarınızı seçebilirsiniz. İstediğiniz zaman değiştirebilirsiniz.</small></span>
+                    <span className="sr-count">{interests.length} seçili</span>
                   </div>
-                  <div className="space-y-3">
-                    {faqItems.map((item, index) => (
-                      <div key={index} className="bg-muted/30 rounded-2xl p-4 space-y-3">
-                        <Input
-                          value={item.question}
-                          onChange={(e) => {
-                            const updated = [...faqItems];
-                            updated[index] = { ...item, question: e.target.value };
-                            setFaqItems(updated);
-                          }}
-                          placeholder={`Soru ${index + 1}`}
-                          className={inputClass}
-                        />
-                        <Textarea
-                          value={item.answer}
-                          onChange={(e) => {
-                            const updated = [...faqItems];
-                            updated[index] = { ...item, answer: e.target.value };
-                            setFaqItems(updated);
-                          }}
-                          rows={2}
-                          placeholder="Cevap"
-                          className="rounded-2xl border-muted bg-muted/40 px-4 py-3 text-sm placeholder:text-muted-foreground/60 focus:bg-background focus:border-primary/40 transition-all"
-                        />
+                  <div className="sr-interests">
+                    <InterestsSelector specialty={formData.specialty} value={interests} onChange={setInterests} showHeader={false} />
+                  </div>
+                </section>
+              )}
+
+              <section className="sr-card">
+                <div className="sr-card-head"><span className="sr-ic-box"><HelpCircle className="w-5 h-5" /></span><span><strong>Sık Sorulan Sorular <em className="sr-ai">✦ AI</em></strong><small>Profilinizin altında görünür.</small></span></div>
+                <div className="space-y-3">
+                  {faqItems.map((item, index) => (
+                    <div key={index} className="sr-faq">
+                      <span className="sr-faq-n">{index + 1}</span>
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <input className="sr-faq-q" value={item.question} onChange={(e) => { const updated = [...faqItems]; updated[index] = { ...item, question: e.target.value }; setFaqItems(updated); }} placeholder={`Soru ${index + 1}`} />
+                        <textarea className="sr-faq-a" value={item.answer} rows={2} onChange={(e) => { const updated = [...faqItems]; updated[index] = { ...item, answer: e.target.value }; setFaqItems(updated); }} placeholder="Cevap" />
                       </div>
-                    ))}
-                  </div>
+                      <button type="button" className="sr-x" aria-label="Soruyu sil" onClick={() => setFaqItems(faqItems.filter((_, i) => i !== index))}><X className="w-4 h-4" /></button>
+                    </div>
+                  ))}
+                  <button type="button" className="sr-add" onClick={() => setFaqItems([...faqItems, { question: "", answer: "" }])}><Plus className="w-4 h-4" />Soru ekle</button>
                 </div>
+              </section>
 
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Label className="text-sm text-muted-foreground font-normal">SEO Meta Bilgileri</Label>
-                    <Badge variant="secondary" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 rounded-full px-2">AI</Badge>
+              <div className="sr-grid2 sr-grid-top">
+                <section className="sr-card !mt-0">
+                  <div className="sr-card-head"><span className="sr-ic-box"><Search className="w-5 h-5" /></span><span><strong>SEO Meta Bilgileri <em className="sr-ai">✦ AI</em></strong><small>Google'da nasıl görüneceğiniz.</small></span></div>
+                  <div className="sr-serp">
+                    <small>doktorumol.com.tr › uzman › {slugPreview}</small>
+                    <strong>{seoTitle || "SEO Başlık"}</strong>
+                    <p>{seoDescription || "SEO Açıklama"}</p>
                   </div>
-                  <Input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} maxLength={65} placeholder="SEO Başlık" className={inputClass} />
-                  <p className="text-[11px] text-muted-foreground/60 -mt-1 ml-1">{seoTitle.length}/65</p>
-                  <Textarea value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} maxLength={145} rows={2} placeholder="SEO Açıklama"
-                    className="rounded-2xl border-muted bg-muted/40 px-4 py-3 text-sm placeholder:text-muted-foreground/60 focus:bg-background focus:border-primary/40 transition-all"
-                  />
-                  <p className="text-[11px] text-muted-foreground/60 -mt-1 ml-1">{seoDescription.length}/145</p>
-                  <Input value={seoKeywords} onChange={(e) => setSeoKeywords(e.target.value)} placeholder="Anahtar Kelimeler" className={inputClass} />
-                </div>
-
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Label className="text-sm text-muted-foreground font-normal">Biyografi</Label>
-                    <Badge variant="secondary" className="text-[10px] bg-amber-50 text-amber-700 border-amber-200 rounded-full px-2">AI</Badge>
+                  <div className="sr-field">
+                    <div className="sr-meter-row"><label className="sr-label">Başlık</label><small>{seoTitle.length}/65</small></div>
+                    <input className="sr-input sr-plain" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} maxLength={65} placeholder="SEO Başlık" />
+                    <div className="sr-meter"><span style={{ width: `${(seoTitle.length / 65) * 100}%` }} /></div>
                   </div>
-                  <Textarea
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    placeholder="Biyografiniz..."
-                    rows={6}
-                    className="rounded-2xl border-muted bg-muted/40 px-4 py-3 text-base placeholder:text-muted-foreground/60 focus:bg-background focus:border-primary/40 transition-all"
-                  />
-                  <p className="text-[11px] text-muted-foreground/60 ml-1">{bio.split(/\s+/).filter(w => w).length} kelime</p>
-                </div>
-
-                <div className="flex gap-3 pt-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => setCurrentStep(3)}
-                    className="h-14 rounded-2xl px-6 border-muted"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </Button>
-                  <Button
-                    onClick={handleComplete}
-                    disabled={isLoading}
-                    className="flex-1 h-14 text-base font-semibold rounded-2xl bg-foreground text-background hover:bg-foreground/90 transition-all"
-                  >
-                    {isLoading ? (
-                      <><Loader2 className="w-5 h-5 mr-2 animate-spin" />Oluşturuluyor...</>
-                    ) : (
-                      "Kaydı Tamamla"
+                  <div className="sr-field">
+                    <div className="sr-meter-row"><label className="sr-label">Açıklama</label><small>{seoDescription.length}/145</small></div>
+                    <textarea className="sr-textarea" value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} maxLength={145} rows={3} placeholder="SEO Açıklama" />
+                    <div className="sr-meter"><span style={{ width: `${(seoDescription.length / 145) * 100}%` }} /></div>
+                  </div>
+                  <div className="sr-field">
+                    <label className="sr-label">Anahtar Kelimeler</label>
+                    {keywordList.length > 0 && (
+                      <div className="sr-chips">{keywordList.map(k => <span key={k} className="sr-chip">{k}<button type="button" aria-label={`${k} sil`} onClick={() => removeKeyword(k)}><X className="w-3 h-3" /></button></span>)}</div>
                     )}
-                  </Button>
-                </div>
+                    <input className="sr-input sr-plain" value={seoKeywords} onChange={(e) => setSeoKeywords(e.target.value)} placeholder="Anahtar Kelimeler" />
+                  </div>
+                </section>
+
+                <section className="sr-card !mt-0">
+                  <div className="sr-card-head"><span className="sr-ic-box"><FileText className="w-5 h-5" /></span><span><strong>Biyografi <em className="sr-ai">✦ AI</em></strong><small>Kendinizi danışanlarımıza anlatın.</small></span></div>
+                  <textarea className="sr-textarea sr-bio" value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Biyografiniz..." rows={10} />
+                  <div className="sr-meter-row mt-2"><small>{bioWords} kelime</small>{bioWords >= 80 && bioWords <= 300 && <small className="sr-good"><Check className="w-3.5 h-3.5" />İdeal uzunluk</small>}</div>
+                </section>
               </div>
+
+              <NavButtons onBack={() => setCurrentStep(3)} onNext={handleComplete} nextLabel="Kaydı Tamamla" loading={isLoading} loadingLabel="Oluşturuluyor..." />
             </div>
           )}
 
           {currentStep === 5 && (
-            <div className="space-y-8">
-              <div className="text-center space-y-3">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-                  <Check className="w-8 h-8 text-green-600" />
+            <div>
+              <h1 className="sr-h1">Profiliniz <span>incelemeye alındı</span></h1>
+              <p className="sr-sub">Ekibimiz bilgilerinizi kontrol ediyor. Onaylandığında profiliniz yayına alınacak ve SMS ile bilgilendirileceksiniz.</p>
+
+              <div className="sr-card">
+                <div className="sr-prof">
+                  <div className="sr-prof-av">{profilePicture ? <img src={profilePicture} alt="" /> : initials}</div>
+                  <div className="flex-1 min-w-0">
+                    <strong className="flex items-center gap-1.5">{formData.name}<BadgeCheck className="w-4 h-4 text-[#1a3ee9]" /></strong>
+                    <small>{[formData.specialty, formData.city].filter(Boolean).join(" · ")}</small>
+                    <div className="sr-chips mt-2">
+                      {formData.online_consultation && <span className="sr-chip">Online</span>}
+                      {formData.face_to_face_consultation && <span className="sr-chip">Yüz Yüze</span>}
+                      {formData.experience && <span className="sr-chip">{formData.experience} yıl</span>}
+                    </div>
+                  </div>
+                  <span className="sr-review">İncelemede</span>
                 </div>
-                <h2 className="text-2xl font-bold text-foreground tracking-tight">Profiliniz Oluşturuldu! 🎉</h2>
-                <p className="text-muted-foreground text-sm">
-                  Yayına alınması için aşağıdaki paketi satın almanız gerekmektedir.
-                </p>
               </div>
 
-              <div className="bg-muted/30 rounded-3xl p-6 space-y-5">
-                <div>
-                  <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1">Özel Fırsat</p>
-                  <h3 className="text-lg font-bold text-foreground">Uzman Paket <span className="text-sm font-medium text-muted-foreground">· 12 Aylık</span></h3>
-                </div>
+              <div className="sr-card">
+                <ol className="sr-tl">
+                  <li className="done"><span><Check className="w-4 h-4" /></span><div><strong>Kayıt tamamlandı</strong><small>Az önce</small></div></li>
+                  <li className="active"><span>2</span><div><strong>Profil incelemesi</strong><small>Ekibimiz kontrol ediyor</small></div></li>
+                  <li><span>3</span><div><strong>Profil yayında</strong><small>Onay sonrası</small></div></li>
+                  <li><span>4</span><div><strong>İlk danışan yönlendirmesi</strong><small>Paket aktivasyonuyla</small></div></li>
+                </ol>
+              </div>
 
-                <div className="bg-background rounded-2xl border-2 border-foreground/10 p-4 flex items-center gap-3">
-                  <div className="w-5 h-5 rounded-full border-2 border-foreground flex items-center justify-center">
-                    <div className="w-2.5 h-2.5 rounded-full bg-foreground" />
-                  </div>
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-3xl font-bold text-foreground">4.000</span>
-                    <span className="text-lg text-muted-foreground">₺</span>
-                    <span className="text-sm text-muted-foreground ml-1">/ aylık</span>
-                  </div>
-                </div>
+              <div className="sr-offer">
+                <p className="sr-side-eyebrow">ÖZEL FIRSAT</p>
+                <h3>Paketinizi seçin, danışan almaya başlayın</h3>
+                <p>Danışan yönlendirme, online randevu takvimi ve uzman paneli.</p>
+                <Link to="/kayit-linki">Paketleri incele <ArrowRight className="w-4 h-4" /></Link>
+              </div>
 
-                <div className="bg-background rounded-2xl border border-border/60 p-4 flex items-center gap-3 opacity-50">
-                  <div className="w-5 h-5 rounded-full border-2 border-muted-foreground/40" />
-                  <div className="flex items-center gap-2">
-                    <Badge variant="destructive" className="text-[10px] px-2 py-0.5 rounded-full">6.500₺ yerine</Badge>
-                    <span className="text-lg font-bold text-foreground">4.000 ₺</span>
-                    <span className="text-sm text-muted-foreground">Aylık</span>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-sm font-semibold text-foreground mb-3">Neler Kazanırsınız?</p>
-                  <ul className="space-y-2">
-                    {packageFeatures.map((feature, i) => (
-                      <li key={i} className="flex items-center gap-2.5 text-sm">
-                        <div className="w-5 h-5 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
-                          <Check className="w-3 h-3 text-green-600" />
-                        </div>
-                        <span className="text-foreground/80">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <Button
-                  onClick={() => navigate('/odeme/kayit-linki', {
-                    state: {
-                      packageData: {
-                        id: 'kayit-linki',
-                        name: "Expert OS Paket - Özel Fırsat",
-                        price: 5000,
-                        originalPrice: 8500,
-                        features: packageFeatures
-                      }
-                    }
-                  })}
-                  className="w-full h-14 text-base font-semibold rounded-2xl bg-foreground text-background hover:bg-foreground/90 transition-all"
-                >
-                  Satın Al
-                </Button>
-                <p className="text-center text-[11px] text-muted-foreground/60">
-                  Ödemeniz onaylandığında profiliniz otomatik olarak yayına alınacaktır.
-                </p>
+              <div className="sr-final">
+                <Link to="/doktor-paneli" className="sr-next">Panele git</Link>
+                <a href="https://wa.me/905308232275" target="_blank" rel="noopener noreferrer" className="sr-wa">WhatsApp destek</a>
               </div>
             </div>
           )}
+          </main>
         </div>
       </div>
     </>

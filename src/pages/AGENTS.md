@@ -1,2 +1,3 @@
 - BlogDetail shows "Önerilen uzman" only for specialist-authored posts (not editor names) — editor posts must not promote a specialist.
 - BookAppointment: only the UI is custom; submit, phone proof (phoneRequest send/verify/book) and admin-review flow stay unchanged — notifications are server-side.
+- SpecialistRegistration: only the UI is custom (specialist-registration.css); signup, resume, AI content, saveSpecialistProfileOnce and notifications stay unchanged — registration rules live in that logic.

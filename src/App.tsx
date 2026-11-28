@@ -129,7 +129,7 @@ const SiteFooter = () => {
   const isHomePage = pathname === "/";
   const isDivanPanel = pathname === "/divan_paneli" || pathname.startsWith("/divan_paneli/");
 
-  if (isHomePage || isDivanPanel) return null;
+  if (isHomePage || isDivanPanel || pathname === "/kayit-ol") return null;
   return <HomeFooter />;
 };
 
