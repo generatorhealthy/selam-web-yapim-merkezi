@@ -14,6 +14,7 @@ import {
   LogOut, ExternalLink, Home, Menu, X, Megaphone, Settings, Wallet, Globe,
 } from "lucide-react";
 import "./admin-dashboard.css";
+import { loadDashboardMetrics, NEW_APPLICATION_STATUS } from "@/lib/adminDashboardMetrics";
 
 type CategoryKey = "uzman" | "danisan" | "satis" | "iletisim" | "icerik" | "hukuk" | "ekip" | "sistem";
 
@@ -65,13 +66,6 @@ const QUICK = [
 
 const FAVORITES = ["/divan_paneli/specialists", "/divan_paneli/appointments", "/divan_paneli/orders", "/divan_paneli/seo-content"];
 
-const istanbulDate = (offsetDays = 0) => {
-  const d = new Date(Date.now() + offsetDays * 86400000);
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(d);
-};
-const last7 = () => Array.from({ length: 7 }, (_, i) => istanbulDate(i - 6));
-const dayOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date(iso));
-const series = (dates: string[]) => { const days = last7(); return days.map((d) => dates.filter((x) => x === d).length); };
 const ago = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
   if (m < 60) return `${m} dk`;
@@ -94,7 +88,7 @@ const AdminDashboard = () => {
   const [params, setParams] = useSearchParams();
   const { userProfile, user, loading } = useUserRole();
   useAdminActivityTracker(userProfile);
-  const [newApplicationCount, setNewApplicationCount] = useState(0);
+  const [newApplicationCount, setNewApplicationCount] = useState<number | null>(null);
   const [pendingAppointmentCount, setPendingAppointmentCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -128,16 +122,19 @@ const AdminDashboard = () => {
 
   useEffect(() => {
     if (!userProfile || (userProfile.role !== 'admin' && userProfile.role !== 'staff')) return;
+    let disposed = false;
     const fetchNewApplications = async () => {
-      const { count, error } = await supabase.from('specialist_applications').select('*', { count: 'exact', head: true }).eq('status', 'yeni');
-      if (!error && count !== null) setNewApplicationCount(count);
+      const { count, error } = await supabase.from('specialist_applications').select('id', { count: 'exact', head: true }).eq('status', NEW_APPLICATION_STATUS);
+      if (!disposed) setNewApplicationCount(error ? null : count ?? 0);
     };
     fetchNewApplications();
-    const channel = supabase.channel('admin-application-notifications')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'specialist_applications' }, () => setNewApplicationCount((p) => p + 1))
+    const channel = supabase.channel(`admin-application-notifications-${crypto.randomUUID()}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'specialist_applications' }, () => fetchNewApplications())
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'specialist_applications' }, () => fetchNewApplications())
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    const timer = window.setInterval(fetchNewApplications, 60000);
+    window.addEventListener('focus', fetchNewApplications);
+    return () => { disposed = true; window.clearInterval(timer); window.removeEventListener('focus', fetchNewApplications); supabase.removeChannel(channel); };
   }, [userProfile]);
 
   useEffect(() => {
@@ -170,29 +167,7 @@ const AdminDashboard = () => {
     queryKey: ["adb-kpis", user?.id],
     enabled: isAdmin,
     refetchInterval: 60000,
-    queryFn: async () => {
-      const from = istanbulDate(-6);
-      const fromIso = new Date(Date.now() - 7 * 86400000).toISOString();
-      const [appt, apps, bank, tickets] = await Promise.all([
-        supabase.from("appointments").select("appointment_date").gte("appointment_date", from).lte("appointment_date", istanbulDate()).limit(2000),
-        supabase.from("specialist_applications").select("created_at").gte("created_at", fromIso).limit(2000),
-        supabase.from("bank_transfer_notifications").select("created_at,status").gte("created_at", fromIso).limit(2000),
-        supabase.from("support_tickets").select("created_at").gte("created_at", fromIso).limit(2000),
-      ]);
-      const [bankOpen, ticketsOpen] = await Promise.all([
-        countOf(supabase.from("bank_transfer_notifications").select("id", { count: "exact", head: true }).eq("status", "unmatched")),
-        countOf(supabase.from("support_tickets").select("id", { count: "exact", head: true }).eq("status", "open")),
-      ]);
-      const apptSeries = appt.error ? null : series((appt.data ?? []).map((r: any) => r.appointment_date));
-      return {
-        appt: apptSeries, apptToday: apptSeries ? apptSeries[6] : null,
-        apps: apps.error ? null : series((apps.data ?? []).map((r: any) => dayOf(r.created_at))),
-        bank: bank.error ? null : series((bank.data ?? []).filter((r: any) => r.status === "unmatched").map((r: any) => dayOf(r.created_at))),
-        bankOpen,
-        tickets: tickets.error ? null : series((tickets.data ?? []).map((r: any) => dayOf(r.created_at))),
-        ticketsOpen,
-      };
-    },
+    queryFn: () => loadDashboardMetrics(supabase),
   });
 
   const pending = useQuery({
@@ -938,10 +913,10 @@ const AdminDashboard = () => {
   const k = kpis.data;
   const fmt = (v: number | null | undefined) => (v === null || v === undefined ? "—" : String(v));
   const kpiCards = [
-    { label: "Bugünkü randevular", value: k?.apptToday, values: k?.appt, note: "Bugün planlanan", icon: Calendar, route: "/divan_paneli/appointments" },
-    { label: "Yeni uzman başvurusu", value: newApplicationCount, values: k?.apps, note: "Yanıt bekliyor", icon: UserPlus, route: "/divan_paneli/specialist-applications" },
-    { label: "Bekleyen havale", value: k?.bankOpen, values: k?.bank, note: "Eşleşme bekliyor", icon: Wallet, route: "/divan_paneli/banka-havalesi-bildirimleri" },
-    { label: "Açık destek talebi", value: k?.ticketsOpen, values: k?.tickets, note: "Açık durumda", icon: MessageSquare, route: "/divan_paneli/support-tickets" },
+    { label: "Bugünkü danışan yönlendirmeleri", value: k?.referralsToday, values: k?.referrals, note: "Bugün yönlendirilen danışan", icon: UserCheck, route: "/divan_paneli/client-referrals" },
+    { label: "Yeni uzman başvurusu", value: k?.newApplications, values: k?.apps, note: "Yeni gelen / görüşülmemiş başvurular", icon: UserPlus, route: "/divan_paneli/uzman-basvurulari" },
+    { label: "Ödeme bekleyen siparişler", value: k?.pendingOrders, values: k?.pendingSeries, note: "Tüm ödeme yöntemleri", icon: Wallet, route: "/divan_paneli/orders" },
+    { label: "Bugünkü kayıt ve sipariş", value: k?.newCustomersToday, values: k?.newCustomers, note: "Bugün kayıt olup sipariş veren kişi", icon: ShoppingCart, route: "/divan_paneli/orders" },
   ];
 
   const p = pending.data;
@@ -964,7 +939,7 @@ const AdminDashboard = () => {
     const meta = catMeta(categoryOf(card.route));
     const Icon = card.icon;
     const alert = card.route === '/divan_paneli/appointments' && pendingAppointmentCount > 0;
-    const badge = card.route === '/divan_paneli/specialist-applications' && newApplicationCount > 0 ? newApplicationCount : alert ? pendingAppointmentCount : 0;
+    const badge = card.route === '/divan_paneli/specialist-applications' ? (newApplicationCount ?? 0) : alert ? pendingAppointmentCount : 0;
     return (
       <button key={card.route} type="button" className={`adb-row ${i % 2 === 0 ? "is-alt" : ""} ${alert ? "appointment-review-alert" : ""}`}
         onClick={(e) => openPanelPage(card.route, e.ctrlKey || e.metaKey)}>
@@ -1000,7 +975,7 @@ const AdminDashboard = () => {
               </nav>
               <div className="adb-top-actions">
                 <button type="button" className="adb-bell" aria-label="Bildirimler" onClick={() => document.getElementById("adb-pending")?.scrollIntoView({ behavior: "smooth" })}>
-                  <Bell className="h-5 w-5" />{(pendingTotal > 0 || newApplicationCount > 0) && <span className="adb-dot" />}
+                  <Bell className="h-5 w-5" />{(pendingTotal > 0 || (newApplicationCount ?? 0) > 0) && <span className="adb-dot" />}
                 </button>
                 <div className="adb-user">
                   <button type="button" className="adb-user-btn" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen}>
@@ -1031,7 +1006,7 @@ const AdminDashboard = () => {
               {isAdmin && (
                 <div className="adb-quick">
                   {QUICK.map((item) => {
-                    const badge = item.route === "/divan_paneli/specialist-applications" ? newApplicationCount : 0;
+                    const badge = item.route === "/divan_paneli/specialist-applications" ? (newApplicationCount ?? 0) : 0;
                     return (
                       <button type="button" key={item.route} onClick={(e) => openPanelPage(item.route, e.ctrlKey || e.metaKey)} className={badge > 0 ? "animate-[shake_0.8s_ease-in-out_infinite]" : ""}>
                         {item.title}{badge > 0 && <span className="adb-badge">+{badge}</span>}

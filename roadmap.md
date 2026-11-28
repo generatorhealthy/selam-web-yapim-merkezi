@@ -1,3 +1,8 @@
+# 28 Kasım 2026 — Divan paneli özet sayıları
+- [x] Yeni uzman başvuruları uzman_basvurulari/new (canlıda 7) ile; eski form başvuru rozetleri ayrı korunur. Bugünkü gerçek yönlendirmeler, tüm yöntemlerde ödeme bekleyen silinmemiş siparişler ve bugün kayıt/sipariş veren tekil kişiler. Admin-only görünürlük ve diğer roller korundu.
+- [x] İstanbul günü sınırı, tekil kişi sayımı, doğru sorgu filtreleri ve 1000 üstü sayfalama için yerel testler eklendi.
+- [ ] Gerçek yönetici oturumunda panel sayılarının kabulü — harici Supabase oturumu burada üretilemiyor; gerçek müşteri/test kaydı veya mesaj gönderilmedi.
+
 # 28 Kasım 2026 — Giriş sayfası tasarım güncellemesi
 - [x] İletilen giriş görünümleri ve mobil düzen; mevcut e-posta/SMS/şifre sıfırlama ve yönlendirme korundu. Doğrulanmamış 4.9/256-bit iddiası ve işlevi olmayan hatırla/hesaba bağlı SMS geçişi eklenmedi.
 - [x] 1440/390 tarayıcıda e-posta adımı, şifre göster/gizle, sıfırlama, sentetik SMS ve kod/hata görünümü: taşma ve çalışma hatası yok; build OK.
