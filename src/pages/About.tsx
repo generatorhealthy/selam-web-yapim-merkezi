@@ -134,11 +134,6 @@ const About = () => (
     </section>
 
     <main className="home-container">
-      <section className="ab-stats">
-        {stats.map((st, k) => { const I = statIcons[k]; return (
-          <div key={st.label} className="ab-stat"><span className="ab-ic"><I className="h-5 w-5" /></span><strong>{st.value}</strong><p>{st.label}</p></div>
-        ); })}
-      </section>
 
       <section className="ab-two">
         <div><p className="cp-eyebrow">Hikayemiz</p><h2 className="cp-h2">İki tarafın ihtiyacını <span>tek platformda</span> buluşturduk</h2></div>
