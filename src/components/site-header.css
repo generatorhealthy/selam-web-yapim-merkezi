@@ -34,3 +34,5 @@
 .sh-m-btn-ghost{border:1.5px solid hsl(var(--primary-foreground)/.55);color:hsl(var(--primary-foreground))}
 .sh-m-contact{display:flex;justify-content:space-between;margin-top:1.1rem;padding-top:1.1rem;border-top:1px solid hsl(var(--primary-foreground)/.2);font-size:.95rem}
 .sh-m-contact a{display:inline-flex;align-items:center;gap:.45rem}
+@media(max-width:1099px){.sh-signup,.sh-login{display:inline-flex;height:42px;padding:0 .85rem;font-size:.82rem;border-radius:14px}.sh-burger{width:42px;height:42px;border-radius:14px}.sh-right{gap:.4rem}}
+@media(max-width:420px){.sh-logo img{width:118px}.sh-login-ic{display:none}.sh-signup,.sh-login{padding:0 .7rem}.sh-inner{padding:0 .8rem}}

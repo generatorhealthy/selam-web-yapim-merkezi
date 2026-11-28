@@ -2,7 +2,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { X, ChevronRight, Menu, Search, Home, Users, BadgePercent, BookOpen, Phone, LogIn, MessageCircle } from "lucide-react";
+import { X, ChevronRight, Menu, Home, Users, BadgePercent, BookOpen, Phone, LogIn, MessageCircle } from "lucide-react";
 import "./site-header.css";
 
 import { AdminTopBar } from "./AdminTopBar";
@@ -159,7 +159,6 @@ export function HorizontalNavigation() {
             ))}
           </nav>
           <div className="sh-right">
-            <button type="button" className="sh-icon" aria-label="Uzman ara" onClick={() => go("/uzmanlar")}><Search size={19} /></button>
             {!authInitialized && <div className="sh-skel" />}
             {showPanel && (
               <button type="button" className="sh-profile" onClick={handleProfileClick}>
@@ -172,8 +171,8 @@ export function HorizontalNavigation() {
             )}
             {authInitialized && !isLoggedIn && (
               <>
-                <Link to="/kayit-ol" className="sh-signup">Üye Ol</Link>
-                <Link to="/giris-yap" className="sh-login"><LogIn size={17} />Giriş Yap</Link>
+                <Link to="/kayit-ol" className="sh-signup">Kayıt Ol</Link>
+                <Link to="/giris-yap" className="sh-login"><LogIn size={17} className="sh-login-ic" />Giriş Yap</Link>
               </>
             )}
             <button type="button" className="sh-burger" aria-label="Menüyü aç" aria-expanded={isMobileMenuOpen} onClick={() => setIsMobileMenuOpen(true)}><Menu size={21} /></button>
