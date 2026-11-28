@@ -14,7 +14,14 @@ import BlogSpecialistCard from "@/components/BlogSpecialistCard";
 import { Helmet } from "react-helmet-async";
 import { SafeHtmlContent } from "@/components/SafeHtmlContent";
 import { Capacitor } from "@capacitor/core";
-import { EDITOR_LABEL, authorDisplayName } from "@/lib/authorLabel";
+import { EDITOR_LABEL, authorDisplayName, isEditorName } from "@/lib/authorLabel";
+import { blogCategoryOf } from "@/lib/blogCategory";
+import { iconUrl } from "@/components/home/media";
+import { createSpecialtySlug } from "@/utils/doctorUtils";
+import { ChevronRight, Link2, Bookmark, Lightbulb, BadgeCheck, ArrowRight, ArrowUpRight, FileText } from "lucide-react";
+import "@/components/home/home.css";
+import "./blog-page.css";
+import "./blog-detail.css";
 
 const isNativeApp = Capacitor.isNativePlatform();
 
@@ -58,6 +65,7 @@ interface Specialist {
   profile_picture: string | null;
   online_consultation: boolean;
   face_to_face_consultation: boolean;
+  slug?: string;
 }
 
 interface TocItem {
@@ -121,6 +129,8 @@ const BlogDetail = () => {
   const [relatedPosts, setRelatedPosts] = useState<RelatedPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [tocOpen, setTocOpen] = useState(false);
+  const [activeId, setActiveId] = useState('');
+  const [email, setEmail] = useState('');
 
   useEffect(() => {
     if (slug) {
@@ -225,11 +235,12 @@ const BlogDetail = () => {
         .eq('status', 'published')
         .neq('slug', slug)
         .order('published_at', { ascending: false })
-        .limit(6);
+        .limit(60);
 
       if (relatedData && relatedData.length > 0) {
-        // Shuffle and pick 3
-        const shuffled = relatedData.sort(() => 0.5 - Math.random());
+        const cat = blogCategoryOf(normalizedBlog.title, normalizedBlog.keywords ? normalizedBlog.keywords.split(',') : null);
+        const same = relatedData.filter((p: any) => blogCategoryOf(p.title) === cat);
+        const shuffled = (same.length >= 3 ? same : relatedData).sort(() => 0.5 - Math.random());
         setRelatedPosts(shuffled.slice(0, 3).map((p: any) => ({
           id: p.id,
           title: p.title,
@@ -241,14 +252,16 @@ const BlogDetail = () => {
       }
 
       // specialist_id varsa uzman kartını göster (güvenli RPC)
-      if (normalizedBlog.specialist_id) {
+      if (normalizedBlog.specialist_id && normalizedBlog.author_type === 'specialist' && !isEditorName(normalizedBlog.author_name)) {
         const { data: specialistList } = await supabase.rpc('get_specialist_basic_info');
         const specialistData = (specialistList || []).find(
           (s: any) => s.id === normalizedBlog.specialist_id
         );
 
         if (specialistData) {
-          setSpecialist(specialistData);
+          const { data: pub } = await supabase.rpc('get_public_specialists');
+          const p = (pub || []).find((x: any) => x.id === specialistData.id) as any;
+          setSpecialist({ ...specialistData, slug: p?.slug, profile_picture: specialistData.profile_picture || p?.profile_picture || null });
         }
       }
     } catch (error) {
@@ -294,6 +307,17 @@ const BlogDetail = () => {
       type: 'editorial' as const,
     };
   }, [blog, specialist]);
+
+  useEffect(() => {
+    if (!tocItems.length) return;
+    const els = tocItems.map((t) => document.getElementById(t.id)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver((entries) => {
+      const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (vis) setActiveId(vis.target.id);
+    }, { rootMargin: "-80px 0px -65% 0px" });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [tocItems, processedContent]);
 
   const reviewedDate = blog?.updated_at || blog?.published_at || '';
 
@@ -389,8 +413,24 @@ const BlogDetail = () => {
     (blog.seo_title && blog.seo_title.trim()) ||
     `${blog.title} | Doktorum Ol Blog`;
 
+  const category = blogCategoryOf(blog.title, blog.keywords ? blog.keywords.split(',') : null);
+  const tagCls = category === "Beslenme" ? "bp-tag-green" : category === "Kadın Sağlığı" ? "bp-tag-peach" : "bp-tag-blue";
+  const tags = (blog.keywords || "").split(",").map((t) => t.trim()).filter(Boolean).slice(0, 8);
+  const h2s = tocItems.filter((t) => t.level === 2);
+  const authorLabel = authorDisplayName(blog.author_name, blog.author_type);
+  const findPath = specialist ? `/uzmanlar` : `/uzmanlar`;
+  const copyLink = async () => { await navigator.clipboard.writeText(shareUrl); toast({ title: "Bağlantı kopyalandı" }); };
+  const nativeShare = async () => { if (navigator.share) { try { await navigator.share({ title: shareTitle, url: shareUrl }); } catch { /* vazgeçildi */ } } else copyLink(); };
+  const subscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { toast({ title: "Geçerli bir e-posta girin", variant: "destructive" }); return; }
+    const { error } = await supabase.functions.invoke("send-contact-email", { body: { name: "Blog bülteni abonesi", email: email.trim(), subject: "Blog bülteni aboneliği", message: `${email.trim()} adresi blog bültenine abone olmak istiyor.` } });
+    if (error) { toast({ title: "Abonelik alınamadı", variant: "destructive" }); return; }
+    setEmail(""); toast({ title: "Abonelik talebiniz alındı" });
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="home-page min-h-screen">
       <Helmet>
         <title>{pageTitle}</title>
         <meta name="description" content={ogDescription} />
@@ -512,296 +552,103 @@ const BlogDetail = () => {
           </script>
         )}
       </Helmet>
-      
       <HorizontalNavigation />
-      
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
-        {/* Back Button */}
-        <div className="mb-6">
-          <Button variant="outline" asChild>
-            <Link to="/blog">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Blog Sayfasına Dön
-            </Link>
-          </Button>
-        </div>
 
-        {/* Blog Header */}
-        <Card className="mb-8">
-          <CardContent className="p-0">
-            {blog.featured_image && (
-              <img
-                src={blog.featured_image}
-                alt={blog.title}
-                className="w-full h-64 md:h-80 object-cover rounded-t-lg"
-                fetchPriority="high"
-                loading="eager"
-                decoding="async"
-                width={800}
-                height={320}
-              />
-            )}
-            <div className="p-8">
-              <div className="flex items-center gap-4 mb-4">
-                <div className="flex items-center gap-2">
-                  <User className="w-4 h-4 text-gray-500" />
-                  <span className="font-medium">
-                    {blog.author_type === 'specialist' && blog.specialists?.specialty
-                      ? blog.specialists.specialty
-                      : authorDisplayName(blog.author_name, blog.author_type)}
-                  </span>
-                </div>
-              </div>
-
-              <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-                {blog.title}
-              </h1>
-
-              {blog.excerpt && (
-                <p className="text-lg text-gray-600 mb-6">
-                  {blog.excerpt}
-                </p>
-              )}
-
-              <div className="flex items-center gap-6 text-sm text-gray-500 border-t pt-4">
-                <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4" />
-                  <span>{new Date(blog.published_at).toLocaleDateString('tr-TR')}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4" />
-                  <span>{getReadTime(blog.word_count)} okuma</span>
-                </div>
-                {blog.word_count && (
-                  <div className="text-muted-foreground">
-                    {blog.word_count.toLocaleString('tr-TR')} kelime
-                  </div>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Table of Contents */}
-        {tocItems.length >= 3 && (
-          <Card className="mb-8 border-blue-100 bg-blue-50/30">
-            <CardContent className="p-6">
-              <button 
-                onClick={() => setTocOpen(!tocOpen)}
-                className="flex items-center gap-2 w-full text-left font-semibold text-gray-900 text-lg"
-              >
-                <List className="w-5 h-5 text-blue-600" />
-                İçindekiler
-                <span className="ml-auto text-sm text-gray-500">{tocOpen ? '▲' : '▼'}</span>
-              </button>
-              {tocOpen && (
-                <nav className="mt-4 space-y-1" aria-label="İçindekiler">
-                  {tocItems.map((item, index) => (
-                    <a
-                      key={index}
-                      href={`#${item.id}`}
-                      className={`block text-blue-700 hover:text-blue-900 hover:underline transition-colors ${
-                        item.level === 3 ? 'pl-4 text-sm' : 'text-base font-medium'
-                      }`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        const el = document.getElementById(item.id);
-                        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }}
-                    >
-                      {item.text}
-                    </a>
-                  ))}
-                </nav>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Blog Content */}
-        <Card className="mb-8">
-          <CardContent className="p-8">
-            <SafeHtmlContent 
-              content={processedContent}
-              className="prose prose-lg max-w-none prose-headings:text-gray-900 prose-p:text-gray-700 prose-a:text-blue-600 prose-strong:text-gray-900 prose-headings:scroll-mt-20"
-            />
-
-            {/* E-E-A-T: Uzman inceleme rozeti + tarih */}
-            {reviewer && (
-              <div className="mt-8 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-                <ShieldCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-600" />
-                <div className="text-sm leading-relaxed text-emerald-900">
-                  <p>
-                    Bu içerik{" "}
-                    <span className="font-semibold">{reviewer.displayName}</span>{" "}
-                    tarafından incelenmiştir.
-                  </p>
-                  {reviewedDate && (
-                    <p className="mt-0.5 text-emerald-700">
-                      Son güncelleme / inceleme:{" "}
-                      {new Date(reviewedDate).toLocaleDateString('tr-TR', {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric',
-                      })}
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-            
-
-            
-            {specialist && (
-              <BlogSpecialistCard specialist={specialist} />
-            )}
-
-            {/* Tıbbi Disclaimer (Apple guideline 1.4.1) - sadece native app'de göster */}
-            {isNativeApp && (<>
-            <div className="mt-8 p-4 rounded-lg bg-amber-50 border border-amber-200">
-              <p className="text-sm text-amber-900 leading-relaxed">
-                <strong>⚕️ Tıbbi Uyarı:</strong> Bu yazıdaki bilgiler genel bilgilendirme amaçlıdır ve profesyonel tıbbi tavsiye,
-                tanı veya tedavi yerine geçmez. Sağlığınızla ilgili herhangi bir karar almadan önce mutlaka uzman bir hekime
-                danışın. Acil durumlarda 112'yi arayın.
-              </p>
-            </div>
-
-            {/* Kaynaklar (Apple guideline 1.4.1 - citations) */}
-            <div className="mt-6 p-5 rounded-lg bg-blue-50 border border-blue-100">
-              <h3 className="font-semibold text-gray-900 mb-3 text-base">📚 Kaynaklar ve Referanslar</h3>
-              <ul className="text-sm text-gray-700 space-y-2 list-disc list-inside">
-                <li>
-                  T.C. Sağlık Bakanlığı —{" "}
-                  <a href="https://www.saglik.gov.tr" target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 underline">
-                    saglik.gov.tr
-                  </a>
-                </li>
-                <li>
-                  Dünya Sağlık Örgütü (WHO) —{" "}
-                  <a href="https://www.who.int" target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 underline">
-                    who.int
-                  </a>
-                </li>
-                <li>
-                  PubMed / National Library of Medicine —{" "}
-                  <a href="https://pubmed.ncbi.nlm.nih.gov" target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 underline">
-                    pubmed.ncbi.nlm.nih.gov
-                  </a>
-                </li>
-                <li>
-                  Türkiye Psikiyatri Derneği —{" "}
-                  <a href="https://www.psikiyatri.org.tr" target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 underline">
-                    psikiyatri.org.tr
-                  </a>
-                </li>
-                <li>İçerik, ilgili branştaki uzman görüşleri ve güncel literatür taraması ile hazırlanmıştır.</li>
-              </ul>
-            </div>
-            </>)}
-          </CardContent>
-        </Card>
-
-        {/* Author & Share Section */}
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-              {/* Author Info */}
-              <div>
-                <h3 className="font-semibold text-lg mb-2">
-                  {authorDisplayName(blog.author_name, blog.author_type)}
-                </h3>
-              </div>
-              
-              {/* Share Buttons */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <span className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                  <Share2 className="w-4 h-4" />
-                  Paylaş:
-                </span>
-                <div className="flex gap-2 flex-wrap">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleShare('whatsapp')}
-                    className="text-green-700 border-green-700 hover:bg-green-50"
-                  >
-                    <MessageCircle className="w-4 h-4 mr-1" />
-                    WhatsApp
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleShare('facebook')}
-                    className="text-blue-700 border-blue-700 hover:bg-blue-50"
-                  >
-                    <Facebook className="w-4 h-4 mr-1" />
-                    Facebook
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleShare('twitter')}
-                    className="text-gray-800 border-gray-800 hover:bg-gray-50"
-                  >
-                    <Twitter className="w-4 h-4 mr-1" />
-                    Twitter
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleShare('linkedin')}
-                    className="text-blue-800 border-blue-800 hover:bg-blue-50"
-                  >
-                    <Linkedin className="w-4 h-4 mr-1" />
-                    LinkedIn
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* İlgili Yazılar / Related Posts */}
-      {relatedPosts.length > 0 && (
-        <div className="container mx-auto px-4 py-12 max-w-4xl">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6">İlgili Yazılar</h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            {relatedPosts.map((post) => (
-              <Link key={post.id} to={`/blog/${post.slug}`} className="group">
-                <Card className="overflow-hidden border border-gray-200 hover:shadow-lg transition-all duration-300 bg-white rounded-xl h-full">
-                  <CardContent className="p-0">
-                    {post.featured_image ? (
-                      <div className="relative overflow-hidden h-40">
-                        <img
-                          src={post.featured_image}
-                          alt={post.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          loading="lazy"
-                        />
-                      </div>
-                    ) : (
-                      <div className="h-40 bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
-                        <div className="text-4xl opacity-20">📝</div>
-                      </div>
-                    )}
-                    <div className="p-4">
-                      <h3 className="font-bold text-sm mb-2 line-clamp-2 text-gray-900 group-hover:text-blue-600 transition-colors">
-                        {post.title}
-                      </h3>
-                      {post.excerpt && (
-                        <p className="text-gray-600 text-xs line-clamp-2">{post.excerpt}</p>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
+      <section className="bd-hero">
+        <div className="home-container relative z-10 text-center">
+          <nav className="bd-crumb" aria-label="Breadcrumb"><Link to="/blog" className="bd-back"><ArrowLeft size={15} /> Blog</Link><ChevronRight size={15} /><span>{category}</span></nav>
+          <span className={`bp-tag ${tagCls}`}>{category}</span>
+          <h1 className="bd-title">{blog.title}</h1>
+          {blog.excerpt && <p className="bd-excerpt">{blog.excerpt}</p>}
+          <div className="bd-meta">
+            <span className="bd-author">{specialist?.profile_picture ? <img src={specialist.profile_picture} alt="" /> : <img src={iconUrl} alt="" />}<strong>{authorLabel}</strong><small>Doktorum Ol</small></span>
+            <span><Calendar size={15} /> {new Date(blog.published_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+            <span><Clock size={15} /> {getReadTime(blog.word_count)} okuma</span>
+            {blog.word_count ? <span><FileText size={15} /> {blog.word_count.toLocaleString('tr-TR')} kelime</span> : null}
           </div>
         </div>
-      )}
+      </section>
 
-      <Footer />
+      <div className="home-container">
+        {blog.featured_image && <img src={blog.featured_image} alt={blog.title} className="bd-cover" fetchPriority="high" loading="eager" decoding="async" width={1200} height={440} />}
+
+        <div className="bd-layout">
+          <article className="min-w-0">
+            {h2s.length >= 2 && (
+              <div className="bd-toc-mobile">
+                <button type="button" onClick={() => setTocOpen(!tocOpen)} aria-expanded={tocOpen}><List size={17} /> Bu yazıda <ChevronRight size={16} className={tocOpen ? "rotate-90" : ""} /></button>
+                {tocOpen && <nav>{h2s.map((t) => <a key={t.id} href={`#${t.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(t.id)?.scrollIntoView({ behavior: 'smooth' }); setTocOpen(false); }}>{t.text}</a>)}</nav>}
+              </div>
+            )}
+            <SafeHtmlContent content={processedContent} className="bd-prose" />
+
+            {reviewer && (
+              <div className="bd-note"><ShieldCheck size={20} /><div><p>Bu içerik <strong>{reviewer.displayName}</strong> tarafından incelenmiştir.</p>{reviewedDate && <p className="opacity-80">Son güncelleme / inceleme: {new Date(reviewedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>}</div></div>
+            )}
+
+            {isNativeApp && (
+              <div className="bd-note bd-note-warn"><Lightbulb size={20} /><p><strong>Tıbbi Uyarı:</strong> Bu yazıdaki bilgiler genel bilgilendirme amaçlıdır ve profesyonel tıbbi tavsiye, tanı veya tedavi yerine geçmez. Sağlığınızla ilgili herhangi bir karar almadan önce mutlaka uzman bir hekime danışın. Acil durumlarda 112'yi arayın.</p></div>
+            )}
+
+            {tags.length > 0 && <div className="bd-tags">{tags.map((t) => <span key={t}>#{t}</span>)}</div>}
+
+            <div className="bd-cta">
+              <span className="bd-cta-ic"><img src={iconUrl} alt="" /></span>
+              <div className="flex-1"><h2>Bu konuda bir uzmanla görüşün</h2><p>Doğrulanmış uzmanlarımızla online veya yüz yüze randevu oluşturun.</p></div>
+              <Link to={findPath} className="bd-cta-btn">Uzman bul <ArrowRight size={16} /></Link>
+            </div>
+          </article>
+
+          <aside className="bd-side">
+            {h2s.length >= 2 && (
+              <div className="bd-card bd-toc">
+                <h3>Bu yazıda</h3>
+                <nav>{h2s.map((t) => <a key={t.id} href={`#${t.id}`} className={activeId === t.id ? "bd-toc-active" : ""} onClick={(e) => { e.preventDefault(); document.getElementById(t.id)?.scrollIntoView({ behavior: 'smooth' }); }}>{t.text}</a>)}</nav>
+                <div className="bd-share">
+                  <button type="button" onClick={copyLink} aria-label="Bağlantıyı kopyala"><Link2 size={17} /></button>
+                  <button type="button" onClick={() => handleShare('whatsapp')} aria-label="WhatsApp'ta paylaş"><MessageCircle size={17} /></button>
+                  <button type="button" onClick={nativeShare} aria-label="Paylaş"><Share2 size={17} /></button>
+                  <button type="button" onClick={() => toast({ title: "Kaydetmek için tarayıcınızda Ctrl+D (Mac: ⌘+D) kullanın" })} aria-label="Kaydet"><Bookmark size={17} /></button>
+                </div>
+              </div>
+            )}
+            {specialist && (
+              <div className="bd-card bd-expert">
+                <small className="bd-label">Önerilen uzman</small>
+                <div className="flex items-center gap-3 mt-3">
+                  {specialist.profile_picture ? <img src={specialist.profile_picture} alt={specialist.name} /> : <span className="dp-avatar">{specialist.name.charAt(0)}</span>}
+                  <div><strong className="flex items-center gap-1">{specialist.name} <BadgeCheck size={16} className="text-home-brand" /></strong><small>{specialist.specialty}</small></div>
+                </div>
+                <div className="dp-chips mt-3">{specialist.online_consultation && <span className="dp-chip dp-chip-blue">Online</span>}{specialist.face_to_face_consultation !== false && <span className="dp-chip dp-chip-green">Yüz Yüze</span>}</div>
+                {specialist.slug && <Link to={`/randevu-al/${createSpecialtySlug(specialist.specialty)}/${specialist.slug}`} className="dp-btn dp-btn-primary w-full mt-4">Randevu Al</Link>}
+              </div>
+            )}
+            <div className="bd-card bd-news">
+              <h3>Yeni yazılardan haberdar olun</h3>
+              <form onSubmit={subscribe}><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-posta adresiniz" aria-label="E-posta adresiniz" /><button type="submit" className="bp-btn w-full justify-center">Abone ol</button></form>
+            </div>
+          </aside>
+        </div>
+
+        {relatedPosts.length > 0 && (
+          <section className="bd-related">
+            <div className="bp-head"><h2>Benzer <span>yazılar</span></h2><Link to="/blog" className="bp-count">Tüm yazılar</Link></div>
+            <div className="bp-grid">
+              {relatedPosts.map((post) => (
+                <Link key={post.id} to={`/blog/${post.slug}`} className="bp-card">
+                  <div className="bp-grid-img">{post.featured_image && <img src={post.featured_image} alt={post.title} loading="lazy" />}<span className={`bp-tag ${tagCls}`}>{blogCategoryOf(post.title)}</span></div>
+                  <div className="bp-grid-body">
+                    <p className="bp-meta">{new Date(post.published_at).toLocaleDateString('tr-TR')}</p>
+                    <h3>{post.title}</h3>
+                    {post.excerpt && <p className="bp-excerpt text-sm" style={{ WebkitLineClamp: 2 }}>{post.excerpt}</p>}
+                    <div className="bp-read mt-4">Yazıyı oku <span className="bp-arrow"><ArrowUpRight size={16} /></span></div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 };
