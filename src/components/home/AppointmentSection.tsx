@@ -4,7 +4,7 @@ import { clientUrl, iconUrl } from "./media";
 
 export default function AppointmentSection() {
   return (
-    <section className="home-wave-section overflow-hidden py-16 md:py-24">
+    <section className="home-wave-section overflow-hidden pt-2 pb-16 md:py-24">
       <div className="home-container relative z-10 grid items-center gap-10 md:grid-cols-2">
         <div className="relative mx-auto w-full max-w-lg">
           <span className="absolute left-[4%] top-[18%] text-5xl font-light leading-none text-home-brand" aria-hidden="true">″</span>

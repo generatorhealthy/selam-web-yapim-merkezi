@@ -79,7 +79,7 @@ export default function PromoCards() {
   }, []);
 
   return (
-    <section id="nasil-calisir" className="scroll-mt-24 py-16 md:py-24">
+    <section id="nasil-calisir" className="scroll-mt-24 pt-16 pb-4 md:py-24">
       <div className="home-container grid gap-6 lg:grid-cols-2">
         <article className="home-pastel-card home-pastel-card-blue flex flex-col">
           <div className="flex items-start justify-between gap-4">
