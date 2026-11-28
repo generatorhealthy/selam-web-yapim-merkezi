@@ -2,3 +2,4 @@
 - BookAppointment: only the UI is custom; submit, phone proof (phoneRequest send/verify/book) and admin-review flow stay unchanged — notifications are server-side.
 - SpecialistRegistration: only the UI is custom (specialist-registration.css); signup, resume, AI content, saveSpecialistProfileOnce and notifications stay unchanged — registration rules live in that logic.
 - Divan dashboard (AdminDashboard.tsx): only the layout is custom (admin-dashboard.css); adminCards role flags and the visibleCards filter decide module visibility, and live summary panels load only for admin — redesigns must not change who sees what.
+- OrderManagement: only the layout is custom (order-management.css); queries, mutations, notes, invoice, SMS/mail/call and staff visibility stay unchanged — redesigns must not alter order handling.

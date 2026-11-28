@@ -30,6 +30,9 @@ import { getSubscriptionPriceAction } from "@/lib/subscriptionPriceAction";
 import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
+import { Link } from "react-router-dom";
+import { Plus, MapPin, Package, CreditCard, Landmark } from "lucide-react";
+import "./order-management.css";
 
 interface Order {
   id: string;
@@ -123,6 +126,8 @@ const OrderManagement = () => {
   const [searchInput, setSearchInput] = useState("");
   const deferredSearchInput = useDeferredValue(searchInput);
   const [statusFilter, setStatusFilter] = useState("all");
+  const [quickChip, setQuickChip] = useState<'all' | 'invoice'>('all');
+  const [paymentChip, setPaymentChip] = useState<'all' | 'bank_transfer' | 'credit_card' | 'garanti'>('all');
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [selectAll, setSelectAll] = useState(false);
   const [emailOrder, setEmailOrder] = useState<Order | null>(null);
@@ -1657,205 +1662,165 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   // Filtreleme useMemo'da yapılıyor, burada direkt orders kullanılıyor
-  const filteredOrders = orders;
+  const isGarantiOrder = (o: Order) => /garanti/i.test(o.payment_method || '') || /^GC|garanti/i.test((o as any).payment_transaction_id || '');
+  const paymentKind = (o: Order) => isGarantiOrder(o) ? 'garanti' : o.payment_method === 'credit_card' ? 'credit_card' : 'bank_transfer';
+  const paymentLabel = (o: Order) => ({ garanti: 'Garanti BBVA', credit_card: 'Kredi Kartı', bank_transfer: 'Banka Havalesi' } as const)[paymentKind(o)];
+  const needsInvoice = (o: Order) => ['approved', 'completed'].includes(o.status) && !o.invoice_number;
+  const invoicePendingCount = orders.filter(needsInvoice).length;
+  const filteredOrders = orders.filter((o) => (paymentChip === 'all' || paymentKind(o) === paymentChip) && (quickChip !== 'invoice' || needsInvoice(o)));
+  const pct = (n?: number) => { const t = Number(orderStats?.total_count ?? 0); return t ? Math.round((Number(n ?? 0) / t) * 100) : 0; };
+  const initials = (name: string) => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toLocaleUpperCase('tr-TR');
+  const exportOrdersCsv = (list: Order[]) => {
+    const head = ['Durum', 'Ay', 'Ad Soyad', 'E-posta', 'Telefon', 'Adres', 'Şehir', 'Paket', 'Paket kodu', 'Tutar', 'Ödeme yöntemi', 'TC Kimlik No', 'Tarih', 'Fatura no'];
+    const rows = list.map(o => [o.status, o.subscription_month ?? '', o.customer_name, o.customer_email, o.customer_phone ?? '', o.customer_address ?? '', o.customer_city ?? '', orderPackageDisplayName(o.package_name, o.amount), o.package_type ?? '', o.amount, paymentLabel(o), o.customer_tc_no ?? '', format(new Date(o.created_at), 'dd.MM.yyyy HH:mm'), o.invoice_number ?? '']);
+    const csv = [head, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = `siparisler-${format(new Date(), 'yyyy-MM-dd')}.csv`; a.click(); URL.revokeObjectURL(url);
+  };
 
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-      <div className="container mx-auto p-6 space-y-8">
+    <div className="om-page">
+      <div className="om-inner">
         <AdminBackButton />
         {userProfile?.is_approved && ['admin', 'staff'].includes(userProfile.role) && <LegacyOrderReviewDialog />}
         
-        {/* Header Section */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary/90 via-primary to-primary/80 p-8 text-white shadow-2xl">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4xIj48Y2lyY2xlIGN4PSIzMCIgY3k9IjMwIiByPSI0Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-20"></div>
-          <div className="relative flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-            <div className="space-y-2">
-              <h1 className="text-4xl font-bold bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">
-                Sipariş Yönetimi
-              </h1>
-              <p className="text-blue-100 text-lg">Tüm siparişleri yönetin</p>
-            </div>
+        <div className="om-top">
+          <div>
+            <div className="om-crumb">Satış &amp; Ödemeler / Sipariş Yönetimi</div>
+            <h1 className="om-title">Siparişler</h1>
+          </div>
+          <div className="om-top-actions">
+            <button type="button" className="om-btn-ghost" onClick={() => exportOrdersCsv(filteredOrders)}>
+              <Download className="w-4 h-4" /> Dışa aktar
+            </button>
+            <Link to="/divan_paneli/orders/new" className="om-btn-primary">
+              <Plus className="w-4 h-4" /> Yeni Sipariş
+            </Link>
           </div>
         </div>
 
-        {/* Statistics Cards - Hidden for staff */}
         {!isStaff && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card className="overflow-hidden bg-gradient-to-br from-blue-500 to-blue-600 text-white border-0 shadow-xl">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-2">
-                    <p className="text-blue-100 text-sm font-medium">Toplam Sipariş</p>
-                    <p className="text-3xl font-bold">{orderStats?.total_count ?? 0}</p>
-                  </div>
-                  <div className="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
-                    <Users className="w-6 h-6" />
-                  </div>
-                </div>
-                <div className="mt-4 h-2 bg-white/20 rounded-full overflow-hidden">
-                  <div className="h-full bg-white/40 rounded-full w-full"></div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="overflow-hidden bg-gradient-to-br from-green-500 to-green-600 text-white border-0 shadow-xl">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-2">
-                    <p className="text-green-100 text-sm font-medium">Onaylanan</p>
-                    <p className="text-3xl font-bold">
-                      {orderStats?.approved_count ?? 0}
-                    </p>
-                  </div>
-                  <div className="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
-                    <CheckCircle className="w-6 h-6" />
-                  </div>
-                </div>
-                <div className="mt-4 h-2 bg-white/20 rounded-full overflow-hidden">
-                  <div className="h-full bg-white/40 rounded-full w-4/5"></div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="overflow-hidden bg-gradient-to-br from-yellow-500 to-orange-500 text-white border-0 shadow-xl">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-2">
-                    <p className="text-yellow-100 text-sm font-medium">Bekleyen</p>
-                    <p className="text-3xl font-bold">
-                      {orderStats?.pending_count ?? 0}
-                    </p>
-                  </div>
-                  <div className="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
-                    <AlertCircle className="w-6 h-6" />
-                  </div>
-                </div>
-                <div className="mt-4 h-2 bg-white/20 rounded-full overflow-hidden">
-                  <div className="h-full bg-white/40 rounded-full w-3/5"></div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="overflow-hidden bg-gradient-to-br from-purple-500 to-purple-600 text-white border-0 shadow-xl">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-2">
-                    <p className="text-purple-100 text-sm font-medium">Bekleyen Tutar</p>
-                    <p className="text-2xl font-bold">
-                      {Number(orderStats?.pending_amount ?? 0).toLocaleString('tr-TR')} ₺
-                    </p>
-                  </div>
-                  <div className="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
-                    <DollarSign className="w-6 h-6" />
-                  </div>
-                </div>
-                <div className="mt-4 h-2 bg-white/20 rounded-full overflow-hidden">
-                  <div className="h-full bg-white/40 rounded-full w-full"></div>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="om-kpis">
+            <div className="om-kpi om-kpi-blue">
+              <div className="om-kpi-ic"><Users className="w-5 h-5" /></div>
+              <div className="om-kpi-label">Toplam sipariş</div>
+              <div className="om-kpi-val">{Number(orderStats?.total_count ?? 0).toLocaleString('tr-TR')}</div>
+              <span className="om-kpi-tag">Tüm zamanlar</span>
+            </div>
+            <div className="om-kpi">
+              <div className="om-kpi-ic om-ic-green"><CheckCircle className="w-5 h-5" /></div>
+              <div className="om-kpi-label">Onaylanan</div>
+              <div className="om-kpi-val">{Number(orderStats?.approved_count ?? 0).toLocaleString('tr-TR')}</div>
+              <span className="om-kpi-tag om-tag-green">%{pct(orderStats?.approved_count)}</span>
+            </div>
+            <div className="om-kpi">
+              <div className="om-kpi-ic om-ic-peach"><Clock className="w-5 h-5" /></div>
+              <div className="om-kpi-label">Bekleyen</div>
+              <div className="om-kpi-val">{Number(orderStats?.pending_count ?? 0).toLocaleString('tr-TR')}</div>
+              <span className="om-kpi-tag om-tag-peach">%{pct(orderStats?.pending_count)}</span>
+            </div>
+            <div className="om-kpi">
+              <div className="om-kpi-ic om-ic-purple"><DollarSign className="w-5 h-5" /></div>
+              <div className="om-kpi-label">Bekleyen tutar</div>
+              <div className="om-kpi-val">{Number(orderStats?.pending_amount ?? 0).toLocaleString('tr-TR')} ₺</div>
+              <span className="om-kpi-tag om-tag-purple">{Number(orderStats?.pending_count ?? 0).toLocaleString('tr-TR')} siparişte</span>
+            </div>
           </div>
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-          <div className="flex flex-col lg:flex-row gap-6 items-start lg:items-center justify-between">
-            <TabsList className={`grid w-full lg:w-auto ${isStaff ? 'grid-cols-1' : 'grid-cols-2'} bg-white/60 backdrop-blur-sm border border-white/20 shadow-lg rounded-xl p-1`}>
-              <TabsTrigger value="orders" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-md rounded-lg">
-                <Calendar className="w-4 h-4" />
-                Siparişler
+          <div className="om-toolbar">
+            <TabsList className="om-seg">
+              <TabsTrigger value="orders" className="om-seg-btn">
+                Siparişler <span className="om-seg-badge">{orderStats?.total_count ?? totalOrders}</span>
               </TabsTrigger>
               {!isStaff && (
-                <TabsTrigger value="trash" className="flex items-center gap-2 data-[state=active]:bg-white data-[state=active]:shadow-md rounded-lg">
-                  <Trash2 className="w-4 h-4" />
-                  Çöp Kutusu
+                <TabsTrigger value="trash" className="om-seg-btn">
+                  Çöp Kutusu <span className="om-seg-badge">{deletedOrders?.length ?? 0}</span>
                 </TabsTrigger>
               )}
             </TabsList>
+            <div className="om-search">
+              <Search className="om-search-ic" />
+              <Input
+                placeholder="İsim, e-posta, telefon veya fatura no ile ara..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                className="om-search-input"
+              />
+              {isSearchLoadingAllResults && (
+                <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary border-t-transparent" />
+                </div>
+              )}
+            </div>
+            {activeTab === "orders" && (
+              <Select value={statusFilter} onValueChange={(v) => { setStatusFilter(v); if (quickChip === 'invoice') setQuickChip('all'); }}>
+                <SelectTrigger className="om-select">
+                  <Filter className="w-4 h-4 mr-2 text-gray-500" />
+                  <SelectValue placeholder="Durum filtrele" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tüm Durumlar</SelectItem>
+                  <SelectItem value="pending">Bekleyen</SelectItem>
+                  <SelectItem value="approved">Onaylanan</SelectItem>
+                  <SelectItem value="completed">Tamamlanan</SelectItem>
+                  <SelectItem value="cancelled">İptal Edilen</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </div>
-
-          {/* Search and Filter Bar */}
-          <Card className="bg-white/60 backdrop-blur-sm border-0 shadow-xl">
-            <CardContent className="p-6">
-              <div className="flex flex-col md:flex-row gap-4">
-                <div className="flex-1 relative">
-                  <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                  <Input
-                    placeholder="Müşteri adı, email veya paket adı ile ara..."
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    className="pl-12 h-12 border-0 bg-white/80 backdrop-blur-sm shadow-inner text-gray-700 placeholder:text-gray-500"
-                  />
-                  {isSearchLoadingAllResults && (
-                    <div className="absolute right-4 top-1/2 transform -translate-y-1/2">
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary border-t-transparent" />
-                    </div>
-                  )}
-                </div>
-                {activeTab === "orders" && (
-                  <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-[200px] h-12 border-0 bg-white/80 backdrop-blur-sm shadow-inner">
-                      <Filter className="w-4 h-4 mr-2 text-gray-500" />
-                      <SelectValue placeholder="Durum filtrele" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white/95 backdrop-blur-sm border-0 shadow-xl">
-                      <SelectItem value="all">Tüm Durumlar</SelectItem>
-                      <SelectItem value="pending">Bekleyen</SelectItem>
-                      <SelectItem value="approved">Onaylanan</SelectItem>
-                      <SelectItem value="completed">Tamamlanan</SelectItem>
-                      <SelectItem value="cancelled">İptal Edilen</SelectItem>
-                    </SelectContent>
-                  </Select>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-        <TabsContent value="orders" className="space-y-6">
-          {/* Bulk Actions - Hidden for staff */}
-          {!isStaff && selectedOrderIds.length > 0 && (
-            <Card className="bg-gradient-to-r from-red-50 to-pink-50 border border-red-200 shadow-lg">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-red-100 rounded-lg">
-                      <CheckCircle className="w-4 h-4 text-red-600" />
-                    </div>
-                    <span className="text-sm font-medium text-red-700">
-                      {selectedOrderIds.length} sipariş seçildi
-                    </span>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={handleBulkSoftDelete}
-                      disabled={bulkSoftDeleteMutation.isPending}
-                      className="flex items-center gap-2 bg-red-500 hover:bg-red-600 shadow-lg"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      Toplu Sil
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          {activeTab === "orders" && (
+            <div className="om-chips">
+              {([
+                ['all', 'Tümü', orderStats?.total_count],
+                ['approved', 'Onaylanan', orderStats?.approved_count],
+                ['pending', 'Bekleyen', orderStats?.pending_count],
+                ['invoice', 'Fatura bekleyen', invoicePendingCount],
+              ] as const).map(([key, label, count]) => {
+                const active = key === 'invoice' ? quickChip === 'invoice' : quickChip !== 'invoice' && statusFilter === key;
+                return (
+                  <button key={key} type="button" className={`om-chip ${active ? 'is-active' : ''}`} onClick={() => {
+                    if (key === 'invoice') { setQuickChip('invoice'); setStatusFilter('all'); }
+                    else { setQuickChip('all'); setStatusFilter(key); }
+                  }}>
+                    {label}{count != null && <span className="om-chip-n">{count}</span>}
+                  </button>
+                );
+              })}
+              {([['bank_transfer', 'Banka Havalesi'], ['credit_card', 'Kredi Kartı'], ['garanti', 'Garanti BBVA']] as const).map(([key, label]) => (
+                <button key={key} type="button" className={`om-chip ${paymentChip === key ? 'is-active' : ''}`} onClick={() => setPaymentChip(paymentChip === key ? 'all' : key)}>
+                  {label}
+                </button>
+              ))}
+            </div>
           )}
 
-          <Card className="shadow-xl border-0 bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/50 rounded-2xl overflow-hidden">
-            <CardHeader className="bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 border-b border-white/20 backdrop-blur-sm">
-              <CardTitle className="flex items-center gap-4">
-                <div className="p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl shadow-lg">
-                  <Calendar className="w-6 h-6 text-white" />
-                </div>
+        <TabsContent value="orders" className="space-y-6">
+          {!isStaff && selectedOrderIds.length > 0 && (
+            <div className="om-bulk" role="region" aria-label="Toplu işlemler">
+              <span className="om-bulk-count">{selectedOrderIds.length} sipariş seçildi</span>
+              <button type="button" className="om-bulk-btn" onClick={() => exportOrdersCsv(filteredOrders.filter(o => selectedOrderIds.includes(o.id)))}>
+                <Download className="w-4 h-4" /><span>Dışa aktar</span>
+              </button>
+              <button type="button" className="om-bulk-btn om-bulk-danger" onClick={handleBulkSoftDelete} disabled={bulkSoftDeleteMutation.isPending}>
+                <Trash2 className="w-4 h-4" /><span className="om-hide-xs">Çöp kutusuna taşı</span>
+              </button>
+              <button type="button" className="om-bulk-x" aria-label="Seçimi kapat" onClick={() => { setSelectedOrderIds([]); setSelectAll(false); }}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          <Card className="om-listwrap">
+            <CardHeader className="om-listhead">
+              <CardTitle className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                    Sipariş Listesi
-                  </span>
-                  <span className="px-3 py-1.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white text-sm font-semibold rounded-full shadow-lg">
-                    {totalOrders}
-                  </span>
+                  <span className="om-h2">Sipariş listesi</span>
+                  <span className="om-count">{filteredOrders.length}</span>
                 </div>
+                <span className="om-muted">Son güncelleme: az önce</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -1892,9 +1857,9 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                     </div>
                   )}
                   {filteredOrders && filteredOrders.length > 0 ? (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <div className="om-grid">
                       {filteredOrders.map((order) => (
-                        <Card key={order.id} className="bg-white/80 backdrop-blur-sm border border-gray-200 shadow-lg hover:shadow-xl transition-all duration-200 rounded-xl overflow-hidden">
+                        <Card key={order.id} className={`om-card ${selectedOrderIds.includes(order.id) ? "is-selected" : ""}`}>
                           <CardHeader className="pb-3">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-3">
@@ -1904,7 +1869,7 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                                     onCheckedChange={(checked) => handleSelectOrder(order.id, !!checked)}
                                   />
                                 )}
-                                <Badge variant={getStatusBadgeVariant(order.status)} className="flex items-center gap-1 font-medium text-xs">
+                                <Badge variant="outline" className={`om-status om-st-${order.status}`}>
                                   {getStatusIcon(order.status)}
                                   {order.status === 'pending' ? 'Bekleyen' : 
                                    order.status === 'approved' ? 'Onaylanan' :
@@ -1919,7 +1884,7 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                                 )}
                               </div>
                               {order.subscription_month ? (
-                                <Badge variant="outline" className="font-medium text-xs">{order.subscription_month}. Ay</Badge>
+                                <span className="om-month">{order.subscription_month}. Ay</span>
                               ) : (
                                 <Badge variant="secondary" className="font-medium text-xs">İlk</Badge>
                               )}
@@ -1927,20 +1892,25 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                           </CardHeader>
                           <CardContent className="space-y-4">
                             {/* Customer Info */}
-                            <div className="space-y-2">
-                              <div className="font-semibold text-gray-900 text-lg">{order.customer_name}</div>
-                              <div className="text-sm text-muted-foreground">{order.customer_email}</div>
-                              <div className="text-sm text-gray-600">{order.customer_phone || 'Telefon belirtilmemiş'}</div>
+                            <div className="om-cust">
+                              <div className="om-avatar">{initials(order.customer_name)}</div>
+                              <div className="min-w-0">
+                                <div className="om-name">{order.customer_name}</div>
+                                <div className="om-sub"><Mail className="w-3 h-3" />{order.customer_email}</div>
+                                <div className="om-sub"><Phone className="w-3 h-3" />{order.customer_phone || 'Telefon belirtilmemiş'}</div>
+                              </div>
                             </div>
 
                             {/* Address Info */}
                             {order.customer_address && (
-                              <div className="bg-gray-50 p-3 rounded-lg">
-                                <div className="text-xs text-gray-500 mb-1">Adres</div>
-                                <div className="text-sm text-gray-700">{order.customer_address}</div>
-                                {order.customer_city && (
-                                  <div className="text-xs text-gray-500 mt-1">{order.customer_city}</div>
-                                )}
+                              <div className="om-addr">
+                                <MapPin className="om-addr-ic" />
+                                <div className="min-w-0">
+                                  <div className="text-sm text-gray-700">{order.customer_address}</div>
+                                  {order.customer_city && (
+                                    <div className="text-sm font-semibold text-gray-900 mt-0.5">{order.customer_city}</div>
+                                  )}
+                                </div>
                               </div>
                             )}
 
@@ -1960,14 +1930,18 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
 
                             {/* Package & Payment Info */}
                             <div className="space-y-2">
-                              <div>
-                                <div className="font-semibold text-gray-900">{orderPackageDisplayName(order.package_name, order.amount)}</div>
-                                <div className="text-sm text-muted-foreground">{order.package_type}</div>
-                              </div>
-                              <div className="flex items-center justify-between">
-                                <div className="font-bold text-xl text-primary">{order.amount.toLocaleString('tr-TR')} ₺</div>
-                                <div className="text-xs text-muted-foreground">
-                                  {order.payment_method === 'credit_card' ? 'Kredi Kartı' : 'Banka Havalesi'}
+                              <div className="om-pkg">
+                                <div className="om-pkg-ic"><Package className="w-5 h-5" /></div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="font-semibold text-gray-900 truncate">{orderPackageDisplayName(order.package_name, order.amount)}</div>
+                                  <div className="text-xs text-muted-foreground truncate">{order.package_type}</div>
+                                </div>
+                                <div className="text-right shrink-0">
+                                  <div className="om-amount">{order.amount.toLocaleString('tr-TR')} ₺</div>
+                                  <div className="om-pay">
+                                    {paymentKind(order) === 'bank_transfer' ? <Landmark className="w-3 h-3" /> : <CreditCard className="w-3 h-3" />}
+                                    {paymentLabel(order)}
+                                  </div>
                                 </div>
                               </div>
                               {getSubscriptionPriceAction(order) && (
@@ -1994,12 +1968,13 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
 
 
                             {/* TC & Date Info */}
-                            <div className="flex justify-between items-center text-sm">
+                            <div className="om-info">
                               <div>
                                 <div className="text-xs text-gray-500">TC Kimlik No</div>
                                 <div className="text-gray-700">{order.customer_tc_no || 'Belirtilmemiş'}</div>
                               </div>
                               <div className="text-right">
+                                <div className="text-xs text-gray-500">Sipariş tarihi</div>
                                 <div className="font-medium text-gray-900">
                                   {format(new Date(order.created_at), "dd MMM yyyy", { locale: tr })}
                                 </div>
@@ -2051,7 +2026,7 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                               return notes.length > 0 ? (
                                 <div className="w-full space-y-1">
                                   {notes.slice(0, 2).map((n: any) => (
-                                    <div key={n.id} className="flex items-start gap-1.5 bg-yellow-50 text-yellow-800 px-2.5 py-1.5 rounded-md text-xs border border-yellow-200">
+                                    <div key={n.id} className="om-note">
                                       <StickyNote className="w-3 h-3 mt-0.5 shrink-0" />
                                       <div>
                                         <span className="font-medium">{n.created_by}:</span> {n.note}
@@ -2093,20 +2068,19 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setAddingNote(order.id)}
-                                className="text-xs text-muted-foreground h-7 px-2"
+                                className="om-addnote"
                               >
-                                <StickyNote className="w-3 h-3 mr-1" />
-                                Not Ekle
+                                <Plus className="w-3 h-3 mr-1" />
+                                Not ekle
                               </Button>
                             )}
 
                             {/* Action Buttons */}
-                            <div className="flex flex-wrap gap-2 pt-3 border-t border-gray-200 w-full">
-                              {/* Invoice sent indicator */}
+                            <div className="om-invoice">
                               {order.invoice_sent && (
-                                <Badge variant="secondary" className="text-xs">
+                                <span className={order.invoice_number ? 'om-inv-ok' : 'om-inv-wait'}>
                                   {order.invoice_number ? `Fatura: ${order.invoice_number}` : 'Fatura teyidi bekleniyor'}
-                                </Badge>
+                                </span>
                               )}
                               {userProfile?.role === 'admin' && ['approved', 'completed'].includes(order.status) && order.invoice_sent && (
                                 <Button variant="outline" size="sm" onClick={() => setReconciliationOrderId(order.id)} className="gap-1 text-xs">
@@ -2114,6 +2088,8 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                                 </Button>
                               )}
                               {reconciliationOrderId === order.id && <InvoiceReconciliationDialog orderId={reconciliationOrderId} onClose={() => setReconciliationOrderId(null)} />}
+                            </div>
+                            <div className="om-actions">
                               
                               {!isStaff && (
                                 <>
@@ -2136,20 +2112,20 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                                     size="sm"
                                     onClick={() => handleCopyOrder(order)}
                                     disabled={copyOrderMutation.isPending}
-                                    className="flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 text-xs flex-1"
+                                    title="Kopyala" aria-label="Kopyala"
+                                    className="om-act om-act-blue"
                                   >
-                                    <Copy className="w-3 h-3" />
-                                    Kopyala
+                                    <Copy className="w-4 h-4" />
                                   </Button>
                                   
                                   <Button
                                     variant="outline"
                                     size="sm"
                                     onClick={() => setEmailOrder(order)}
-                                    className="flex items-center gap-1 bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200 text-xs flex-1"
+                                    title="Mail Gönder" aria-label="Mail Gönder"
+                                    className="om-act om-act-peach"
                                   >
-                                    <Mail className="w-3 h-3" />
-                                    Mail Gönder
+                                    <Mail className="w-4 h-4" />
                                   </Button>
                                   
                                   <Button
@@ -2169,10 +2145,10 @@ DOKTORUM OL BİLGİ VE TEKNOLOJİ HİZMETLERİ
 IBAN: TR95 0004 6007 2188 8000 3848 15`);
                                     }}
                                     disabled={!order.customer_phone}
-                                    className="flex items-center gap-1 bg-teal-50 hover:bg-teal-100 text-teal-700 border-teal-200 text-xs flex-1"
+                                    title="SMS Gönder" aria-label="SMS Gönder"
+                                    className="om-act om-act-green"
                                   >
-                                    <MessageSquare className="w-3 h-3" />
-                                    SMS Gönder
+                                    <MessageSquare className="w-4 h-4" />
                                   </Button>
                                   
                                   <Button
@@ -2180,10 +2156,10 @@ IBAN: TR95 0004 6007 2188 8000 3848 15`);
                                     size="sm"
                                     onClick={() => handleCallCustomer(order)}
                                     disabled={!order.customer_phone || callingOrder === order.id}
-                                    className="flex items-center gap-1 bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200 text-xs flex-1"
+                                    title={callingOrder === order.id ? 'Aranıyor...' : 'Ara'} aria-label="Ara"
+                                    className="om-act om-act-purple"
                                   >
-                                    <PhoneCall className="w-3 h-3" />
-                                    {callingOrder === order.id ? 'Aranıyor...' : 'Ara'}
+                                    <PhoneCall className={`w-4 h-4 ${callingOrder === order.id ? 'animate-pulse' : ''}`} />
                                   </Button>
                                   
                                   <Button
@@ -2193,7 +2169,7 @@ IBAN: TR95 0004 6007 2188 8000 3848 15`);
                                       setSelectedOrder(order);
                                       setEditingOrder(order);
                                     }}
-                                    className="bg-green-50 hover:bg-green-100 text-green-700 border-green-200 text-xs flex-1"
+                                    className="om-edit"
                                   >
                                     Düzenle
                                   </Button>
