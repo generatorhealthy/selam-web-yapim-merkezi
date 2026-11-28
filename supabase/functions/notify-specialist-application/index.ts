@@ -1,5 +1,6 @@
 // Send WhatsApp welcome/info message to a newly-applied specialist via WAHA
 import { verifyAdminOrCron } from "../_shared/adminAuth.ts";
+import { buildMessage } from "./message.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -26,53 +27,6 @@ function getSessionNameForLineId(lineId: string) {
   return `line_${lineId.replace(/-/g, "").slice(0, 16)}`;
 }
 
-function buildMessage(fullName: string, branch?: string | null) {
-  const firstName = (fullName || "").trim().split(" ")[0] || "Değerli Uzmanımız";
-  const branchLine = branch ? `🩺 Branşınız: *${branch}*\n\n` : "";
-
-  return (
-    `👋 Merhaba *${firstName}*,\n\n` +
-    `*Doktorumol.com.tr* uzman başvurunuz için teşekkür ederiz! 🌿\n` +
-    `${branchLine}` +
-    `⚡ *HEMEN ONLİNE KAYIT*\n` +
-    `━━━━━━━━━━━━━━━\n\n` +
-    `Profilinizi hemen oluşturmak için:\n` +
-    `🔗 https://doktorumol.com.tr/kayit-ol\n\n` +
-    `Kayıt işleminiz sonrası uzman ekibimiz profilinizi aktif hale getirecektir.\n\n` +
-    `En kısa sürede uzman danışmanlarımız sizi arayarak detaylı bilgi verecektir.\n\n` +
-    `👑 *PREMİUM PAKET – ÖZEL KAMPANYA*\n` +
-    `━━━━━━━━━━━━━━━\n\n` +
-    `💰 Normal Fiyat: ~6500₺~\n` +
-    `🔥 *Kampanya Fiyatı: 4000₺*\n` +
-    `🎁 *%38 İndirim – Özel Fırsat!*\n` +
-    `📅 *12 Aylık Abonelik*\n\n` +
-    `✅ *PAKET İÇERİĞİ*\n` +
-    `━━━━━━━━━━━━━━━\n\n` +
-    `🎯 Her Ay Danışan Yönlendirme Garantisi\n` +
-    `👨‍⚕️ Uzman Profili\n` +
-    `📋 Detaylı Profil\n` +
-    `📞 İletişim Bilgileri\n` +
-    `📍 Adres ve Konum\n` +
-    `🎥 Video Yayınlama\n` +
-    `⭐ Danışan Görüşleri\n` +
-    `🔍 Uzman Sayfasına Özgün SEO Çalışması\n` +
-    `📅 Online Randevu Takimi\n` +
-    `🤖 Yapay Zeka Destekli Blog Sayfası\n` +
-    `📱 Sosyal Medya Paylaşımları\n` +
-    `👥 Danışan Takibi\n` +
-    `🧠 Yapay Zeka Destekli Testler\n` +
-    `🔔 SMS Hatırlatıcısı\n` +
-    `☎️ Dahili Hat Tanımlama\n\n` +
-    `🛡️ *DANIŞAN YÖNLENDİRME GARANTİSİ*\n` +
-    `━━━━━━━━━━━━━━━\n\n` +
-    `Her ay düzenli olarak yeni danışanlar tarafınıza yönlendirilir.\n` +
-    `❗ *Herhangi bir ay danışan yönlendirilmediği takdirde, o aya ait ödemeniz tarafınıza iade edilir.*\n` +
-    `Bu bizim size verdiğimiz *yazılı garantidir.* ✍️\n\n` +
-    `📞 Sorularınız için bu numara üzerinden bize yazabilirsiniz.\n` +
-    `Sağlıklı günler dileriz 🌿\n\n` +
-    `_Doktorumol.com.tr_`
-  );
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
