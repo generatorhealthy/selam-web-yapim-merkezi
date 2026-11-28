@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,7 @@ import { HorizontalNavigation } from "@/components/HorizontalNavigation";
 import Footer from "@/components/Footer";
 import AdminBackButton from "@/components/AdminBackButton";
 import { supabase } from "@/integrations/supabase/client";
+import { PANEL_PAGE_SIZE, nextVisibleCount, hasMoreToLoad } from "@/lib/visiblePaging";
 import { useToast } from "@/hooks/use-toast";
 import { RefreshCw, Phone, Search, BriefcaseBusiness, Check, Copy, Send } from "lucide-react";
 import {
@@ -265,6 +266,31 @@ Sağlıklı günler dileriz.`;
       return (isNaN(db) ? 0 : db) - (isNaN(da) ? 0 : da);
     });
 
+  // Sonsuz kaydırma: açılışta ilk 50, aşağı kaydırdıkça 50şer daha.
+  // Her kategori (Tümü dahil) kendi listesi için aynı kuralı kullanır.
+  const [visibleCount, setVisibleCount] = useState(PANEL_PAGE_SIZE);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setVisibleCount(PANEL_PAGE_SIZE);
+    window.scrollTo({ top: 0 });
+  }, [search, statusFilter]);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) setVisibleCount((c) => nextVisibleCount(c, filtered.length));
+      },
+      { rootMargin: "400px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visibleCount, filtered.length]);
+
+  const visible = filtered.slice(0, visibleCount);
+
   const counts = STATUS_OPTIONS.reduce((acc, s) => {
     acc[s.value] = leads.filter((l) => l.status === s.value).length;
     return acc;
@@ -350,8 +376,9 @@ Sağlıklı günler dileriz.`;
             Kayıt bulunamadı. "Şimdi Güncelle" ile başvuruları çekebilirsiniz.
           </div>
         ) : (
+          <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filtered.map((lead) => {
+            {visible.map((lead) => {
               const st = STATUS_MAP[lead.status] || STATUS_MAP.new;
               return (
                 <Card key={lead.id} className={`border ${st.card}`}>
@@ -424,6 +451,12 @@ Sağlıklı günler dileriz.`;
               );
             })}
           </div>
+            <div ref={sentinelRef} className="mt-6 text-center text-sm text-muted-foreground">
+              {hasMoreToLoad(visible.length, filtered.length)
+                ? `${visible.length} / ${filtered.length} başvuru gösterildi — devamı için aşağı kaydırın`
+                : "Tümü gösterildi"}
+            </div>
+          </>
         )}
       </main>
       <Footer />
