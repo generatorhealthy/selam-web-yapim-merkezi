@@ -1,0 +1,1 @@
+- BlogDetail shows "Önerilen uzman" only for specialist-authored posts (not editor names) — editor posts must not promote a specialist.

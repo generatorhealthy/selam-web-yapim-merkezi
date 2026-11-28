@@ -1,0 +1,1 @@
+- LegalShell only wraps existing legal text; never edit legal wording when restyling — keeps published texts and consent evidence unchanged.
