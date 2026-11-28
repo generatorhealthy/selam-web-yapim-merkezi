@@ -1,19 +1,11 @@
-import { HorizontalNavigation } from "@/components/HorizontalNavigation";
-import Footer from "@/components/Footer";
+import LegalShell from "@/components/legal/LegalShell";
 
 const ExplicitConsent = () => {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <HorizontalNavigation />
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">Açık Rıza Metni</h1>
-            <p className="text-sm text-gray-500">KVKK m.5/2 ve m.6/2 kapsamında</p>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-sm p-8">
-            <div className="prose max-w-none text-gray-700 leading-relaxed space-y-6">
+    <>
+      <LegalShell title="Açık Rıza Metni">
+        <p className="text-sm text-gray-500">KVKK m.5/2 ve m.6/2 kapsamında</p>
+        <div className="prose max-w-none text-gray-700 leading-relaxed space-y-6">
               <p>
                 İşbu Açık Rıza Metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("KVKK") 5/2
                 ve 6/2 maddeleri uyarınca, <strong>özel nitelikli kişisel verileriniz (sağlık verileri dahil)</strong>
@@ -84,11 +76,8 @@ const ExplicitConsent = () => {
                 engellenmez ancak randevu/danışmanlık hizmeti alabilmek için bu rızanın verilmesi gerekir.
               </p>
             </div>
-          </div>
-        </div>
-      </div>
-      <Footer />
-    </div>
+      </LegalShell>
+    </>
   );
 };
 

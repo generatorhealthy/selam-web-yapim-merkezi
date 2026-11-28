@@ -1,6 +1,5 @@
 import { Helmet } from "react-helmet-async";
-import { HorizontalNavigation } from "@/components/HorizontalNavigation";
-import Footer from "@/components/Footer";
+import LegalShell from "@/components/legal/LegalShell";
 
 const CommentRules = () => {
   return (
@@ -12,17 +11,9 @@ const CommentRules = () => {
         <meta name="robots" content="noindex, follow" />
         <link rel="canonical" href="https://doktorumol.com.tr/yorum-kurallari" />
       </Helmet>
-      
-      <div className="min-h-screen bg-gray-50">
-        <HorizontalNavigation />
-        <div className="container mx-auto px-4 py-8">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-12">
-              <h1 className="text-4xl font-bold text-gray-900 mb-4">Yorum Yayınlama Kuralları</h1>
-            </div>
-
-            <div className="bg-white rounded-lg shadow-sm p-8">
-              <div className="prose max-w-none text-gray-700 leading-relaxed space-y-6">
+      <LegalShell title="Yorum Yayınlama Kuralları">
+        
+        <div className="prose max-w-none text-gray-700 leading-relaxed space-y-6">
                 <p>
                   İşbu Yorum Yayınlanma Kuralları ("Kurallar") ile, doktorumol.com.tr ("Şirket") olarak, doktorlar ("Doktor(lar)") ile gerçekleştirdiğiniz görüşmelere ilişkin Şirket'in sahibi olduğu www.doktorumol.com.tr alan adlı internet sitesi ("İnternet Sitesi") üzerinden görüş ve önerilerinizi paylaşabileceğiniz, ilgili Doktor'a gitmeyi düşünenler için giden üyelerin ("Üye") Doktor hakkındaki düşüncelerini öğrenebilecekleri dürüst bir platform yaratmayı amaçlamaktayız.
                 </p>
@@ -69,11 +60,7 @@ const CommentRules = () => {
 
                 <p className="font-semibold">Bilgilerinize sunarız</p>
               </div>
-            </div>
-          </div>
-        </div>
-        <Footer />
-      </div>
+      </LegalShell>
     </>
   );
 };

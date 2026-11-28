@@ -1,19 +1,12 @@
 
-import { HorizontalNavigation } from "@/components/HorizontalNavigation";
-import Footer from "@/components/Footer";
+import LegalShell from "@/components/legal/LegalShell";
 
 const Privacy = () => {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <HorizontalNavigation />
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">Gizlilik Sözleşmesi</h1>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-sm p-8">
-            <div className="prose max-w-none text-gray-700 leading-relaxed space-y-6">
+    <>
+      <LegalShell title="Gizlilik Sözleşmesi">
+        
+        <div className="prose max-w-none text-gray-700 leading-relaxed space-y-6">
               <p>
                 Doktorumol.com.tr (Bundan böyle DOKTORUMOL.COM.TR olarak anılacak), gizliliğinizi korumak ve kullanılmakta bulunan teknolojik altyapıdan en üst seviyede yararlanmanızı sağlayabilmek amacıyla; kişisel bilgi ve veri güvenliğiniz için çeşitli gizlilik ilkeleri benimsemiştir. Bu gizlilik ilkeleri dahilinde DOKTORUMOL.COM.TR internet sitesi ve tüm alt internet sitelerinde veri toplanması ve/veya kullanımı konusunda uygulanmak üzere belirlenmiş ve beyan edilmektedir.
               </p>
@@ -70,11 +63,8 @@ const Privacy = () => {
                 Veri sorumlusu sıfatıyla DOKTORUMOL.COM.TR'a, kişisel verilerinize ilişkin her türlü talep ve şikayetinizi <a href="mailto:info@doktorumol.com.tr" className="text-primary underline font-medium">info@doktorumol.com.tr</a> adresinden iletebilirsiniz.
               </p>
             </div>
-          </div>
-        </div>
-      </div>
-      <Footer />
-    </div>
+      </LegalShell>
+    </>
   );
 };
 

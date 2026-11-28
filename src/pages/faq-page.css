@@ -1,4 +1,5 @@
-.fq-layout{display:grid;gap:1.5rem;padding:1rem 0 3rem}
+.fq-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;padding:1rem 0 3rem}
+.fq-layout>*{min-width:0}
 @media(min-width:1024px){.fq-layout{grid-template-columns:260px minmax(0,1fr);align-items:start}.fq-cats{position:sticky;top:96px}}
 .fq-cats{display:grid;gap:.3rem;padding:.8rem;border:1px solid hsl(var(--home-line));border-radius:28px;background:hsl(var(--background));box-shadow:var(--home-shadow)}
 .fq-cat{display:flex;align-items:center;gap:.7rem;padding:.65rem .7rem;border-radius:18px;font-weight:650;font-size:.92rem;white-space:nowrap}

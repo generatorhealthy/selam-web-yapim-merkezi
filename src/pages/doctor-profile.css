@@ -32,7 +32,7 @@
 .dp-tabs{display:flex;gap:.3rem;padding:.35rem;border:1px solid hsl(var(--home-line));border-radius:999px;background:hsl(var(--background));overflow-x:auto;scrollbar-width:none}
 .dp-tab{flex:1;white-space:nowrap;padding:.65rem 1rem;border-radius:999px;font-weight:600;font-size:.9rem;color:hsl(var(--home-copy))}
 .dp-tab-active{background:var(--home-button-gradient);color:hsl(var(--primary-foreground))}
-.dp-layout{display:grid;gap:1.5rem;padding:1.5rem 0}
+.dp-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;padding:1.5rem 0}
 @media(min-width:1024px){.dp-layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.dp-side{position:sticky;top:90px}}
 .dp-content,.dp-side{display:grid;gap:1.5rem;min-width:0}
 .dp-card{padding:1.8rem;border:1px solid hsl(var(--home-line));border-radius:30px;background:hsl(var(--background));box-shadow:0 8px 26px -20px hsl(var(--home-ink)/.25);scroll-margin-top:90px}

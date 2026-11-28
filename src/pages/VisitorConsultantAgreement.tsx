@@ -1,26 +1,19 @@
 
 import { Helmet } from "react-helmet-async";
-import { HorizontalNavigation } from "@/components/HorizontalNavigation";
-import Footer from "@/components/Footer";
+import LegalShell from "@/components/legal/LegalShell";
 
 const VisitorConsultantAgreement = () => {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <>
       <Helmet>
         <title>Ziyaretçi-Danışan Sözleşmesi | Doktorum Ol</title>
         <meta name="description" content="Doktorum Ol ziyaretçi ve danışan kullanım sözleşmesi." />
         <meta name="robots" content="noindex, follow" />
         <link rel="canonical" href="https://doktorumol.com.tr/ziyaretci-danisan-sozlesmesi" />
       </Helmet>
-      <HorizontalNavigation />
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">Ziyaretçi-Danışan Sözleşmesi</h1>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-sm p-8">
-            <div className="prose max-w-none text-gray-700 leading-relaxed space-y-6">
+      <LegalShell title="Ziyaretçi-Danışan Sözleşmesi">
+        
+        <div className="prose max-w-none text-gray-700 leading-relaxed space-y-6">
               <p className="text-lg font-medium">
                 Sayın Kullanıcı; www.doktorumol.com.tr sitesi üyesi olmak ve sitenin sağladığı hizmetlerden faydalanmak için aşağıda sorumluluk ve kuralların düzenlendiği maddeleri okumanız ve kabul etmeniz gerekmektedir. Eğer bu koşulları kabul etmiyorsanız siteyi kullanmaktan vazgeçiniz.
               </p>
@@ -117,11 +110,8 @@ const VisitorConsultantAgreement = () => {
                 <p>SİTE ve ÜYE arasında çıkabilecek uyuşmazlıklar öncelikle Sulh yolu ile çözümlenecektir. Taraflar, uzlaşma sağlanamaması halinde İSTANBUL Merkez Mahkemeleri'nin ve İcra Müdürlükleri'nin yetkili olduğunu kabul ve beyan ederler.</p>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-      <Footer />
-    </div>
+      </LegalShell>
+    </>
   );
 };
 

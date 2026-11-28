@@ -1,19 +1,12 @@
 
-import { HorizontalNavigation } from "@/components/HorizontalNavigation";
-import Footer from "@/components/Footer";
+import LegalShell from "@/components/legal/LegalShell";
 
 const DisclosureText = () => {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <HorizontalNavigation />
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">Aydınlatma Metni</h1>
-          </div>
-
-          <div className="bg-white rounded-lg shadow-sm p-8">
-            <div className="prose max-w-none text-gray-700 leading-relaxed space-y-8">
+    <>
+      <LegalShell title="Aydınlatma Metni">
+        
+        <div className="prose max-w-none text-gray-700 leading-relaxed space-y-8">
               <div>
                 <p className="text-lg font-medium mb-6">
                   Doktorumol.com.tr ("doktorumol" veya "Şirket") olarak, işbu Aydınlatma Metni ile, Kişisel Verilerin Korunması Kanunu ("Kanun") ve Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ kapsamında aydınlatma yükümlüğümüzün yerine getirilmesi amaçlanmaktadır.
@@ -138,11 +131,8 @@ const DisclosureText = () => {
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-      <Footer />
-    </div>
+      </LegalShell>
+    </>
   );
 };
 
