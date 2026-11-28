@@ -47,6 +47,13 @@
 .ap-specialist-info .ap-rating{grid-column:1/-1;background:hsl(var(--panel-surface));padding-top:10px;margin:0 -12px -12px;padding-bottom:4px}
 .ap-note{background:hsl(var(--panel-note));color:hsl(var(--panel-ink));border:0;border-radius:8px;padding:12px;text-align:left;font-size:12px;width:100%;white-space:normal;height:auto}
 .ap-note p{overflow-wrap:anywhere}
+.ap-specialist-card .ap-note{display:block}
+.ap-heat-swatch{width:10px!important;height:10px!important;padding:0!important;border-radius:3px;min-height:0!important}
+.ap-ref-heading p{font-size:14px;color:hsl(var(--panel-copy))}
+.ap-status-point{position:absolute;width:10px;height:10px;border:2px solid hsl(var(--panel-surface));border-radius:50%;right:-2px;bottom:-2px;z-index:1}
+.ap-status-point-active{background:hsl(var(--panel-green))}.ap-status-point-pending{background:hsl(var(--panel-orange))}.ap-status-point-inactive{background:hsl(var(--panel-copy))}
+.ap-lead-card .ap-copy{flex-basis:100%}
+.ap-urgent-row .ap-note{display:flex;margin-top:6px}
 .ap-card-actions{display:flex;gap:8px;margin-top:auto;padding-top:16px}
 .ap-card-actions button{border-radius:8px;height:38px}
 .ap-icon-note{background:hsl(var(--panel-peach))!important;color:hsl(var(--panel-orange))!important;border:0!important}

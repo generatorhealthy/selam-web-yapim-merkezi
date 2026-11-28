@@ -1,3 +1,6 @@
+import { isCallbackDue } from "@/lib/panelListFilters";
+import "./panel-pages.css";
+import { LayoutGrid, List } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -200,6 +203,8 @@ export const loadAllLeads = (force = false): Promise<any[]> => {
 const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const { userProfile: ivrRole } = useUserRole();
   const [statisticsOpen, setStatisticsOpen] = useState(false);
+  const [dueOnly, setDueOnly] = useState(false);
+  const [listView, setListView] = useState(false);
   const { toast } = useToast();
   const [leads, setLeads] = useState<Lead[]>(() => (leadsCache as Lead[]) ?? []);
   const [loading, setLoading] = useState(!leadsCache);
@@ -389,12 +394,12 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
       const matchesStatus = statusFilter === "all" || l.status === statusFilter;
       const q = search.trim().toLowerCase();
       const matchesSearch = !q || l.full_name.toLowerCase().includes(q) || l.phone.includes(q);
-      return matchesStatus && matchesSearch;
+      return matchesStatus && matchesSearch && (!dueOnly || isCallbackDue(l.callback_at, now));
     })
     .sort((a, b) => {
       const ra = cbRank(a), rb = cbRank(b);
       if (ra !== rb) return ra - rb;
-      if (ra < 2) return new Date(a.callback_at!).getTime() - new Date(b.callback_at!).getTime();
+      if (ra < 2) return new Date(a.callback_at || 0).getTime() - new Date(b.callback_at || 0).getTime();
       const da = new Date(a.lead_date || a.created_at).getTime();
       const db = new Date(b.lead_date || b.created_at).getTime();
       return (isNaN(db) ? 0 : db) - (isNaN(da) ? 0 : da);
@@ -403,7 +408,7 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const PAGE_SIZE = 30;
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [search, statusFilter]);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [search, statusFilter, dueOnly]);
   useEffect(() => {
     const el = sentinelRef.current;
     if (!el) return;
@@ -420,7 +425,7 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
   }, {} as Record<string, number>);
 
   if (statisticsOpen && ivrRole?.role === "admin") return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="ap-page flex flex-col">
       {!embedded && <HorizontalNavigation />}
       <main className="flex-1 container mx-auto max-w-7xl px-4 py-6"><IvrStatisticsPanel onBack={() => setStatisticsOpen(false)} /></main>
       {!embedded && <Footer />}
@@ -428,50 +433,14 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
   );
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="ap-page flex flex-col">
       {!embedded && <HorizontalNavigation />}
-      <main className="flex-1 container mx-auto px-4 py-6 max-w-7xl">
+      <main className="ap-inner w-full flex-1">
         {!embedded && <AdminBackButton />}
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white">
-              <UserCheck className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold">Danışan Yönlendirme Sistemi</h1>
-              <p className="text-sm text-muted-foreground">Meta reklamlarından gelen danışan başvuruları</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Otomatik (15 dk)
-            </span>
-            <Button onClick={runRoutingPlan} disabled={planLoading} variant="secondary" size="sm" className="shrink-0">
-              <PhoneForwarded className={`h-4 w-4 mr-2 ${planLoading ? "animate-pulse" : ""}`} />
-              {planLoading ? "Hesaplanıyor..." : "Test Yönlendirme Planı"}
-            </Button>
-            {(statusFilter === "wrong" || statusFilter === "no_answer" || statusFilter === "transferred") && (
-              <Button
-                onClick={sendReapplyBulkSms}
-                disabled={bulkSmsLoading}
-                size="sm"
-                className="shrink-0 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
-              >
-                <Send className={`h-4 w-4 mr-2 ${bulkSmsLoading ? "animate-pulse" : ""}`} />
-                {bulkSmsLoading ? "Gönderiliyor..." : "Tekrar Başvuru SMS Gönder"}
-              </Button>
-            )}
-            {(statusFilter === "no_answer" || statusFilter === "wrong") && ivrRole?.role === "admin" && <BulkIvrDialog key={statusFilter} status={statusFilter} />}
-            {ivrRole?.role === "admin" && <Button variant="outline" size="sm" onClick={() => setStatisticsOpen(true)}><Activity className="mr-2 h-4 w-4" />Otomatik Arama İstatistiği</Button>}
-            <Button onClick={handleSync} disabled={syncing} variant="outline" size="sm" className="shrink-0">
-              <RefreshCw className={`h-4 w-4 mr-2 ${syncing ? "animate-spin" : ""}`} />
-              {syncing ? "Güncelleniyor..." : "Şimdi Güncelle"}
-            </Button>
-          </div>
+        <div className="ap-heading"><div><div className="ap-crumb">Danışanlar &amp; Randevu / Danışan Yönlendirme Sistemi</div><h1>Danışan yönlendirme sistemi</h1><p>Meta reklamlarından gelen danışan başvuruları</p></div>
+          <div className="ap-actions"><span className="ap-live"><span className="ap-live-dot"/>Otomatik · 15 dk</span><Button className="ap-primary" onClick={handleSync} disabled={syncing}><RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`}/>{syncing ? 'Güncelleniyor...' : 'Şimdi Güncelle'}</Button></div>
         </div>
-
         {SHOW_AI_CALL_PANEL && (
           <AiCallPanel
             testLeadId={leads.find((l) => l.status === "new" && l.phone)?.id || null}
@@ -481,42 +450,34 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
 
 
 
-        {/* Status summary chips */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mb-5">
-          <button
-            onClick={() => setStatusFilter("all")}
-            className={`rounded-lg border p-3 text-left transition ${statusFilter === "all" ? "ring-2 ring-primary border-primary" : "hover:bg-muted/50"}`}
-          >
-            <div className="text-2xl font-bold">{leads.length}</div>
-            <div className="text-xs text-muted-foreground">Tümü</div>
-          </button>
-          {STATUS_OPTIONS.map((s) => (
-            <button
-              key={s.value}
-              onClick={() => setStatusFilter(s.value)}
-              className={`rounded-lg border p-3 text-left transition ${statusFilter === s.value ? "ring-2 ring-primary border-primary" : "hover:bg-muted/50"}`}
-            >
-              <div className="flex items-center gap-1.5">
-                <span className={`h-2.5 w-2.5 rounded-full ${s.dot}`} />
-                <span className="text-2xl font-bold">{counts[s.value] || 0}</span>
-              </div>
-              <div className="text-xs text-muted-foreground truncate">{s.label}</div>
-            </button>
-          ))}
+        <div className="ap-status-grid">
+          <Button variant="ghost" className="ap-status-tile" aria-pressed={statusFilter==='all'} onClick={()=>setStatusFilter('all')}><span><i className="ap-dot"/>Tümü</span><strong>{leads.length.toLocaleString('tr-TR')}</strong></Button>
+          {STATUS_OPTIONS.map(status=><Button key={status.value} variant="ghost" className={`ap-status-tile ap-lead-${status.value}`} aria-pressed={statusFilter===status.value} onClick={()=>setStatusFilter(status.value)}><span><i className="ap-dot"/>{status.value==='reapplied' ? 'Tekrar Başvuru' : status.label}</span><strong>{(counts[status.value] || 0).toLocaleString('tr-TR')}</strong></Button>)}
         </div>
-
-        <div className="relative mb-5">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Ad veya telefon ara..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
+        <div className="ap-toolbar">
+          <div className="ap-search"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/><Input placeholder="Ad veya telefon ara..." value={search} onChange={e=>setSearch(e.target.value)} className="pl-9"/></div>
+          <Button variant="outline" className="ap-chip" aria-pressed={dueOnly} onClick={()=>setDueOnly(v=>!v)}><Clock size={15}/>Arama zamanı gelenler <Badge variant="destructive">{leads.filter(l=>isCallbackDue(l.callback_at, now)).length}</Badge></Button>
+            <Button onClick={runRoutingPlan} disabled={planLoading} variant="secondary" size="sm" className="shrink-0">
+              <PhoneForwarded className={`h-4 w-4 mr-2 ${planLoading ? "animate-pulse" : ""}`} />
+              {planLoading ? "Hesaplanıyor..." : "Test Yönlendirme Planı"}
+            </Button>
+            {(statusFilter === "wrong" || statusFilter === "no_answer" || statusFilter === "transferred") && (
+              <Button
+                onClick={sendReapplyBulkSms}
+                disabled={bulkSmsLoading}
+                size="sm"
+                className="ap-primary shrink-0"
+              >
+                <Send className={`h-4 w-4 mr-2 ${bulkSmsLoading ? "animate-pulse" : ""}`} />
+                {bulkSmsLoading ? "Gönderiliyor..." : "Tekrar Başvuru SMS Gönder"}
+              </Button>
+            )}
+            {(statusFilter === "no_answer" || statusFilter === "wrong") && ivrRole?.role === "admin" && <BulkIvrDialog key={statusFilter} status={statusFilter} />}
+            {ivrRole?.role === "admin" && <Button variant="outline" size="sm" onClick={() => setStatisticsOpen(true)}><Activity className="mr-2 h-4 w-4" />Otomatik Arama İstatistiği</Button>}
+          <Button variant="outline" size="icon" className="ap-outline" aria-label="Izgara görünümü" title="Izgara görünümü" aria-pressed={!listView} onClick={()=>setListView(false)}><LayoutGrid size={16}/></Button><Button variant="outline" size="icon" className="ap-outline" aria-label="Liste görünümü" title="Liste görünümü" aria-pressed={listView} onClick={()=>setListView(true)}><List size={16}/></Button>
         </div>
-
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className={`ap-grid ${listView ? "is-list" : ""}`}>
             {[...Array(6)].map((_, i) => (
               <div key={i} className="h-32 rounded-lg bg-muted animate-pulse" />
             ))}
@@ -529,25 +490,25 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
           </Card>
         ) : (
           <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className={`ap-grid ${listView ? "is-list" : ""}`}>
             {filtered.slice(0, visibleCount).map((lead) => {
               const statusMeta = STATUS_MAP[lead.status] || STATUS_OPTIONS[0];
               const isFaceToFace = lead.consultation_type === "face_to_face";
               const draft = noteDrafts[lead.id] ?? lead.notes ?? "";
               const dirty = draft !== (lead.notes ?? "");
               return (
-                <Card key={lead.id} className={`group relative overflow-hidden rounded-2xl border shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5 ${statusMeta.card}`}>
-                  <span className={`absolute left-0 top-0 h-full w-1.5 ${statusMeta.dot}`} />
+                <Card key={lead.id} className={`ap-lead-card ap-lead-${lead.status}`}>
+
                   <CardContent className="p-5 pl-6 flex flex-col gap-4 h-full">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex items-center gap-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/90 to-primary text-base font-bold text-primary-foreground shadow-sm">
+                        <div className="ap-lead-avatar">
                           {lead.full_name?.trim()?.charAt(0)?.toLocaleUpperCase("tr-TR") || "?"}
                         </div>
                         <div className="min-w-0">
                           <div className="font-bold text-lg truncate leading-tight">{lead.full_name}</div>
                           {lead.therapy_type && (
-                            <div className="mt-1 inline-block text-xs font-semibold text-primary bg-primary/10 rounded-full px-2.5 py-0.5">
+                            <div className="ap-lavender mt-1 inline-block text-xs font-semibold rounded px-2 py-0.5">
                               {prettyTherapy(lead.therapy_type)}
                             </div>
                           )}
@@ -555,14 +516,14 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
                       </div>
                       <Badge
                         variant="outline"
-                        className={`shrink-0 text-xs px-2 py-1 rounded-full ${isFaceToFace ? "border-amber-300 text-amber-700 bg-amber-50" : "border-emerald-300 text-emerald-700 bg-emerald-50"}`}
+                        className={`shrink-0 text-xs px-2 py-1 border-0 ${isFaceToFace ? "ap-peach" : "bg-primary/10 text-primary"}`}
                       >
                         {isFaceToFace ? <MapPin className="h-3.5 w-3.5 mr-1" /> : <Video className="h-3.5 w-3.5 mr-1" />}
                         {isFaceToFace ? "Yüz Yüze" : "Online"}
                       </Badge>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <div className="ap-lead-contact">
                       <a
                         href={`tel:${lead.phone}`}
                         className="inline-flex items-center gap-2 text-base font-semibold text-primary hover:underline"
@@ -578,7 +539,7 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="h-7 px-2.5 text-xs rounded-full ml-auto"
+                        className="ap-copy"
                         onClick={() => copyContact(lead)}
                       >
                         {copiedId === lead.id ? (
@@ -592,14 +553,14 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
 
 
 
-                    <div className={`rounded-lg border p-2 ${lead.callback_at && new Date(lead.callback_at).getTime() <= now ? "border-destructive bg-destructive/10" : "bg-background/70"}`}>
+                    <div className={`ap-callback ${lead.callback_at && new Date(lead.callback_at).getTime() <= now ? "is-due" : ""}`}>
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                           <PhoneForwarded className="h-3.5 w-3.5" />
                           Aranmak istediği tarih / saat
                         </span>
                         {lead.callback_at && (
-                          <button type="button" className="text-xs text-muted-foreground hover:underline" onClick={() => saveCallback(lead.id, "")}>Temizle</button>
+                          <Button type="button" variant="ghost" className="h-6 px-1 text-xs text-destructive" onClick={() => saveCallback(lead.id, "")}>× Temizle</Button>
                         )}
                       </div>
                       <Input
@@ -643,21 +604,19 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
                         value={draft}
                         placeholder="Bu danışan için not ekleyin..."
                         rows={2}
-                        className="text-sm resize-none bg-background/70"
+                        className={`ap-lead-note resize-none ${draft.trim() ? "has-note" : ""}`}
                         onChange={(e) => setNoteDrafts((p) => ({ ...p, [lead.id]: e.target.value }))}
                         onBlur={() => saveNote(lead.id)}
                       />
                     </div>
 
                     <div className="mt-auto">
-                      <Badge variant="outline" className={`mb-2 text-xs ${statusMeta.badge}`}>
-                        {statusMeta.label}
-                      </Badge>
+
                       {lead.status === "ivr_pressed_1" && (
                         <div className="mb-2 text-xs text-muted-foreground">Bakacak uzman: {expertsForTherapy(lead.therapy_type)}</div>
                       )}
                       <Select value={lead.status} onValueChange={(v) => updateStatus(lead.id, v)}>
-                        <SelectTrigger className="h-9 text-sm">
+                        <SelectTrigger className="ap-lead-select">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

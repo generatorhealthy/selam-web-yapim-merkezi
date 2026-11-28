@@ -1,3 +1,5 @@
+import PanelKpi from "@/components/admin/PanelKpi";
+import "./panel-pages.css";
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,7 +21,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { 
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -202,7 +204,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
     month: number;
     newCount: number;
   } | null>(null);
-  
+
   // Client info for confirmation dialog
   const [clientInfo, setClientInfo] = useState({
     client_name: '',
@@ -228,12 +230,12 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
     console.log('🔔 [DIALOG] handleConfirm çağrıldı');
     console.log('🔔 [DIALOG] pendingAction:', pendingAction);
     console.log('🔔 [DIALOG] clientInfo:', clientInfo);
-    
+
     if (!pendingAction) {
       console.warn('⚠️ [DIALOG] pendingAction boş!');
       return;
     }
-    
+
     // Validate client info
     if (!clientInfo.client_name.trim() || !clientInfo.client_contact.trim()) {
       console.warn('⚠️ [DIALOG] Danışan bilgileri eksik!', clientInfo);
@@ -244,34 +246,34 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
       });
       return;
     }
-    
+
     console.log('✅ [DIALOG] Validation geçti, updateReferralCount çağrılacak...');
     console.log('✅ [DIALOG] clientInfo details:', {
       name: clientInfo.client_name,
       surname: clientInfo.client_surname,
       contact: clientInfo.client_contact
     });
-    
+
     try {
       setIsSaving(true);
       await updateReferralCount(
-        pendingAction.specialistId, 
-        pendingAction.month, 
+        pendingAction.specialistId,
+        pendingAction.month,
         pendingAction.newCount,
         clientInfo,
         pendingAction.specialistName,
         pendingAction.specialistPhone
       );
-      
+
       // Başarılı ekleme sonrası client detaylarını yeniden çek
       console.log('✅ [DIALOG] Danışan eklendi, detaylar yeniden çekiliyor...');
       await fetchClientReferralDetails(pendingAction.specialistId, pendingAction.month);
-      
+
       toast({
         title: "Başarılı",
         description: `${clientInfo.client_name} ${clientInfo.client_surname} başarıyla eklendi.`,
       });
-      
+
       setConfirmOpen(false);
       setPendingAction(null);
       setClientInfo({ client_name: '', client_surname: '', client_contact: '', consultation_type: 'online' });
@@ -301,7 +303,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
     try {
       setLoading(true);
       console.log("🔄 Fetching specialists and referrals for year:", currentYear);
-      
+
       // Tüm aktif uzmanları getir
       const { data: specialistsData, error: specialistsError } = await supabase
         .from('specialists')
@@ -314,23 +316,23 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
       let page = 0;
       const pageSize = 1000;
       let hasMore = true;
-      
+
       while (hasMore) {
         const from = page * pageSize;
         const to = from + pageSize - 1;
-        
+
         // Sadece ekranda kullanılan kolonlar çekiliyor (veritabanı yükünü düşürür)
         const { data: pageData, error: pageError } = await supabase
           .from('client_referrals')
           .select('specialist_id, month, is_referred, notes, updated_at, created_at')
           .eq('year', currentYear)
           .range(from, to);
-        
+
         if (pageError) {
           console.error(`❌ Referrals page ${page} fetch error:`, pageError);
           break;
         }
-        
+
         if (pageData && pageData.length > 0) {
           allReferrals = [...allReferrals, ...pageData];
           hasMore = pageData.length === pageSize;
@@ -339,7 +341,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
           hasMore = false;
         }
       }
-      
+
       const referralsError = null;
 
 
@@ -372,21 +374,21 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
       // Her uzman için 12 aylık veriyi oluştur (batch processing)
       const specialistReferrals: SpecialistReferral[] = specialistsData.map(specialist => {
         const specialistReferrals = referralsBySpecialist.get(specialist.id) || [];
-        
+
           const monthlyReferrals: MonthlyReferral[] = Array.from({ length: 12 }, (_, index) => {
             const month = index + 1;
             const matches = (specialistReferrals as any[]).filter((r: any) => Number(r.month) === month);
 
             // is_referred = true olan kayıtların SAYISINI hesapla (her danışan için bir kayıt)
             // Boolean kontrolünü gevşet - string/boolean farklılıkları için
-            const totalCount = matches.filter((record: any) => 
+            const totalCount = matches.filter((record: any) =>
               record.is_referred === true || record.is_referred === 'true'
             ).length;
-            
+
             // En son dolu notu al (önce notu olan kayıtları tercih et, sonra en yeni)
             const recordsWithNotes = matches.filter((r: any) => r.notes && r.notes.trim() !== '');
             const sortedRecords = (recordsWithNotes.length > 0 ? recordsWithNotes : matches)
-              .sort((a: any, b: any) => 
+              .sort((a: any, b: any) =>
                 new Date(b.updated_at || b.created_at).getTime() - new Date(a.updated_at || a.created_at).getTime()
               );
             const latestNote = sortedRecords[0]?.notes || '';
@@ -407,7 +409,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
 
       console.log("✅ Specialist referrals processed:", specialistReferrals.length);
       setSpecialists(specialistReferrals);
-      
+
     } catch (error) {
       console.error('❌ Error fetching data:', error);
       toast({
@@ -424,7 +426,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
     if (canAccess) {
       console.log("Auth ready. Fetching for year:", currentYear, "role:", userProfile?.role);
       fetchSpecialistsAndReferrals();
-      
+
       // Ekim 2025 notlarını Kasım ve Aralık 2025'e otomatik kopyala
       if (currentYear === 2025) {
         copyOctoberNotesToNovDec2025();
@@ -493,7 +495,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
   const fetchClientReferralDetails = async (specialistId: string, month: number) => {
     try {
       console.log('🔍 [CLIENT-DETAILS] Fetching for specialist:', specialistId, 'month:', month, 'year:', currentYear);
-      
+
       const { data, error } = await supabase
         .from('client_referrals')
         .select('id, client_name, client_surname, client_contact, referred_at, referral_count, is_referred, consultation_type')
@@ -504,11 +506,11 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
         .not('client_name', 'is', null)
         .order('referred_at', { ascending: false });
 
-      console.log('✅ [CLIENT-DETAILS] Query result:', { 
-        specialist: specialistId, 
-        month, 
-        dataCount: data?.length || 0, 
-        error: error?.message 
+      console.log('✅ [CLIENT-DETAILS] Query result:', {
+        specialist: specialistId,
+        month,
+        dataCount: data?.length || 0,
+        error: error?.message
       });
 
       if (error) {
@@ -518,7 +520,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
 
       const key = `${specialistId}-${month}`;
       console.log('📝 [CLIENT-DETAILS] Setting data for key:', key, 'count:', data?.length || 0);
-      
+
       setClientReferralDetails(prev => ({
         ...prev,
         [key]: data || []
@@ -697,8 +699,8 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
   }, [canAccess, currentYear, loadMonthDetails, refreshSpecialistMonthCount]);
 
   const updateReferralCount = async (
-    specialistId: string, 
-    month: number, 
+    specialistId: string,
+    month: number,
     newCount: number,
     clientData?: { client_name: string; client_surname: string; client_contact: string; consultation_type?: 'online' | 'face_to_face' },
     specialistName?: string,
@@ -911,7 +913,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
       });
     }
   };
-  
+
   const updateNotes = async (specialistId: string, month: number, notes: string) => {
     console.log(`🔄 [NOTES] Start update for specialist ${specialistId}, month ${month}`);
 
@@ -953,24 +955,24 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
         console.log('✅ [NOTES] New record created with notes');
       } else {
         // Tüm kayıtların notlarını güncelle
-        const updates = existingRecords.map(record => 
+        const updates = existingRecords.map(record =>
           supabase
             .from('client_referrals')
-            .update({ 
+            .update({
               notes,
-              updated_at: new Date().toISOString() 
+              updated_at: new Date().toISOString()
             })
             .eq('id', record.id)
         );
 
         const results = await Promise.all(updates);
         const errors = results.filter(r => r.error);
-        
+
         if (errors.length > 0) {
           console.error('❌ [NOTES] Update errors:', errors);
           throw errors[0].error;
         }
-        
+
         console.log(`✅ [NOTES] Updated ${existingRecords.length} records`);
       }
 
@@ -1010,16 +1012,16 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
         .eq('month', 10)
         .not('notes', 'is', null)
         .neq('notes', '');
-      
+
       if (fetchError) {
         console.error('❌ Error fetching October notes:', fetchError);
         return;
       }
-      
+
       if (!octoberNotes || octoberNotes.length === 0) {
         return; // Sessizce çık, Ekim notları henüz yok
       }
-      
+
       // Kasım ve Aralık 2025 için kopyala
       for (const record of octoberNotes) {
         for (const month of [11, 12]) { // Kasım ve Aralık
@@ -1031,7 +1033,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
             .eq('year', 2025)
             .eq('month', month)
             .maybeSingle();
-          
+
           if (existing && existing.id) {
             // Mevcut kayıt varsa ve notu boşsa güncelle
             if (!existing.notes || existing.notes.trim() === '') {
@@ -1067,7 +1069,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
   const updateCity = async (specialistId: string, newCity: string) => {
     try {
       console.log(`Updating city for specialist ${specialistId}, new city: ${newCity}`);
-      
+
       const { error } = await supabase
         .from('specialists')
         .update({ city: newCity })
@@ -1076,9 +1078,9 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
       if (error) throw error;
 
       // Local state'i güncelle
-      setSpecialists(prev => 
-        prev.map(spec => 
-          spec.id === specialistId 
+      setSpecialists(prev =>
+        prev.map(spec =>
+          spec.id === specialistId
             ? {
                 ...spec,
                 specialist: { ...spec.specialist, city: newCity }
@@ -1091,7 +1093,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
         title: "Başarılı",
         description: "Şehir bilgisi güncellendi",
       });
-      
+
     } catch (error) {
       console.error('Error updating city:', error);
       toast({
@@ -1105,24 +1107,24 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
   const updateInternalNumber = async (specialistId: string, newInternalNumber: string) => {
     try {
       console.log(`🔄 Starting internal number update for specialist ${specialistId}, new number: "${newInternalNumber}"`);
-      
+
       // Test permission first
       const { data: readTest, error: readError } = await supabase
         .from('specialists')
         .select('id, internal_number, updated_at')
         .eq('id', specialistId)
         .single();
-        
+
       if (readError) {
         console.error('❌ Cannot read specialist:', readError);
         throw new Error('Uzmanı okuma yetkisi yok: ' + readError.message);
       }
-      
+
       console.log('✅ Current data before update:', readTest);
-      
+
       const { data, error } = await supabase
         .from('specialists')
-        .update({ 
+        .update({
           internal_number: newInternalNumber,
           updated_at: new Date().toISOString()
         })
@@ -1153,12 +1155,12 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
       // Force complete data refresh without page reload
       console.log('🔄 Refreshing all data from database...');
       await fetchSpecialistsAndReferrals();
-      
+
       toast({
         title: "Başarılı",
         description: "Dahili numara başarıyla kaydedildi.",
       });
-      
+
     } catch (error) {
       console.error('❌ Error updating internal number:', error);
       toast({
@@ -1170,7 +1172,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
   };
 
   const getTotalReferrals = () => {
-    return filteredSpecialists.reduce((total, spec) => 
+    return filteredSpecialists.reduce((total, spec) =>
       total + spec.referrals.reduce((specTotal, ref) => specTotal + ref.count, 0), 0
     );
   };
@@ -1196,10 +1198,10 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
   // Color generator for internal numbers
   const getInternalNumberColor = (internalNumber?: string) => {
     if (!internalNumber) return "bg-gray-100 text-gray-600";
-    
+
     const colors = [
       "bg-blue-100 text-blue-700",
-      "bg-purple-100 text-purple-700", 
+      "bg-purple-100 text-purple-700",
       "bg-green-100 text-green-700",
       "bg-orange-100 text-orange-700",
       "bg-pink-100 text-pink-700",
@@ -1207,7 +1209,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
       "bg-teal-100 text-teal-700",
       "bg-yellow-100 text-yellow-700"
     ];
-    
+
     const hash = internalNumber.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
     return colors[hash % colors.length];
   };
@@ -1215,7 +1217,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
   // Generate consultation type badges
   const getConsultationBadges = (specialist: Specialist) => {
     const badges = [];
-    
+
     if (specialist.face_to_face_consultation) {
       badges.push(
         <Badge key="face-to-face" className="bg-emerald-100 text-emerald-700 border-0 font-medium px-3 py-1 text-xs">
@@ -1223,7 +1225,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
         </Badge>
       );
     }
-    
+
     if (specialist.online_consultation) {
       badges.push(
         <Badge key="online" className="bg-blue-100 text-blue-700 border-0 font-medium px-3 py-1 text-xs">
@@ -1231,7 +1233,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
         </Badge>
       );
     }
-    
+
     return badges;
   };
 
@@ -1258,8 +1260,8 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
           <p className="text-slate-600 mb-4">
             Bu sayfaya sadece admin ve staff üyeleri erişebilir.
           </p>
-          <Button 
-            onClick={() => window.history.back()} 
+          <Button
+            onClick={() => window.history.back()}
             className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
           >
             Geri Dön
@@ -1281,34 +1283,32 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-100/50">
+    <div className="ap-page">
       {!embedded && <HorizontalNavigation />}
-      
-      <div className="container mx-auto px-4 py-8">
+
+      <div className="ap-inner">
         {!embedded && <AdminBackButton />}
-        
+
         {/* Header Section with Enhanced Design */}
         <div className="relative mb-8">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 to-indigo-600/10 rounded-3xl"></div>
-          <div className="relative bg-white/80 backdrop-blur-sm rounded-3xl border border-white/20 shadow-xl p-8">
+
+          <div className="ap-ref-heading">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
               <div className="flex items-center gap-4">
-                <div className="p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl shadow-lg">
-                  <TrendingUp className="w-8 h-8 text-white" />
-                </div>
+
                 <div>
-                  <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent mb-2">
+                  <div className="ap-crumb">Danışanlar &amp; Randevu / Danışan Yönlendirme</div><h1>
                     Danışan Yönlendirme
                   </h1>
-                  <p className="text-slate-600 text-lg">Uzmanların aylık danışan yönlendirme durumlarını takip edin</p>
+                  <p className="text-muted-foreground text-sm">Uzmanların aylık danışan yönlendirme durumlarını takip edin</p>
                 </div>
               </div>
-              
+
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2">
                   <Calendar className="w-5 h-5 text-slate-500" />
-                  <select 
-                    value={currentYear} 
+                  <select
+                    value={currentYear}
                     onChange={(e) => {
                       const newYear = Number(e.target.value);
                       console.log(`🔄 Year changed from ${currentYear} to ${newYear}`);
@@ -1327,71 +1327,14 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
         </div>
 
 
-        {/* Enhanced Statistics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <Card className="relative overflow-hidden border-0 shadow-lg bg-gradient-to-br from-blue-50 to-blue-100/50 hover:shadow-xl transition-all duration-300">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-blue-500/10 rounded-full -mr-10 -mt-10"></div>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-slate-700">Toplam Uzman</CardTitle>
-              <div className="p-2 bg-blue-500/20 rounded-lg">
-                <Users className="h-5 w-5 text-blue-600" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-blue-900">{specialists.length}</div>
-              <p className="text-xs text-blue-600 mt-1">Aktif uzman sayısı</p>
-            </CardContent>
-          </Card>
-          
-          <Card className="relative overflow-hidden border-0 shadow-lg bg-gradient-to-br from-emerald-50 to-emerald-100/50 hover:shadow-xl transition-all duration-300">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-500/10 rounded-full -mr-10 -mt-10"></div>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-slate-700">Toplam Yönlendirme</CardTitle>
-              <div className="p-2 bg-emerald-500/20 rounded-lg">
-                <UserCheck className="h-5 w-5 text-emerald-600" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-emerald-900">{getTotalReferrals()}</div>
-              <p className="text-xs text-emerald-600 mt-1">Yıllık toplam</p>
-            </CardContent>
-          </Card>
-          
-          <Card className="relative overflow-hidden border-0 shadow-lg bg-gradient-to-br from-purple-50 to-purple-100/50 hover:shadow-xl transition-all duration-300">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-purple-500/10 rounded-full -mr-10 -mt-10"></div>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-slate-700">Seçili Ay ({monthNames[selectedMonth - 1]})</CardTitle>
-              <div className="p-2 bg-purple-500/20 rounded-lg">
-                <Calendar className="h-5 w-5 text-purple-600" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-purple-900">
-                {getMonthlyTotal(selectedMonth)}
-              </div>
-              <p className="text-xs text-purple-600 mt-1">Bu ay toplam</p>
-            </CardContent>
-          </Card>
-
-          <Card className="relative overflow-hidden border-0 shadow-lg bg-gradient-to-br from-orange-50 to-orange-100/50 hover:shadow-xl transition-all duration-300">
-            <div className="absolute top-0 right-0 w-20 h-20 bg-orange-500/10 rounded-full -mr-10 -mt-10"></div>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-slate-700">Ortalama/Ay</CardTitle>
-              <div className="p-2 bg-orange-500/20 rounded-lg">
-                <TrendingUp className="h-5 w-5 text-orange-600" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-orange-900">
-                {specialists.length > 0 ? Math.round(getTotalReferrals() / 12) : 0}
-              </div>
-              <p className="text-xs text-orange-600 mt-1">Aylık ortalama</p>
-            </CardContent>
-          </Card>
+        <div className="ap-kpis">
+          <PanelKpi label="Toplam uzman" value={specialists.length} detail="Aktif uzman" icon={Users}/>
+          <PanelKpi label="Toplam yönlendirme" value={getTotalReferrals()} detail="Yıllık toplam" icon={UserCheck} tone="mint"/>
+          <PanelKpi label={`Seçili ay (${monthNames[selectedMonth-1]})`} value={getMonthlyTotal(selectedMonth)} detail="Bu ay toplam" icon={Calendar} tone="lavender"/>
+          <PanelKpi label="Ortalama / ay" value={specialists.length ? Math.round(getTotalReferrals()/12) : 0} detail="Aylık ortalama" icon={TrendingUp} tone="peach"/>
         </div>
-
         {/* Enhanced Monthly Tracking Section */}
-        <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
+        <Card className="ap-ref-tracking">
           <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-slate-100/50">
             <CardTitle className="text-2xl font-bold text-slate-800 flex items-center gap-3">
               <Calendar className="w-6 h-6 text-blue-600" />
@@ -1400,11 +1343,11 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
           </CardHeader>
           <CardContent className="p-6">
             <Tabs value={selectedMonth.toString()} onValueChange={(value) => setSelectedMonth(Number(value))}>
-              <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12 mb-8 bg-slate-100/50 p-1 rounded-xl">
+              <TabsList className="ap-month-tabs grid w-full grid-cols-6 lg:grid-cols-12">
                 {monthNames.map((month, index) => (
-                  <TabsTrigger 
-                    key={index + 1} 
-                    value={(index + 1).toString()} 
+                  <TabsTrigger
+                    key={index + 1}
+                    value={(index + 1).toString()}
                     className="text-xs font-medium data-[state=active]:bg-white data-[state=active]:shadow-md data-[state=active]:text-blue-600 transition-all duration-200"
                   >
                     {month.substring(0, 3)}
@@ -1414,11 +1357,11 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
 
               {monthNames.map((_, monthIndex) => {
                 const currentMonth = monthIndex + 1;
-                
+
                 // Takvim için günleri hesapla (1-31)
                 const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
                 const calendarDays = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-                
+
                 // Her gün için ödeme günü olan ve 0 yönlendirme sayısı olan uzmanları bul
                 const getSpecialistsForDay = (day: number) => {
                   return specialists.filter(spec => {
@@ -1427,15 +1370,16 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                     return spec.specialist.payment_day === day && referralCount === 0;
                   });
                 };
-                
+
                 return (
                   <TabsContent key={monthIndex + 1} value={(monthIndex + 1).toString()}>
                     <div className="space-y-6">
                       <div className="text-center mb-6">
-                        <div className="flex items-center justify-center gap-3 mb-2">
+                        <div className="ap-month-nav">
                           <Button
                             variant="outline"
-                            size="sm"
+                            size="icon"
+                            aria-label="Önceki ay"
                             onClick={() => {
                               if (monthIndex === 0) {
                                 setCurrentYear(currentYear - 1);
@@ -1445,14 +1389,15 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                               }
                             }}
                           >
-                            ← Önceki Ay
+                            ‹
                           </Button>
-                          <h3 className="text-2xl font-bold text-gray-800">
+                          <h3 className="text-sm font-semibold text-foreground">
                             {monthNames[monthIndex]} {currentYear}
                           </h3>
                           <Button
                             variant="outline"
-                            size="sm"
+                            size="icon"
+                            aria-label="Sonraki ay"
                             onClick={() => {
                               if (monthIndex === 11) {
                                 setCurrentYear(currentYear + 1);
@@ -1462,7 +1407,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                               }
                             }}
                           >
-                            Sonraki Ay →
+                            ›
                           </Button>
                         </div>
                         <p className="text-gray-600">
@@ -1492,21 +1437,19 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                         const totalDaily = Object.values(dailyCounts).reduce((a, b) => a + b, 0);
 
                         return (
-                          <Card className="border-0 shadow-md bg-gradient-to-br from-blue-50/60 to-indigo-50/40">
+                          <Card className="ap-heat">
                             <CardHeader className="pb-3">
                               <div className="flex items-center justify-between flex-wrap gap-2">
                                 <CardTitle className="text-base font-semibold text-slate-800 flex items-center gap-2">
                                   <Calendar className="w-4 h-4 text-blue-600" />
                                   Günlük Yönlendirme Dökümü
                                 </CardTitle>
-                                <Badge variant="secondary" className="bg-white/80">
-                                  {totalDaily} kayıtlı gün verisi
-                                </Badge>
+<div className="ap-map-legend" aria-label="Yönlendirme yoğunluğu"><span>Az</span>{[0,1,2,3,4].map(level=><span key={level} className={`ap-heat-cell ap-heat-level-${level} ap-heat-swatch`}/>)}<span>Çok</span></div>
                               </div>
                             </CardHeader>
                             <CardContent>
                               <TooltipProvider delayDuration={150}>
-                              <div className="grid grid-cols-7 sm:grid-cols-10 md:grid-cols-14 lg:grid-cols-16 gap-2">
+                              <div className="ap-heat-grid">
                                 {calendarDays.map((day) => {
                                   const count = dailyCounts[day] || 0;
                                   const isToday =
@@ -1519,11 +1462,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                     <Button
                                       variant="outline"
                                       aria-label={`${day} ${monthNames[monthIndex]}: ${count} yönlendirme`}
-                                      className={`relative h-auto min-w-0 flex flex-col items-center justify-center rounded-lg border p-2 text-center transition-all ${
-                                        count > 0
-                                          ? 'bg-primary text-primary-foreground border-primary shadow-sm hover:bg-primary/90 hover:text-primary-foreground'
-                                          : 'bg-background text-muted-foreground border-border'
-                                      } ${isToday ? 'ring-2 ring-ring' : ''}`}
+                                      className={`ap-heat-cell ap-heat-level-${count >= 12 ? 4 : count >= 8 ? 3 : count >= 5 ? 2 : count > 0 ? 1 : 0} ${isToday ? 'ap-heat-today' : ''}`}
                                     >
                                       <span className="text-[10px] opacity-80 leading-none">{day}</span>
                                       <span className="text-base font-bold leading-tight">
@@ -1564,13 +1503,13 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                           </Card>
                         );
                       })()}
-                      
+
                     {/* Enhanced Search Section */}
                     <div className="relative mb-8">
-                      <div className="absolute inset-0 bg-gradient-to-r from-slate-100/50 to-blue-100/30 rounded-2xl"></div>
-                      <div className="relative bg-white/60 backdrop-blur-sm rounded-2xl border border-white/40 shadow-lg p-6">
+
+                      <div className="ap-ref-search">
                         <div className="flex flex-col sm:flex-row items-center gap-4">
-                          <div className="relative flex-1">
+                          <div className="relative flex-1 w-full">
                             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
                             <Input
                               placeholder="Uzman adı, uzmanlık alanı veya şehir ile ara..."
@@ -1591,24 +1530,25 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
 
                     {filteredSpecialists.map((specialistReferral) => {
                       const monthlyReferral = getSelectedMonthReferrals(specialistReferral);
-                      
+
                       return (
                         <div key={specialistReferral.id} className="relative group">
                           {/* Background gradient overlay on hover */}
-                          <div className="absolute inset-0 bg-gradient-to-r from-blue-50/50 to-indigo-50/30 rounded-2xl opacity-0 group-hover:opacity-100 transition-all duration-300"></div>
-                          
-                          <div className="relative bg-white/90 backdrop-blur-sm border border-white/40 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 group-hover:border-blue-200/50">
-                            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+
+
+                          <div className="ap-ref-card">
+                            <div className="ap-ref-layout">
                               {/* Specialist Info Section */}
                               <div className="flex-1 space-y-3">
-                                <div className="flex items-start gap-3">
+                                <div className="ap-ref-identity">
+                                  <div className="ap-lead-avatar">{specialistReferral.specialist.name.split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0]).join('').toLocaleUpperCase('tr-TR')}</div>
                                   <div className="flex-1">
                                     <div className="flex items-center gap-3 mb-3">
-                                      <h4 className="text-xl font-bold text-slate-800 group-hover:text-blue-700 transition-colors duration-200">
+                                      <h4 className="text-base font-bold text-foreground">
                                         {specialistReferral.specialist.name}
                                       </h4>
                                       {specialistReferral.specialist.internal_number && (
-                                        <Badge 
+                                        <Badge
                                           className={`${getInternalNumberColor(specialistReferral.specialist.internal_number)} border-0 font-medium px-3 py-1 text-xs`}
                                         >
                                           <Hash className="w-3 h-3 mr-1" />
@@ -1616,29 +1556,29 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                         </Badge>
                                       )}
                                      </div>
-                                      <div className="flex items-center gap-2 mb-3">
-                                        <span className="font-medium text-slate-600">{specialistReferral.specialist.specialty}</span>
+                                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                                        <span className="font-medium text-primary">{specialistReferral.specialist.specialty}</span>
                                         <div className="flex gap-2">
                                           {getConsultationBadges(specialistReferral.specialist)}
                                         </div>
                                       </div>
                                       {specialistReferral.specialist.payment_day && (
                                         <div className="text-sm text-slate-500 mb-2">
-                                          <span className="font-medium">Ödeme Günü:</span> Her ayın {specialistReferral.specialist.payment_day}'ı
+                                          <span className="font-medium">Ödeme Günü:</span> Her ayın {specialistReferral.specialist.payment_day}. günü
                                         </div>
                                       )}
-                                      
+
                                          {/* Editable Fields */}
-                                       <div className="flex gap-3">
+                                       <div className="ap-ref-fields">
                                          <div className="flex-1">
                                            <Label className="text-xs text-slate-500 mb-1 block">Şehir</Label>
                                            <Input
                                              placeholder="Şehir girin..."
                                              value={specialistReferral.specialist.city}
                                              onChange={(e) => {
-                                               setSpecialists(prev => 
-                                                 prev.map(spec => 
-                                                   spec.id === specialistReferral.id 
+                                               setSpecialists(prev =>
+                                                 prev.map(spec =>
+                                                   spec.id === specialistReferral.id
                                                      ? {
                                                          ...spec,
                                                          specialist: { ...spec.specialist, city: e.target.value }
@@ -1648,7 +1588,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                                );
                                              }}
                                              onBlur={(e) => updateCity(
-                                               specialistReferral.id, 
+                                               specialistReferral.id,
                                                e.target.value
                                              )}
                                              className="h-8 text-sm bg-white/80 border-slate-200/50 rounded-lg"
@@ -1662,9 +1602,9 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                               onChange={(e) => {
                                                 const newValue = e.target.value;
                                                 console.log(`Internal number changed for ${specialistReferral.specialist.name}: ${newValue}`);
-                                                setSpecialists(prev => 
-                                                  prev.map(spec => 
-                                                    spec.id === specialistReferral.id 
+                                                setSpecialists(prev =>
+                                                  prev.map(spec =>
+                                                    spec.id === specialistReferral.id
                                                       ? {
                                                           ...spec,
                                                           specialist: { ...spec.specialist, internal_number: newValue }
@@ -1672,9 +1612,9 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                                       : spec
                                                   )
                                                 );
-                                                setFilteredSpecialists(prev => 
-                                                  prev.map(spec => 
-                                                    spec.id === specialistReferral.id 
+                                                setFilteredSpecialists(prev =>
+                                                  prev.map(spec =>
+                                                    spec.id === specialistReferral.id
                                                       ? {
                                                           ...spec,
                                                           specialist: { ...spec.specialist, internal_number: newValue }
@@ -1701,24 +1641,24 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                   </div>
                                 </div>
                               </div>
-                              
+
                               {/* Controls Section */}
-                              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 lg:gap-6">
+                              <div className="ap-ref-controls">
                                 {/* Referral Counter */}
                                 <div className="relative">
-                                  <div className="absolute inset-0 bg-gradient-to-r from-blue-100/50 to-indigo-100/50 rounded-2xl"></div>
-                                  <div className="relative bg-white/80 backdrop-blur-sm rounded-2xl border border-blue-200/30 shadow-md p-4">
+
+                                  <div className="ap-ref-counter">
                                     <div className="flex items-center space-x-4">
                                        <Button
                                         type="button"
                                         size="sm"
                                         variant="outline"
-                                        onClick={async (e) => { 
-                                          e.preventDefault(); 
+                                        onClick={async (e) => {
+                                          e.preventDefault();
                                           e.stopPropagation();
-                                          
+
                                           const newCount = Math.max(0, monthlyReferral.count - 1);
-                                          
+
                                           try {
                                             // Tüm kayıtları getir
                                             const { data: existingRecords, error: fetchError } = await supabase
@@ -1734,7 +1674,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                             if (existingRecords && existingRecords.length > 0) {
                                               // Notları sakla
                                               const savedNotes = existingRecords[0].notes || '';
-                                              
+
                                               // Son kaydı sil (en yeni)
                                               const { error: deleteError } = await supabase
                                                 .from('client_referrals')
@@ -1742,7 +1682,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                                 .eq('id', existingRecords[0].id);
 
                                               if (deleteError) throw deleteError;
-                                              
+
                                               // Eğer not varsa ve hala kayıt varsa, kalan kayıtlardan en yenisine notu kopyala
                                               if (savedNotes && existingRecords.length > 1) {
                                                 // Silme işleminden sonra kalan kayıtları tekrar al
@@ -1758,14 +1698,14 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                                 if (remainingRecords && remainingRecords.length > 0) {
                                                   await supabase
                                                     .from('client_referrals')
-                                                    .update({ 
+                                                    .update({
                                                       notes: savedNotes,
                                                       updated_at: new Date().toISOString()
                                                     })
                                                     .eq('id', remainingRecords[0].id);
                                                 }
                                               }
-                                              
+
                                               console.log('✅ [DECREASE] Kayıt silindi, notlar korundu');
                                             }
 
@@ -1805,14 +1745,14 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                       >
                                         <Minus className="w-4 h-4" />
                                       </Button>
-                                      
+
                                       <div className="text-center min-w-[80px]">
-                                        <div className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                                        <div className="ap-ref-count">
                                           {monthlyReferral.count}
                                         </div>
                                         <div className="text-xs text-slate-500 font-medium">yönlendirme</div>
                                       </div>
-                                      
+
                                       <Button
                                         type="button"
                                         size="sm"
@@ -1831,22 +1771,22 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                     </div>
                                   </div>
                                 </div>
-                                
+
                                 {/* Notes Section */}
-                                <div className="flex-1 min-w-[250px]">
+                                <div className="ap-note-control">
                                   <div className="relative">
                                     <Edit3 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
                                      <Input
                                         placeholder="Notlar girin..."
                                        value={monthlyReferral.notes}
                                       onChange={(e) => {
-                                        setSpecialists(prev => 
-                                          prev.map(spec => 
-                                            spec.id === specialistReferral.id 
+                                        setSpecialists(prev =>
+                                          prev.map(spec =>
+                                            spec.id === specialistReferral.id
                                               ? {
                                                   ...spec,
-                                                  referrals: spec.referrals.map(ref => 
-                                                    ref.month === selectedMonth 
+                                                  referrals: spec.referrals.map(ref =>
+                                                    ref.month === selectedMonth
                                                       ? { ...ref, notes: e.target.value }
                                                       : ref
                                                   )
@@ -1856,8 +1796,8 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                         );
                                       }}
                                       onBlur={(e) => updateNotes(
-                                        specialistReferral.id, 
-                                        selectedMonth, 
+                                        specialistReferral.id,
+                                        selectedMonth,
                                         e.target.value
                                       )}
                                       className="pl-10 py-3 bg-white/80 border-slate-200/50 rounded-xl shadow-sm focus:shadow-md focus:border-blue-300 transition-all duration-200"
@@ -1865,32 +1805,32 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                                   </div>
                                 </div>
                               </div>
-                              
+
                             </div>
-                            
+
                             {/* Client Referrals Details Section - Her Uzmanın Altında */}
                             {(() => {
                               const key = `${specialistReferral.id}-${monthlyReferral.month}`;
                               const clientDetails = clientReferralDetails[key] || [];
-                              
+
                               if (monthlyReferral.count > 0) {
                                 return (
                                   <div className="mt-6 pt-6 border-t border-slate-200">
                                     <div className="flex items-center gap-2 mb-4">
                                       <UserCheck className="w-5 h-5 text-blue-600" />
                                       <h5 className="text-base font-semibold text-slate-800">
-                                        Yönlendirilen Danışanlar 
+                                        Yönlendirilen Danışanlar
                                         <span className="ml-2 text-sm font-normal text-slate-600">
                                           ({monthlyReferral.count} danışan)
                                         </span>
                                       </h5>
                                     </div>
-                                    
+
                                     {clientDetails.length > 0 ? (
                                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                         {clientDetails.map((client) => (
-                                          <div 
-                                            key={client.id} 
+                                          <div
+                                            key={client.id}
                                             className="bg-gradient-to-br from-blue-50 to-indigo-50/30 rounded-xl p-4 border border-blue-200 shadow-sm hover:shadow-md transition-shadow"
                                           >
                                             <div className="space-y-2">
@@ -1983,7 +1923,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                         </div>
                       );
                     })}
-                    
+
                     {filteredSpecialists.length === 0 && searchTerm && (
                       <div className="text-center py-12 text-gray-500">
                         <Search className="w-16 h-16 mx-auto mb-4 opacity-50" />
@@ -1991,7 +1931,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                         <p className="text-sm mt-2">Farklı bir terim ile tekrar deneyin.</p>
                       </div>
                     )}
-                    
+
                     {specialists.length === 0 && (
                       <div className="text-center py-12 text-gray-500">
                         <Users className="w-16 h-16 mx-auto mb-4 opacity-50" />
@@ -2006,7 +1946,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
           </CardContent>
         </Card>
       </div>
-      
+
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
@@ -2015,7 +1955,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
               {pendingAction ? `Uzm. ${pendingAction.specialistName} - ${monthNames[pendingAction.month - 1]} için yönlendirme sayısı ${pendingAction.newCount} olarak kaydedilecek.` : ''}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          
+
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="client_name" className="text-sm font-medium">Danışan Adı Soyadı *</Label>
@@ -2047,7 +1987,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
                 </button>
               </div>
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="client_contact" className="text-sm font-medium">Danışan İletişim Bilgisi *</Label>
               <Input
@@ -2059,7 +1999,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
               />
             </div>
           </div>
-          
+
           <AlertDialogFooter>
             <AlertDialogCancel type="button" disabled={isSaving}>Vazgeç</AlertDialogCancel>
             <AlertDialogAction type="button" onClick={handleConfirm} disabled={isSaving}>
@@ -2068,7 +2008,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      
+
       {!embedded && <Footer />}
     </div>
   );

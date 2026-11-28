@@ -1,3 +1,5 @@
+import PanelKpi from "@/components/admin/PanelKpi";
+import "./panel-pages.css";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -72,12 +74,12 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const [showFaceToFace, setShowFaceToFace] = useState(false);
   const { userProfile, loading: roleLoading } = useUserRole();
   const { toast } = useToast();
-  
+
   const canAccess = !roleLoading && !!userProfile && userProfile.is_approved && ['admin', 'staff'].includes(userProfile.role);
 
   const currentYear = currentDate.getFullYear();
   const currentMonth = currentDate.getMonth() + 1;
-  
+
   const monthNames = [
     "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
     "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"
@@ -88,7 +90,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
     const now = new Date();
     const currentDay = now.getDate();
     const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    
+
     if (paymentDay >= currentDay) {
       return paymentDay - currentDay;
     } else {
@@ -127,7 +129,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
 
       if (referralsResult.error) throw referralsResult.error;
       const referralsData = referralsResult.data;
-      
+
       // Her uzman için takvim notunu al
       const notesMap: Record<string, string> = {};
       (notesResult.data || []).forEach((n: { specialist_id: string; note: string }) => {
@@ -151,19 +153,19 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
       const specialistsWithReferrals: SpecialistWithReferral[] = visibleSpecialists.map(specialist => {
         const paymentDay = specialist.payment_day || 1;
         const today = new Date();
-        
+
         const specialistReferrals = (referralsData || [])
           .filter((r: ClientReferral) => r.specialist_id === specialist.id && r.referred_at)
-          .sort((a: ClientReferral, b: ClientReferral) => 
-            new Date(b.referred_at!).getTime() - new Date(a.referred_at!).getTime()
+          .sort((a: ClientReferral, b: ClientReferral) =>
+            new Date(b.referred_at || 0).getTime() - new Date(a.referred_at || 0).getTime()
           );
-        
+
         const lastReferral = specialistReferrals[0];
         const lastReferralDate = lastReferral?.referred_at || null;
-        
+
         let daysSinceLastReferral: number | null = null;
         let hasReferralInCycle = false;
-        
+
         if (lastReferralDate) {
           const lastDate = new Date(lastReferralDate);
           const diffMs = today.getTime() - lastDate.getTime();
@@ -206,7 +208,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
 
       if (error) throw error;
 
-      setSpecialists(prev => prev.map(s => 
+      setSpecialists(prev => prev.map(s =>
         s.id === specialistId ? { ...s, calendarNote: note } : s
       ));
       setEditingNoteId(null);
@@ -313,7 +315,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
       if (aNoReferral && !bNoReferral) return -1;
       if (!aNoReferral && bNoReferral) return 1;
       if (aNoReferral && bNoReferral) return a.daysUntilPayment - b.daysUntilPayment;
-      return (b.daysSinceLastReferral!) - (a.daysSinceLastReferral!);
+      return (b.daysSinceLastReferral ?? 0) - (a.daysSinceLastReferral ?? 0);
     });
 
   const isDietitian = (s: SpecialistWithReferral) =>
@@ -342,13 +344,13 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
 
   if (roleLoading || loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="bg-slate-800 p-10 rounded-3xl shadow-2xl text-center border border-slate-700">
-          <div className="w-20 h-20 bg-purple-600 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
-            <Calendar className="w-10 h-10 text-white" />
+      <div className="min-h-screen bg-muted flex items-center justify-center">
+        <div className="bg-card p-10 rounded-3xl shadow-2xl text-center border border-border">
+          <div className="w-20 h-20 ap-lavender rounded-full flex items-center justify-center mx-auto mb-6 ">
+            <Calendar className="w-10 h-10 text-foreground" />
           </div>
-          <h2 className="text-2xl font-bold text-white mb-2">Yükleniyor...</h2>
-          <p className="text-slate-400">Danışan takvimi yükleniyor</p>
+          <h2 className="text-2xl font-bold text-foreground mb-2">Yükleniyor...</h2>
+          <p className="text-muted-foreground">Danışan takvimi yükleniyor</p>
         </div>
       </div>
     );
@@ -356,10 +358,10 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
 
   if (!canAccess) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="bg-slate-800 p-10 rounded-3xl shadow-2xl text-center border border-slate-700">
-          <h2 className="text-3xl font-bold text-red-400 mb-4">Erişim Reddedildi</h2>
-          <p className="text-slate-400">Bu sayfaya erişim yetkiniz bulunmamaktadır.</p>
+      <div className="min-h-screen bg-muted flex items-center justify-center">
+        <div className="bg-card p-10 rounded-3xl shadow-2xl text-center border border-border">
+          <h2 className="text-3xl font-bold text-destructive mb-4">Erişim Reddedildi</h2>
+          <p className="text-muted-foreground">Bu sayfaya erişim yetkiniz bulunmamaktadır.</p>
         </div>
       </div>
     );
@@ -371,128 +373,49 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
         <meta name="robots" content="noindex, nofollow" />
         <title>Danışan Takvimi - Divan Paneli</title>
       </Helmet>
-      
-      <div className="min-h-screen bg-slate-900">
+
+      <div className="ap-page">
         {!embedded && <HorizontalNavigation />}
-        
-        <main className="container mx-auto px-4 py-8">
+
+        <main className="ap-inner">
           {!embedded && <AdminBackButton />}
-          
-          {/* Header */}
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-purple-600 rounded-2xl flex items-center justify-center shadow-lg">
-                <Calendar className="w-8 h-8 text-white" />
-              </div>
-              <div>
-                <h1 className="text-3xl font-bold text-white">Danışan Takvimi</h1>
-                <p className="text-slate-400">Ödeme günlerine göre uzman yönlendirme takibi</p>
-              </div>
-            </div>
-            
-            {/* Month Navigation */}
-            <div className="flex items-center gap-2 bg-slate-800 rounded-xl p-1 border border-slate-700">
-              <Button variant="ghost" size="icon" onClick={goToPreviousMonth} className="text-white hover:bg-slate-700">
-                <ChevronLeft className="h-5 w-5" />
-              </Button>
-              <Button variant="ghost" onClick={goToCurrentMonth} className="min-w-[160px] text-white hover:bg-slate-700 font-medium">
-                {monthNames[currentMonth - 1]} {currentYear}
-              </Button>
-              <Button variant="ghost" size="icon" onClick={goToNextMonth} className="text-white hover:bg-slate-700">
-                <ChevronRight className="h-5 w-5" />
-              </Button>
+
+          <div className="ap-heading">
+            <div><div className="ap-crumb">Danışanlar &amp; Randevu / Danışan Takvimi</div><h1>Danışan takvimi</h1><p>Ödeme günlerine göre uzman yönlendirme takibi</p></div>
+            <div className="ap-actions">
+              <Button variant="outline" className="ap-outline" onClick={()=>setShowFaceToFace(v=>!v)}><MapPin size={16}/>{showFaceToFace ? 'Yüz Yüze Panelini Kapat' : 'Yüz Yüze Danışmanlık'}</Button>
+              <div className="ap-actions"><Button variant="outline" size="icon" className="ap-outline" aria-label="Önceki ay" onClick={goToPreviousMonth}><ChevronLeft size={16}/></Button><Button variant="outline" className="ap-outline" onClick={goToCurrentMonth}>{monthNames[currentMonth-1]} {currentYear}</Button><Button variant="outline" size="icon" className="ap-outline" aria-label="Sonraki ay" onClick={goToNextMonth}><ChevronRight size={16}/></Button></div>
             </div>
           </div>
-
-          {/* Stats Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-            <Card className="bg-slate-800 border-slate-700">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-slate-400 font-medium">Toplam Uzman</p>
-                    <p className="text-3xl font-bold text-white">{totalSpecialists}</p>
-                  </div>
-                  <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center">
-                    <Users className="w-6 h-6 text-white" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="bg-slate-800 border-slate-700">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-slate-400 font-medium">Yönlendirildi</p>
-                    <p className="text-3xl font-bold text-emerald-400">{referredCount}</p>
-                  </div>
-                  <div className="w-12 h-12 bg-emerald-600 rounded-xl flex items-center justify-center">
-                    <Check className="w-6 h-6 text-white" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="bg-slate-800 border-slate-700">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-slate-400 font-medium">Bekliyor</p>
-                    <p className="text-3xl font-bold text-amber-400">{pendingCount}</p>
-                  </div>
-                  <div className="w-12 h-12 bg-amber-600 rounded-xl flex items-center justify-center">
-                    <Clock className="w-6 h-6 text-white" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-red-900 border-red-800">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-red-300 font-medium">Yönlendirme Bekliyor</p>
-                    <p className="text-3xl font-bold text-red-200">{urgentCount}</p>
-                  </div>
-                  <div className="w-12 h-12 bg-red-700 rounded-xl flex items-center justify-center animate-pulse">
-                    <AlertTriangle className="w-6 h-6 text-white" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="ap-kpis">
+            <PanelKpi label="Toplam uzman" value={totalSpecialists} detail="Bu ay" icon={Users}/>
+            <PanelKpi label="Yönlendirildi" value={referredCount} detail={`%${totalSpecialists ? Math.round(referredCount/totalSpecialists*100) : 0}`} icon={Check} tone="mint"/>
+            <PanelKpi label="Bekliyor" value={pendingCount} detail="Yönlendirme bekleniyor" icon={Clock} tone="peach"/>
+            <PanelKpi label="Yönlendirme bekliyor" value={urgentCount} detail="Acil takip" icon={AlertTriangle} tone="rose"/>
           </div>
-
-          {/* Yüz Yüze Danışmanlık Toggle */}
-          <div className="mb-6 flex justify-end">
-            <Button
-              onClick={() => setShowFaceToFace((v) => !v)}
-              className={`${
-                showFaceToFace
-                  ? "bg-blue-700 hover:bg-blue-800"
-                  : "bg-blue-600 hover:bg-blue-700"
-              } text-white`}
-            >
-              <UserCheck className="w-4 h-4 mr-2" />
-              {showFaceToFace ? "Yüz Yüze Panelini Kapat" : "Yüz Yüze Danışmanlık"}
-            </Button>
-          </div>
-
+          <section className="ap-payment-map">
+            <div className="flex justify-between gap-3 flex-wrap"><h2>Ödeme günü haritası</h2><div className="ap-map-legend"><span><Check size={12}/>Tamamlandı</span><span><Clock size={12}/>Bekleyen var</span><span>Uzman yok</span></div></div>
+            <div className="ap-map-days">{Array.from({length:new Date(currentYear,currentMonth,0).getDate()},(_,i)=>i+1).map(day=>{
+              const group=groupedByPaymentDay[day] || []; const pending=group.some(s=>!s.hasReferralInCycle);
+              return <Button key={day} variant="ghost" disabled={!group.length} className={`ap-map-day ap-map-${!group.length ? 'empty' : pending ? 'pending' : 'complete'}`} aria-label={`${day}. gün, ${group.length} uzman`} onClick={()=>document.getElementById(`payment-day-${day}`)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',block:'start'})}>{day}{group.length>0 && (pending ? <Clock size={12}/> : <Check size={12}/>)}</Button>;
+            })}</div>
+          </section>
           {showFaceToFace && <FaceToFaceReferralsPanel />}
 
+          <div className="ap-calendar-top">
           {/* MANUAL URGENT NOTES PANEL */}
-          <Card className="mb-6 bg-slate-800 border-slate-700 overflow-hidden">
-            <CardHeader className="bg-slate-700 py-4 px-6 border-b border-slate-600">
+          <Card className="ap-calendar-notes">
+            <CardHeader className="bg-muted py-4 px-6 border-b border-border">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-amber-600 rounded-xl flex items-center justify-center">
-                  <StickyNote className="w-5 h-5 text-white" />
+                <div className="w-10 h-10 ap-primary rounded-xl flex items-center justify-center">
+                  <StickyNote className="w-5 h-5 text-foreground" />
                 </div>
                 <div>
-                  <CardTitle className="text-xl font-bold text-white">
-                    📌 Manuel Notlar
+                  <CardTitle className="text-xl font-bold text-foreground">
+                    Manuel notlar
                   </CardTitle>
-                  <p className="text-slate-300 text-sm mt-1">
-                    Acil yönlendirme ile ilgili kısa notlarınızı buraya ekleyin
+                  <p className="text-muted-foreground text-sm mt-1">
+                    Acil yönlendirme notları
                   </p>
                 </div>
               </div>
@@ -504,7 +427,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
                   value={newUrgentNote}
                   onChange={(e) => setNewUrgentNote(e.target.value)}
                   placeholder="Yeni not yazın... (örn: Ahmet Bey'i Salı günü ara)"
-                  className="bg-slate-900 border-slate-600 text-white placeholder:text-slate-500 min-h-[60px] resize-none focus-visible:ring-amber-500"
+                  className="bg-muted border-border text-foreground placeholder:text-slate-500 min-h-[60px] resize-none focus-visible:ring-amber-500"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
                       e.preventDefault();
@@ -515,7 +438,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
                 <Button
                   onClick={addUrgentNote}
                   disabled={savingUrgent || !newUrgentNote.trim()}
-                  className="bg-amber-600 hover:bg-amber-700 text-white sm:self-stretch sm:px-6"
+                  className="ap-primary hover:bg-primary text-foreground sm:self-stretch sm:px-6"
                 >
                   <Plus className="w-4 h-4 mr-1" />
                   Not Ekle
@@ -524,7 +447,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
 
               {/* Notes list */}
               {urgentNotes.length === 0 ? (
-                <p className="text-slate-500 text-sm italic text-center py-4">
+                <p className="text-muted-foreground text-sm italic text-center py-4">
                   Henüz not eklenmemiş.
                 </p>
               ) : (
@@ -532,14 +455,14 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
                   {urgentNotes.map(note => (
                     <div
                       key={note.id}
-                      className="bg-slate-900 border border-slate-700 rounded-lg p-3 hover:border-amber-600/50 transition-colors"
+                      className="ap-manual-note"
                     >
                       {editingUrgentId === note.id ? (
                         <div className="flex flex-col gap-2">
                           <Textarea
                             value={editingUrgentText}
                             onChange={(e) => setEditingUrgentText(e.target.value)}
-                            className="bg-slate-800 border-slate-600 text-white min-h-[60px] resize-none focus-visible:ring-amber-500"
+                            className="bg-card border-border text-foreground min-h-[60px] resize-none focus-visible:ring-amber-500"
                             autoFocus
                           />
                           <div className="flex gap-2 justify-end">
@@ -547,7 +470,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
                               size="sm"
                               variant="ghost"
                               onClick={() => setEditingUrgentId(null)}
-                              className="text-slate-400 hover:text-white h-8"
+                              className="text-muted-foreground hover:text-foreground h-8"
                             >
                               İptal
                             </Button>
@@ -555,7 +478,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
                               size="sm"
                               onClick={() => updateUrgentNote(note.id)}
                               disabled={savingUrgent}
-                              className="bg-amber-600 hover:bg-amber-700 text-white h-8"
+                              className="ap-primary hover:bg-primary text-foreground h-8"
                             >
                               Kaydet
                             </Button>
@@ -564,10 +487,10 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
                       ) : (
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex-1 min-w-0">
-                            <p className="text-white text-sm whitespace-pre-wrap break-words">
+                            <p className="text-foreground text-sm whitespace-pre-wrap break-words">
                               {note.note}
                             </p>
-                            <p className="text-slate-500 text-xs mt-1.5">
+                            <p className="text-muted-foreground text-xs mt-1.5">
                               {note.created_by_name && <span>{note.created_by_name} • </span>}
                               {new Date(note.created_at).toLocaleString('tr-TR', {
                                 day: '2-digit', month: '2-digit', year: 'numeric',
@@ -583,7 +506,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
                                 setEditingUrgentId(note.id);
                                 setEditingUrgentText(note.note);
                               }}
-                              className="text-slate-400 hover:text-white h-8 w-8"
+                              className="text-muted-foreground hover:text-foreground h-8 w-8"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </Button>
@@ -591,7 +514,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
                               size="icon"
                               variant="ghost"
                               onClick={() => deleteUrgentNote(note.id)}
-                              className="text-slate-400 hover:text-red-400 h-8 w-8"
+                              className="text-muted-foreground hover:text-red-400 h-8 w-8"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </Button>
@@ -607,56 +530,56 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
 
           {/* URGENT SECTION */}
           {urgentSpecialists.length > 0 && (
-            <Card className="mb-8 bg-red-950 border-red-800 overflow-hidden">
-              <CardHeader className="bg-red-900 py-4 px-6 border-b border-red-800">
+            <Card className="ap-calendar-urgent">
+              <CardHeader className="ap-rose py-4 px-6 border-b border-border">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-red-700 rounded-xl flex items-center justify-center animate-pulse">
-                    <AlertTriangle className="w-5 h-5 text-white" />
+                  <div className="w-10 h-10 ap-rose rounded-xl flex items-center justify-center ">
+                    <AlertTriangle className="w-5 h-5 text-foreground" />
                   </div>
                   <div>
-                    <CardTitle className="text-xl font-bold text-white flex items-center gap-2">
-                      🚨 ACİL YÖNLENDİRME GEREKLİ
+                    <CardTitle className="text-xl font-bold text-foreground flex items-center gap-2">
+                      Acil yönlendirme gerekli
                     </CardTitle>
-                    <p className="text-red-300 text-sm mt-1">
-                      Bu uzmanların son yönlendirmesinin üzerinden 20 gün veya daha fazla geçti!
+                    <p className="text-destructive text-sm mt-1">
+                      Yönlendirme bekleyen uzmanlar
                     </p>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2 mt-4">
                   {([["other", "Psikolog, Aile Danışmanı vb.", urgentOthers.length], ["diet", "Diyetisyenler", urgentDietitians.length]] as const).map(([key, label, count]) => (
-                    <button
+                    <Button variant="ghost"
                       key={key}
                       type="button"
                       onClick={() => setUrgentTab(key)}
-                      className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${urgentTab === key ? "bg-white text-red-900" : "bg-red-800 text-red-100 hover:bg-red-700"}`}
+                      className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${urgentTab === key ? "bg-card text-destructive" : "ap-rose text-destructive hover:bg-muted"}`}
                     >
                       {label} ({count})
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="divide-y divide-red-800">
                   {visibleUrgent.length === 0 && (
-                    <p className="p-5 text-red-300 text-sm">Bu grupta acil yönlendirme bekleyen uzman yok.</p>
+                    <p className="p-5 text-destructive text-sm">Bu grupta acil yönlendirme bekleyen uzman yok.</p>
                   )}
                   {visibleUrgent.map(specialist => {
                     const consultation = getSpecialistConsultation(specialist);
                     return (
-                    <div 
-                      key={specialist.id} 
-                      className="p-5 hover:bg-red-900 transition-all"
+                    <div
+                      key={specialist.id}
+                      className="ap-urgent-row"
                     >
                       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
                         <div className="flex items-start gap-4 min-w-0">
-                          <div className="w-12 h-12 shrink-0 bg-red-600 rounded-xl flex items-center justify-center shadow-lg">
-                            <span className="text-white font-bold text-lg">
+                          <div className="ap-urgent-day">
+                            <span className="text-foreground font-bold text-lg">
                               {specialist.daysUntilPayment}
-                            </span>
+                            </span><small>gün</small>
                           </div>
                           <div className="min-w-0 break-words">
-                            <p className="font-semibold text-white text-lg">{specialist.name}</p>
-                            <p className="text-red-300 text-sm">
+                            <p className="font-semibold text-foreground text-lg">{specialist.name}</p>
+                            <p className="text-destructive text-sm">
                               {specialist.specialty} • {specialist.city}
                               {specialist.internal_number && ` • #${specialist.internal_number}`}
                             </p>
@@ -679,23 +602,23 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
                             </div>
                           </div>
                         </div>
-                        
+
                         <div className="flex flex-wrap items-center gap-2 pl-16 xl:pl-0 xl:justify-end shrink-0">
-                          <Badge className="bg-slate-700 text-white border-slate-600 px-3 py-1">
-                            Ödeme: Her ayın {specialist.payment_day}'i
+                          <Badge className="bg-muted text-foreground border-border px-3 py-1">
+                            Ödeme: her ayın {specialist.payment_day}. günü
                           </Badge>
                           {specialist.daysSinceLastReferral !== null ? (
-                            <Badge className="bg-red-600 text-white border-red-500 px-3 py-1 animate-pulse">
+                            <Badge className="ap-rose text-foreground border-red-500 px-3 py-1 ">
                               Son yönlendirme: {specialist.daysSinceLastReferral} gün önce
                             </Badge>
                           ) : (
-                            <Badge className="bg-red-600 text-white border-red-500 px-3 py-1 animate-pulse">
+                            <Badge className="ap-rose text-foreground border-red-500 px-3 py-1 ">
                               Hiç yönlendirme yapılmadı
                             </Badge>
                           )}
                         </div>
                       </div>
-                      
+
                       {/* Not alanı */}
                       <div className="mt-3 ml-16">
                         {editingNoteId === specialist.id ? (
@@ -705,45 +628,45 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
                               value={noteText}
                               onChange={(e) => setNoteText(e.target.value)}
                               placeholder="Not yazın..."
-                              className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-3 py-1.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+                              className="flex-1 bg-card border border-border rounded-lg px-3 py-1.5 text-sm text-foreground placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
                               autoFocus
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') saveNote(specialist.id, noteText);
                                 if (e.key === 'Escape') setEditingNoteId(null);
                               }}
                             />
-                            <Button 
-                              size="sm" 
+                            <Button
+                              size="sm"
                               onClick={() => saveNote(specialist.id, noteText)}
                               disabled={savingNote}
-                              className="bg-blue-600 hover:bg-blue-700 text-white h-8 px-3"
+                              className="ap-primary hover:bg-blue-700 text-foreground h-8 px-3"
                             >
                               Kaydet
                             </Button>
-                            <Button 
-                              size="sm" 
+                            <Button
+                              size="sm"
                               variant="ghost"
                               onClick={() => setEditingNoteId(null)}
-                              className="text-slate-400 hover:text-white h-8 px-2"
+                              className="text-muted-foreground hover:text-foreground h-8 px-2"
                             >
                               İptal
                             </Button>
                           </div>
                         ) : (
-                          <button
+                          <Button variant="ghost"
                             onClick={() => {
                               setEditingNoteId(specialist.id);
                               setNoteText(specialist.calendarNote || "");
                             }}
-                            className="flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors"
+                            className="ap-note h-auto justify-start whitespace-normal text-sm"
                           >
                             <StickyNote className="w-3.5 h-3.5" />
                             {specialist.calendarNote ? (
-                              <span className="text-amber-300">{specialist.calendarNote}</span>
+                              <span className="text-foreground">{specialist.calendarNote}</span>
                             ) : (
                               <span className="italic">Not ekle...</span>
                             )}
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -755,52 +678,50 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
           )}
 
 
+          </div>
           {/* All Specialists by Payment Day */}
-          <div className="space-y-4">
-            <h2 className="text-xl font-semibold text-slate-300 mb-4 flex items-center gap-2">
+          <div className="ap-grid">
+            <h2 className="text-xl font-semibold col-span-full flex items-center gap-2">
               <Calendar className="w-5 h-5" />
               Tüm Uzmanlar (Ödeme Günlerine Göre)
             </h2>
-            
+
             {sortedDays.map(day => {
               const daySpecialists = groupedByPaymentDay[day];
               const referred = daySpecialists.filter(s => s.hasReferralInCycle).length;
               const pending = daySpecialists.length - referred;
               const hasUrgent = daySpecialists.some(s => !s.hasReferralInCycle);
-              
+
               return (
-                <Card 
-                  key={day} 
-                  className={`overflow-hidden ${
-                    hasUrgent 
-                      ? 'bg-orange-950 border-orange-800' 
-                      : 'bg-slate-800 border-slate-700'
-                  }`}
+                <Card
+                  key={day}
+                  id={`payment-day-${day}`}
+                  className={`ap-payment-group ${hasUrgent ? 'is-pending' : ''}`}
                 >
                   <CardHeader className={`py-3 px-6 border-b ${
-                    hasUrgent 
-                      ? 'bg-orange-900 border-orange-800' 
-                      : 'bg-slate-700 border-slate-600'
+                    hasUrgent
+                      ? 'ap-peach border-orange-800'
+                      : 'bg-muted border-border'
                   }`}>
                     <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg font-semibold flex items-center gap-3 text-white">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold ${
-                          hasUrgent ? 'bg-orange-600' : 'bg-purple-600'
+                      <CardTitle className="text-lg font-semibold flex items-center gap-3 text-foreground">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-foreground font-bold ${
+                          hasUrgent ? 'ap-peach' : 'ap-lavender'
                         }`}>
                           {day}
                         </div>
-                        Her Ayın {day}'i
+                        Her ayın {day}. günü
                         {hasUrgent && (
-                          <span className="text-orange-300 text-sm font-normal ml-2">
-                            ⚠️ Yönlendirme bekliyor
+                          <span className="text-muted-foreground text-sm font-normal ml-2">
+                            Yönlendirme bekliyor
                           </span>
                         )}
                       </CardTitle>
-                      <div className="flex items-center gap-2">
-                        <Badge className="bg-emerald-700 text-white border-emerald-600">
+                      <div className="flex items-center gap-2 w-full">
+                        <Badge className="ap-mint border-0">
                           {referred} tamamlandı
                         </Badge>
-                        <Badge className="bg-amber-700 text-white border-amber-600">
+                        <Badge className="ap-peach border-0">
                           {pending} bekliyor
                         </Badge>
                       </div>
@@ -820,71 +741,65 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
                         })
                         .map(specialist => {
                           const needsReferral = !specialist.hasReferralInCycle;
-                          
+
                           return (
-                            <div 
-                              key={specialist.id} 
-                              className={`flex items-center justify-between p-4 transition-all ${
-                                specialist.hasReferralInCycle 
-                                  ? 'bg-emerald-950' 
-                                  : needsReferral 
-                                    ? 'bg-red-950' 
-                                    : 'hover:bg-slate-700'
-                              }`}
+                            <div
+                              key={specialist.id}
+                              className="ap-payment-row"
                             >
                               <div className="flex items-center gap-4">
                                 {specialist.hasReferralInCycle ? (
-                                  <div className="w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center">
-                                    <Check className="w-5 h-5 text-white" />
+                                  <div className="w-10 h-10 ap-mint rounded-xl flex items-center justify-center">
+                                    <Check className="w-5 h-5 text-foreground" />
                                   </div>
                                 ) : needsReferral ? (
-                                  <div className="w-10 h-10 bg-red-600 rounded-xl flex items-center justify-center animate-pulse">
-                                    <span className="text-white font-bold text-sm">
+                                  <div className="w-10 h-10 ap-rose rounded-xl flex items-center justify-center ">
+                                    <span className="text-foreground font-bold text-sm">
                                       {specialist.daysUntilPayment}
                                     </span>
                                   </div>
                                 ) : (
-                                  <div className="w-10 h-10 bg-slate-600 rounded-xl flex items-center justify-center">
-                                    <span className="text-white text-sm font-medium">
+                                  <div className="w-10 h-10 bg-muted rounded-xl flex items-center justify-center">
+                                    <span className="text-foreground text-sm font-medium">
                                       {specialist.name.charAt(0)}
                                     </span>
                                   </div>
                                 )}
                                 <div>
                                   <p className={`font-medium ${
-                                    specialist.hasReferralInCycle 
-                                      ? 'text-emerald-300' 
-                                      : needsReferral 
-                                        ? 'text-red-300' 
-                                        : 'text-white'
+                                    specialist.hasReferralInCycle
+                                      ? 'text-foreground'
+                                      : needsReferral
+                                        ? 'text-destructive'
+                                        : 'text-foreground'
                                   }`}>
                                     {specialist.name}
                                   </p>
-                                  <p className="text-sm text-slate-400">
+                                  <p className="text-sm text-muted-foreground">
                                     {specialist.specialty} • {specialist.city}
                                     {specialist.internal_number && ` • #${specialist.internal_number}`}
                                   </p>
                                 </div>
                               </div>
-                              
+
                               <div className="flex items-center gap-2">
                                 {!specialist.hasReferralInCycle && (
-                                  <Badge 
+                                  <Badge
                                     className={`${
-                                      needsReferral 
-                                        ? 'bg-red-700 text-white border-red-600' 
-                                        : 'bg-slate-600 text-white border-slate-500'
+                                      needsReferral
+                                        ? 'ap-rose text-foreground border-red-600'
+                                        : 'bg-muted text-foreground border-border'
                                     }`}
                                   >
-                                    {specialist.daysUntilPayment === 0 
-                                      ? "Bugün!" 
+                                    {specialist.daysUntilPayment === 0
+                                      ? "Bugün!"
                                       : `${specialist.daysUntilPayment} gün`}
                                   </Badge>
                                 )}
-                                <Badge 
-                                  className={specialist.hasReferralInCycle 
-                                    ? "bg-emerald-700 text-white border-emerald-600" 
-                                    : "bg-slate-600 text-slate-300 border-slate-500"
+                                <Badge
+                                  className={specialist.hasReferralInCycle
+                                    ? "ap-mint text-foreground border-emerald-600"
+                                    : "bg-muted text-muted-foreground border-border"
                                   }
                                 >
                                   {specialist.hasReferralInCycle ? "Yönlendirildi ✓" : "Bekliyor"}
@@ -898,17 +813,17 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
                 </Card>
               );
             })}
-            
+
             {sortedDays.length === 0 && (
-              <Card className="p-12 text-center bg-slate-800 border-slate-700">
-                <Calendar className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-                <h3 className="text-xl font-semibold text-slate-400 mb-2">Ödeme günü tanımlanmış uzman bulunamadı</h3>
-                <p className="text-slate-500">Uzman profillerinde ödeme günü bilgisi girilmelidir.</p>
+              <Card className="p-12 text-center bg-card border-border">
+                <Calendar className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-xl font-semibold text-muted-foreground mb-2">Ödeme günü tanımlanmış uzman bulunamadı</h3>
+                <p className="text-muted-foreground">Uzman profillerinde ödeme günü bilgisi girilmelidir.</p>
               </Card>
             )}
           </div>
         </main>
-        
+
         {!embedded && <Footer />}
       </div>
     </>

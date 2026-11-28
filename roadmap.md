@@ -1,9 +1,10 @@
 # 28 Kasım 2026 — Dört panel sayfası tasarım güncellemesi
-- [ ] Uzman Yönetimi: PDF düzeni, kartlar, filtreler ve özetler; mevcut işlemler/yetkiler korunacak.
-- [ ] Danışan Yönlendirme: açık aylık takip ve uzman satırları; sayaç ve kayıt mantığı korunacak.
-- [ ] Danışan Takvimi: açık tema, ödeme günü haritası, acil sekmeler ve notlar; hesaplamalar korunacak.
-- [ ] Danışan Yönlendirme Sistemi: durum sayaçları, araç çubuğu ve başvuru kartları; otomasyon ve işlemler korunacak.
-- [ ] Görsel/derleme kontrolleri ve değişikliklerin kaydı; gerçek yönetici oturumu harici Supabase nedeniyle sağlanamıyor.
+- [x] Uzman Yönetimi: PDF düzeni, kartlar, filtreler ve özetler; mevcut işlemler/yetkiler korundu.
+- [x] Danışan Yönlendirme: açık aylık takip ve uzman satırları; sayaç ve kayıt mantığı korundu.
+- [x] Danışan Takvimi: açık tema, ödeme günü haritası, acil sekmeler ve notlar; hesaplamalar korundu, doğrulanmayan ödeme-günü/20+ gün özet açıklaması eklenmedi.
+- [x] Danışan Yönlendirme Sistemi: durum sayaçları, araç çubuğu ve başvuru kartları; otomasyon ve işlemler korundu.
+- [x] 1440/390 örnek verili tarayıcı kontrolleri: dört sayfada taşma/hata yok; not filtresi, arama zamanı filtresi, diyetisyen sekmesi ve ödeme gününe kaydırma çalıştı. 25 test geçti, build OK.
+- [ ] Gerçek yönetici oturumlu kayıt/iletişim kabulü — harici Supabase oturumu bu ortamda sağlanamıyor; gerçek müşteriye test mesajı/arama gönderilmedi.
 
 # 23 Kasım 2026 — GitHub yayın hazırlığı takılıyor
 - [x] Ekran görüntüsünde #2635 dosya yüklemeden önce Chromium bağımlılık kurulumunda; bölgesel Ubuntu EC2 aynası tekrar tekrar Ign döndürüyor. Resmî HTTPS Ubuntu aynasına geçiş, bağlantı süre/tekrar sınırları ve hazırlık için 10 dakika sınırı eklendi; FTP sırası ve yayını yarıda kesmeme korunur.
