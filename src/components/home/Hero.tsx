@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Heart, Search, ShieldCheck, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { iconUrl } from "./media";
@@ -50,7 +51,7 @@ export default function Hero() {
               Psikolog, aile danışmanı, diyetisyen ve daha birçok branşta güvenilir uzmanlarla online veya yüz yüze görüşün.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <a href="#randevu-ara" className="home-button home-button-primary"><Search size={19} /> Uzman bul</a>
+              <Link to="/uzmanlar" className="home-button home-button-primary"><Search size={19} /> Uzman bul</Link>
               <a href="#nasil-calisir" className="home-button home-button-outline">Nasıl çalışır?</a>
             </div>
             <div className="mt-8 flex items-center gap-3">
