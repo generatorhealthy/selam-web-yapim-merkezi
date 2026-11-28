@@ -1,8 +1,13 @@
 import { Helmet } from "react-helmet-async";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { HelpCircle, MessageCircle } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Search, ChevronDown, LayoutGrid, CreditCard, Users, UserCog, Monitor, Phone, MessageCircle, Mail } from "lucide-react";
+import "@/components/home/home.css";
+import "./contact-page.css";
+import "./blog-page.css";
+import "./about-page.css";
+import "./faq-page.css";
+import { iconUrl } from "@/components/home/media";
 import { Link } from "react-router-dom";
-import Footer from "@/components/Footer";
 import { HorizontalNavigation } from "@/components/HorizontalNavigation";
 
 const faqs = [
@@ -40,96 +45,88 @@ const faqs = [
   },
 ];
 
+const CATS = [
+  { name: "Tümü", Icon: LayoutGrid },
+  { name: "Üyelik & Ödeme", Icon: CreditCard },
+  { name: "Danışan Yönlendirme", Icon: Users },
+  { name: "Hesap & Profil", Icon: UserCog },
+  { name: "Platform", Icon: Monitor },
+];
+const FAQ_CATS = ["Üyelik & Ödeme", "Danışan Yönlendirme", "Hesap & Profil", "Platform", "Hesap & Profil", "Üyelik & Ödeme", "Danışan Yönlendirme", "Üyelik & Ödeme"];
+
 const SSS = () => {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqs.map((f) => ({
-      "@type": "Question",
-      name: f.q,
-      acceptedAnswer: { "@type": "Answer", text: f.a },
-    })),
-  };
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("Tümü");
+  const [open, setOpen] = useState(0);
+  const items = useMemo(() => faqs.map((f, i) => ({ ...f, n: i + 1, cat: FAQ_CATS[i] })), []);
+  const term = q.toLocaleLowerCase("tr-TR");
+  const shown = items.filter((f) => (cat === "Tümü" || f.cat === cat) && (!term || (f.q + " " + f.a).toLocaleLowerCase("tr-TR").includes(term)));
+  const jsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
 
   return (
-    <>
+    <div className="home-page min-h-screen">
       <Helmet>
         <title>Sıkça Sorulan Sorular (SSS) | Doktorumol</title>
-        <meta
-          name="description"
-          content="Doktorumol paketleri, danışan yönlendirme, üyelik iptali, profil yönetimi ve daha fazlası hakkında sıkça sorulan soruların cevaplarını bulun."
-        />
+        <meta name="description" content="Doktorumol paketleri, danışan yönlendirme, üyelik iptali, profil yönetimi ve daha fazlası hakkında sıkça sorulan soruların cevaplarını bulun." />
         <link rel="canonical" href="https://doktorumol.com.tr/sss" />
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
+      <HorizontalNavigation />
 
-      <main className="min-h-screen bg-gradient-to-b from-background via-background to-muted/30">
-        <HorizontalNavigation />
-        {/* Hero */}
-        <section className="relative overflow-hidden border-b">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-primary/5 pointer-events-none" />
-          <div className="container mx-auto px-4 py-16 md:py-24 relative">
-            <div className="max-w-3xl mx-auto text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 text-primary mb-6">
-                <HelpCircle className="w-8 h-8" />
+      <section className="cp-hero">
+        <div className="home-container relative z-10 text-center">
+          <p className="cp-eyebrow">Yardım merkezi</p>
+          <h1 className="cp-title">Sıkça sorulan <span>sorular</span></h1>
+          <p className="cp-lead">Paketlerimiz, danışan yönlendirmesi, üyelik ve ödeme süreçleri hakkında merak edilenleri sizin için derledik.</p>
+          <form className="bp-search" role="search" onSubmit={(e) => e.preventDefault()}>
+            <Search className="h-5 w-5" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sorunuzu yazın..." aria-label="Sorunuzu yazın" />
+            <button type="submit" className="bp-btn">Ara</button>
+          </form>
+        </div>
+      </section>
+
+      <main className="home-container fq-layout">
+        <aside className="fq-cats">
+          {CATS.map(({ name, Icon }) => {
+            const count = name === "Tümü" ? items.length : items.filter((f) => f.cat === name).length;
+            return (
+              <button key={name} type="button" aria-pressed={cat === name} onClick={() => { setCat(name); setOpen(-1); }} className={`fq-cat ${cat === name ? "fq-cat-active" : ""}`}>
+                <span className="fq-cat-ic"><Icon className="h-4 w-4" /></span><span className="flex-1 text-left">{name}</span><span className="fq-count">{count}</span>
+              </button>
+            );
+          })}
+        </aside>
+        <div className="fq-list">
+          {shown.length === 0 && <p className="cp-copy text-center py-10">Aramanıza uygun soru bulunamadı.</p>}
+          {shown.map((f) => {
+            const isOpen = open === f.n - 1;
+            return (
+              <div key={f.n} className={`fq-item ${isOpen ? "fq-open" : ""}`}>
+                <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? -1 : f.n - 1)}>
+                  <span className="fq-num">{String(f.n).padStart(2, "0")}</span>
+                  <span className="flex-1 text-left"><small>{f.cat}</small><strong>{f.q}</strong></span>
+                  <span className="fq-arrow"><ChevronDown className="h-5 w-5" /></span>
+                </button>
+                {isOpen && <p className="fq-answer">{f.a}</p>}
               </div>
-              <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-4">
-                Sıkça Sorulan Sorular
-              </h1>
-              <p className="text-lg text-muted-foreground leading-relaxed">
-                Paketlerimiz, danışan yönlendirmesi, üyelik ve ödeme süreçleri hakkında merak edilenleri sizin için derledik.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* FAQ List */}
-        <section className="container mx-auto px-4 py-12 md:py-16">
-          <div className="max-w-3xl mx-auto">
-            <Accordion type="single" collapsible className="space-y-4">
-              {faqs.map((item, i) => (
-                <AccordionItem
-                  key={i}
-                  value={`item-${i}`}
-                  className="border rounded-2xl bg-card shadow-sm hover:shadow-md transition-shadow px-5 md:px-6"
-                >
-                  <AccordionTrigger className="text-left text-base md:text-lg font-semibold hover:no-underline py-5">
-                    <span className="flex items-start gap-3">
-                      <span className="flex-shrink-0 w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-bold">
-                        {i + 1}
-                      </span>
-                      <span className="pt-0.5">{item.q}</span>
-                    </span>
-                  </AccordionTrigger>
-                  <AccordionContent className="text-muted-foreground text-[15px] leading-relaxed pl-10 pr-2 pb-5">
-                    {item.a}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-
-            {/* Contact CTA */}
-            <div className="mt-12 rounded-2xl border bg-gradient-to-br from-primary/5 to-primary/10 p-8 text-center">
-              <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary/15 text-primary mb-4">
-                <MessageCircle className="w-6 h-6" />
-              </div>
-              <h2 className="text-2xl font-bold mb-2">Sorunuz hâlâ cevapsız mı?</h2>
-              <p className="text-muted-foreground mb-6">
-                Aradığınız cevabı bulamadıysanız bize ulaşın, en kısa sürede size dönüş yapalım.
-              </p>
-              <Link
-                to="/iletisim"
-                className="inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground px-6 py-3 font-semibold hover:bg-primary/90 transition-colors"
-              >
-                İletişime Geç
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        <Footer />
+            );
+          })}
+        </div>
       </main>
-    </>
+
+      <section className="home-container">
+        <div className="bp-news fq-help">
+          <img src={iconUrl} alt="" />
+          <div className="flex-1"><h2>Sorunuz hâlâ <span>cevapsız</span> mı?</h2><p>Destek ekibimiz size yardımcı olmaktan memnuniyet duyar. Bize telefon, WhatsApp veya e-posta ile ulaşın.</p></div>
+          <div className="fq-help-btns">
+            <a href="tel:05308232275" className="cp-btn"><Phone className="h-4 w-4" /> Bizi arayın</a>
+            <a href="https://wa.me/905308232275" target="_blank" rel="noopener noreferrer" className="cp-btn cp-btn-wa"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
+            <a href="mailto:info@doktorumol.com.tr" className="ab-btn-outline"><Mail className="h-4 w-4 mr-1" /> E-posta</a>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 };
 
