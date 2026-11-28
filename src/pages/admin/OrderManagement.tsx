@@ -1819,7 +1819,7 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                   </button>
                 );
               })}
-              {([['bank_transfer', 'Banka Havalesi'], ['credit_card', 'Kredi Kartı'], ['garanti', 'Garanti BBVA']] as const).map(([key, label]) => (
+              {([['bank_transfer', 'Banka Havalesi'], ['credit_card', 'Kredi Kartı']] as const).map(([key, label]) => (
                 <button key={key} type="button" className={`om-chip ${paymentChip === key ? 'is-active' : ''}`} onClick={() => setPaymentChip(paymentChip === key ? 'all' : key)}>
                   {label}
                 </button>
