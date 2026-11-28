@@ -4,3 +4,5 @@
 - Divan dashboard (AdminDashboard.tsx): only the layout is custom (admin-dashboard.css); adminCards role flags and the visibleCards filter decide module visibility, and live summary panels load only for admin — redesigns must not change who sees what.
 - OrderManagement: only the layout is custom (order-management.css); queries, mutations, notes, invoice, SMS/mail/call and staff visibility stay unchanged — redesigns must not alter order handling.
 - SpecialistManagement, ClientReferrals, ClientCalendar and MetaLeads share panel-pages.css and PanelKpi; preserve existing query, notification and role gates when changing their presentation — visual updates must not change business behavior.
+
+- LoginPage: login-page.css owns presentation; preserve email/SMS/reset handlers and session routing, with InputOTP for six-digit entry — redesigns must not change authentication behavior.

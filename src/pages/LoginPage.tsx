@@ -1,3 +1,7 @@
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { Video, CalendarCheck, MessageSquare, Check, Pencil, KeyRound, RefreshCw, LoaderCircle } from "lucide-react";
+import { iconUrl } from "@/components/home/media";
+import "./login-page.css";
 
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -27,7 +31,13 @@ const LoginPage = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
-  const { toast } = useToast();
+  const { toast: notify } = useToast();
+  const [formError, setFormError] = useState("");
+  const [resetSent, setResetSent] = useState(false);
+  const toast: typeof notify = (options) => {
+    if (options.variant === "destructive") setFormError(String(options.description || options.title || "İşlem tamamlanamadı."));
+    return notify(options);
+  };
   const navigate = useNavigate();
   
   const rateLimit = useRateLimit({
@@ -274,8 +284,7 @@ const LoginPage = () => {
         }
 
         toast({ title: "E-posta Gönderildi", description: "Şifre sıfırlama linki e-posta adresinize gönderildi." });
-        setStep('identifier');
-        setForgotPasswordIdentifier("");
+        setResetSent(true);
       }
     } catch {
       toast({ title: "Hata", description: "Beklenmeyen bir hata oluştu.", variant: "destructive" });
@@ -381,499 +390,77 @@ const LoginPage = () => {
     }
   };
 
-  const inputIsPhone = isPhoneNumber(loginIdentifier);
+  const inputIsPhone = /^\+?\d/.test(loginIdentifier.trim());
+  const secondStep = ['password', 'otp', 'forgot-otp', 'forgot-reset'].includes(step);
+  const back = () => {
+    setFormError(''); setResetSent(false);
+    if (step === 'forgot-otp') { setStep('forgot'); setOtpCode(''); }
+    else { setStep('identifier'); setPassword(''); setOtpCode(''); }
+  };
+  const account = (identifier: string, phone: boolean) => <div className="login-account">
+    <span className={`login-method-icon ${phone ? 'is-phone' : ''}`}>{phone ? <Phone size={18}/> : <Mail size={18}/>}</span>
+    <div className="min-w-0 flex-1"><strong title={identifier}>{phone ? identifier.replace(/(\d{4})\d+(\d{2})$/, '$1 *** ** $2') : identifier}</strong><small>{phone ? 'Telefon ile giriş' : 'E-posta ile giriş'}</small></div>
+    <Button variant="outline" size="sm" onClick={back} className="login-change"><Pencil size={13}/>Değiştir</Button>
+  </div>;
+  const otpFields = (forgot = false) => <>
+    {account(forgot ? forgotPasswordIdentifier : loginIdentifier, true)}
+    <Label htmlFor={forgot ? 'forgotOtp' : 'otp'} className="sr-only">Doğrulama kodu</Label>
+    <InputOTP id={forgot ? 'forgotOtp' : 'otp'} maxLength={6} inputMode="numeric" autoComplete="one-time-code" autoFocus value={otpCode} onChange={value=>{setOtpCode(value.replace(/\D/g,''));setFormError('');}} containerClassName="login-otp-container" aria-invalid={!!formError}>
+      <InputOTPGroup className="login-otp-group">{Array.from({length:6},(_,index)=><InputOTPSlot key={index} index={index} className={`login-otp-slot ${otpCode[index] ? 'is-filled' : ''}`}/>)}</InputOTPGroup>
+    </InputOTP>
+    <div className="login-resend"><Button variant="ghost" disabled={otpCountdown>0 || otpSending} onClick={forgot ? handleForgotResendOtp : handleResendOtp}><RefreshCw size={14}/>Yeniden gönder {otpCountdown>0 && <strong>{Math.floor(otpCountdown/60)}:{String(otpCountdown%60).padStart(2,'0')}</strong>}</Button><Button variant="link" onClick={()=>toast({title:'Kod gelmedi mi?',description:'Telefon numaranızı kontrol edin. Süre dolunca yeniden kod isteyebilirsiniz.'})}>Kod gelmedi mi?</Button></div>
+  </>;
+  const submitButton = (label: string, busy: boolean, disabled = false) => <Button type="submit" className="login-submit" disabled={busy || disabled}>{busy ? <><LoaderCircle size={18} className="animate-spin"/>İşlem yapılıyor…</> : <>{label}<ArrowRight size={18}/></>}</Button>;
 
-  const features = [
-    "Randevu ve hasta yönetimi",
-    "Online & yüz yüze görüşme",
-    "Blog yazıları ve test paylaşımı",
-    "Güvenli SSL şifreleme",
-  ];
-
-  return (
-    <div className="min-h-screen flex flex-col bg-background">
-      <HorizontalNavigation />
-      
-      <div className="flex-1 flex">
-        {/* Left side - Branding (hidden on mobile) */}
-        <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-primary via-primary/80 to-primary/60">
-          {/* Decorative elements */}
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-20 left-10 w-72 h-72 bg-white rounded-full blur-3xl" />
-            <div className="absolute bottom-20 right-10 w-96 h-96 bg-white rounded-full blur-3xl" />
-            <div className="absolute top-1/2 left-1/3 w-48 h-48 bg-white rounded-full blur-2xl" />
+  return <div className="login-page">
+    <HorizontalNavigation/>
+    <main className="login-layout">
+      <aside className="login-visual">
+        <div className="login-visual-content">
+          <div className="login-panel-label"><img src={iconUrl} alt="" width="26" height="26"/>Uzman Paneli</div>
+          <h2>Tekrar hoş geldiniz</h2>
+          <p>Randevularınız, danışanlarınız ve profiliniz tek panelde.</p>
+          <div className="login-preview">
+            <div className="login-preview-heading"><strong>Bugün</strong><span>Panel önizlemesi</span></div>
+            {[{icon:Video,title:'Online görüşme',time:'10:00',tone:'blue'},{icon:CalendarCheck,title:'Yüz yüze seans',time:'13:30',tone:'mint'},{icon:MessageSquare,title:'Yeni mesaj',time:'16:00',tone:'peach'}].map(({icon:Icon,title,time,tone})=><div className="login-preview-row" key={title}><span className={`login-preview-icon login-preview-${tone}`}><Icon size={18}/></span><div><strong>{title}</strong><small>{time}</small></div><Check size={17} className="login-preview-check"/></div>)}
           </div>
-          
-          <div className="relative z-10 flex flex-col justify-center px-12 xl:px-20 text-white">
-            <div className="mb-8">
-              <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-white/20 backdrop-blur-sm mb-6">
-                <Shield className="w-7 h-7 text-white" />
-              </div>
-              <h2 className="text-4xl xl:text-5xl font-bold leading-tight mb-4">
-                Hoş Geldiniz
-              </h2>
-              <p className="text-lg text-primary-foreground/80 leading-relaxed max-w-md">
-                Doktorumol uzman paneli ile hastalarınızı yönetin, randevularınızı takip edin.
-              </p>
-            </div>
-
-            <div className="space-y-4 mt-4">
-              {features.map((feature, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div className="flex-shrink-0 w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
-                    <CheckCircle2 className="w-4 h-4 text-white" />
-                  </div>
-                  <span className="text-primary-foreground/90 text-sm">{feature}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <ul className="login-benefits">{['Randevu ve danışan yönetimi','Online ve yüz yüze görüşme','Blog ve test paylaşımı'].map(text=><li key={text}><CheckCircle2 size={19}/>{text}</li>)}</ul>
         </div>
-
-        {/* Right side - Login form */}
-        <div className="w-full lg:w-1/2 flex items-center justify-center px-6 py-10 sm:px-12">
-          <div className="w-full max-w-md">
-            {/* Mobile-only branding */}
-            <div className="lg:hidden text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-primary/70 mb-4 shadow-lg shadow-primary/30">
-                <Shield className="w-8 h-8 text-white" />
-              </div>
-            </div>
-
-            {/* Step indicator */}
-             {step !== 'identifier' && (
-              <button
-                onClick={() => {
-                  if (step === 'password') { setStep('identifier'); setPassword(''); }
-                  else if (step === 'otp') { setStep('identifier'); setOtpCode(''); }
-                  else if (step === 'forgot') { setStep('identifier'); }
-                  else if (step === 'forgot-otp') { setStep('forgot'); setOtpCode(''); }
-                  else if (step === 'forgot-reset') { setStep('identifier'); }
-                }}
-                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Geri dön
-              </button>
-            )}
-
-            {/* Title */}
-            <div className="mb-8">
-              <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
-                {step === 'forgot' ? "Şifre Sıfırlama" :
-                 step === 'forgot-otp' ? "Telefon Doğrulama" :
-                 step === 'forgot-reset' ? "Yeni Şifre Belirle" :
-                 step === 'otp' ? "Telefon Doğrulama" :
-                 step === 'password' ? "Şifrenizi Girin" :
-                 "Giriş Yap"}
-              </h1>
-              <p className="text-muted-foreground text-sm sm:text-base">
-                {step === 'forgot' ? "E-posta veya telefon numaranızı girin" :
-                 step === 'forgot-otp' ? `${forgotPasswordIdentifier} numarasına gönderilen 6 haneli kodu girin` :
-                 step === 'forgot-reset' ? "Yeni şifrenizi aşağıya girin" :
-                 step === 'otp' ? `${loginIdentifier} numarasına gönderilen 6 haneli kodu girin` :
-                 step === 'password' ? `${loginIdentifier} hesabı için şifrenizi girin` :
-                 "E-posta veya telefon numaranız ile giriş yapın"}
-              </p>
-            </div>
-
-            {/* Step: Identifier */}
-            {step === 'identifier' && (
-              <form onSubmit={handleIdentifierSubmit} className="space-y-5">
-                <div className="space-y-2">
-                  <Label htmlFor="identifier" className="text-sm font-medium">
-                    E-posta veya Telefon Numarası
-                  </Label>
-                  <div className="relative">
-                    <div className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-muted-foreground">
-                      {inputIsPhone ? <Phone className="w-5 h-5 text-primary" /> : <Mail className="w-5 h-5" />}
-                    </div>
-                    <Input
-                      id="identifier"
-                      type="text"
-                      value={loginIdentifier}
-                      onChange={(e) => setLoginIdentifier(e.target.value)}
-                      required
-                      placeholder="uzman@email.com veya Telefon Numarası"
-                      className="pl-12 h-12 text-base border-border/60 focus:border-primary bg-muted/30 rounded-xl"
-                    />
-                  </div>
-                  {inputIsPhone && (
-                    <p className="text-xs text-primary flex items-center gap-1.5 mt-1.5">
-                      <Fingerprint className="w-3.5 h-3.5" />
-                      Telefon numaranıza doğrulama kodu gönderilecek
-                    </p>
-                  )}
-                </div>
-                
-                <Button 
-                  type="submit" 
-                  className="w-full h-12 rounded-xl text-base font-semibold shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all duration-200"
-                  disabled={otpSending}
-                >
-                  {otpSending ? (
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Kod Gönderiliyor...
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      Devam Et
-                      <ArrowRight className="w-4 h-4" />
-                    </div>
-                  )}
-                </Button>
-
-                {/* Login method hints */}
-                <div className="pt-4 border-t border-border/40">
-                  <div className="flex items-start gap-3 text-xs text-muted-foreground">
-                    <Mail className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                    <span>E-posta ile giriş yaparsanız şifrenizle devam edersiniz</span>
-                  </div>
-                  <div className="flex items-start gap-3 text-xs text-muted-foreground mt-2">
-                    <Phone className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                    <span>Telefon numarası ile giriş yaparsanız SMS doğrulama kodu alırsınız</span>
-                  </div>
-                  <div className="mt-3 text-center">
-                    <button
-                      type="button"
-                      className="text-sm text-primary hover:text-primary/80 font-medium transition-colors"
-                      onClick={() => { setStep('forgot'); setForgotPasswordIdentifier(''); }}
-                    >
-                      Şifreni mi unuttun?
-                    </button>
-                  </div>
-                </div>
-              </form>
-            )}
-
-            {/* Step: Password */}
-            {step === 'password' && (
-              <form onSubmit={handlePasswordLogin} className="space-y-5">
-                {/* Show selected email */}
-                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border border-border/40">
-                  <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <Mail className="w-4 h-4 text-primary" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{loginIdentifier}</p>
-                    <p className="text-xs text-muted-foreground">E-posta ile giriş</p>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-sm font-medium">Şifre</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      autoFocus
-                      placeholder="••••••••"
-                      className="pl-12 pr-12 h-12 text-base border-border/60 focus:border-primary bg-muted/30 rounded-xl"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                </div>
-                
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    className="text-sm text-primary hover:text-primary/80 font-medium transition-colors"
-                    onClick={() => { setStep('forgot'); setForgotPasswordIdentifier(loginIdentifier); }}
-                  >
-                    Şifreni mi unuttun?
-                  </button>
-                </div>
-
-                <Button 
-                  type="submit" 
-                  className="w-full h-12 rounded-xl text-base font-semibold shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all duration-200"
-                  disabled={isLoading}
-                >
-                  {isLoading ? (
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Giriş Yapılıyor...
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      Giriş Yap
-                      <ArrowRight className="w-4 h-4" />
-                    </div>
-                  )}
-                </Button>
-              </form>
-            )}
-
-            {/* Step: OTP */}
-            {step === 'otp' && (
-              <form onSubmit={handleOtpVerify} className="space-y-5">
-                {/* Show phone info */}
-                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border border-border/40">
-                  <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <Phone className="w-4 h-4 text-primary" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{loginIdentifier}</p>
-                    <p className="text-xs text-muted-foreground">SMS ile doğrulama</p>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="otp" className="text-sm font-medium">Doğrulama Kodu</Label>
-                  <Input
-                    id="otp"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    required
-                    autoFocus
-                    placeholder="• • • • • •"
-                    className="h-14 text-center text-2xl tracking-[0.5em] font-mono border-border/60 focus:border-primary bg-muted/30 rounded-xl"
-                  />
-                  {otpCountdown > 0 && (
-                    <p className="text-xs text-muted-foreground text-center mt-1">
-                      Kod geçerlilik süresi: {Math.floor(otpCountdown / 60)}:{String(otpCountdown % 60).padStart(2, '0')}
-                    </p>
-                  )}
-                </div>
-                
-                <Button 
-                  type="submit" 
-                  className="w-full h-12 rounded-xl text-base font-semibold shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all duration-200"
-                  disabled={isLoading || otpCode.length !== 6}
-                >
-                  {isLoading ? (
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Doğrulanıyor...
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      Doğrula ve Giriş Yap
-                      <ArrowRight className="w-4 h-4" />
-                    </div>
-                  )}
-                </Button>
-
-                <div className="text-center">
-                  <button
-                    type="button"
-                    className="text-sm text-primary hover:text-primary/80 font-medium disabled:text-muted-foreground disabled:cursor-not-allowed transition-colors"
-                    onClick={handleResendOtp}
-                    disabled={otpCountdown > 0 || otpSending}
-                  >
-                    {otpCountdown > 0
-                      ? `Tekrar gönder (${Math.floor(otpCountdown / 60)}:${String(otpCountdown % 60).padStart(2, '0')})`
-                      : "Kodu Tekrar Gönder"
-                    }
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {/* Step: Forgot Password */}
-            {step === 'forgot' && (
-              <form onSubmit={handleForgotPassword} className="space-y-5">
-                <div className="space-y-2">
-                  <Label htmlFor="forgotIdentifier" className="text-sm font-medium">E-posta veya Telefon Numarası</Label>
-                  <div className="relative">
-                    <div className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-muted-foreground">
-                      {isPhoneNumber(forgotPasswordIdentifier) ? <Phone className="w-5 h-5 text-primary" /> : <Mail className="w-5 h-5" />}
-                    </div>
-                    <Input
-                      id="forgotIdentifier"
-                      type="text"
-                      value={forgotPasswordIdentifier}
-                      onChange={(e) => setForgotPasswordIdentifier(e.target.value)}
-                      required
-                      disabled={isResetLoading}
-                      placeholder="uzman@email.com veya Telefon Numarası"
-                      className="pl-12 h-12 text-base border-border/60 focus:border-primary bg-muted/30 rounded-xl"
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {isPhoneNumber(forgotPasswordIdentifier)
-                      ? "Telefonunuza SMS ile doğrulama kodu gönderilecek"
-                      : "E-posta adresinize şifre sıfırlama linki gönderilecek"}
-                  </p>
-                </div>
-                
-                <Button 
-                  type="submit" 
-                  className="w-full h-12 rounded-xl text-base font-semibold shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all duration-200"
-                  disabled={isResetLoading}
-                >
-                  {isResetLoading ? (
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Gönderiliyor...
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      {isPhoneNumber(forgotPasswordIdentifier) ? "Doğrulama Kodu Gönder" : "Şifre Sıfırlama Linki Gönder"}
-                      <ArrowRight className="w-4 h-4" />
-                    </div>
-                  )}
-                </Button>
-              </form>
-            )}
-
-            {/* Step: Forgot OTP Verification */}
-            {step === 'forgot-otp' && (
-              <form onSubmit={handleForgotOtpVerify} className="space-y-5">
-                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-xl border border-border/40">
-                  <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <Phone className="w-4 h-4 text-primary" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{forgotPasswordIdentifier}</p>
-                    <p className="text-xs text-muted-foreground">SMS ile şifre sıfırlama</p>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="forgotOtp" className="text-sm font-medium">Doğrulama Kodu</Label>
-                  <Input
-                    id="forgotOtp"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    required
-                    autoFocus
-                    placeholder="• • • • • •"
-                    className="h-14 text-center text-2xl tracking-[0.5em] font-mono border-border/60 focus:border-primary bg-muted/30 rounded-xl"
-                  />
-                  {otpCountdown > 0 && (
-                    <p className="text-xs text-muted-foreground text-center mt-1">
-                      Kod geçerlilik süresi: {Math.floor(otpCountdown / 60)}:{String(otpCountdown % 60).padStart(2, '0')}
-                    </p>
-                  )}
-                </div>
-
-                <Button 
-                  type="submit" 
-                  className="w-full h-12 rounded-xl text-base font-semibold shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all duration-200"
-                  disabled={isLoading || otpCode.length !== 6}
-                >
-                  {isLoading ? (
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Doğrulanıyor...
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      Doğrula
-                      <ArrowRight className="w-4 h-4" />
-                    </div>
-                  )}
-                </Button>
-
-                <div className="text-center">
-                  <button
-                    type="button"
-                    className="text-sm text-primary hover:text-primary/80 font-medium disabled:text-muted-foreground disabled:cursor-not-allowed transition-colors"
-                    onClick={handleForgotResendOtp}
-                    disabled={otpCountdown > 0 || otpSending}
-                  >
-                    {otpCountdown > 0
-                      ? `Tekrar gönder (${Math.floor(otpCountdown / 60)}:${String(otpCountdown % 60).padStart(2, '0')})`
-                      : "Kodu Tekrar Gönder"
-                    }
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {/* Step: Set New Password (after phone OTP verification) */}
-            {step === 'forgot-reset' && (
-              <form onSubmit={handleSetNewPassword} className="space-y-5">
-                <div className="space-y-2">
-                  <Label htmlFor="newPassword" className="text-sm font-medium">Yeni Şifre</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
-                    <Input
-                      id="newPassword"
-                      type={showNewPassword ? "text" : "password"}
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      required
-                      autoFocus
-                      placeholder="En az 6 karakter"
-                      className="pl-12 pr-12 h-12 text-base border-border/60 focus:border-primary bg-muted/30 rounded-xl"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="absolute right-3.5 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="confirmNewPassword" className="text-sm font-medium">Şifre Tekrar</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
-                    <Input
-                      id="confirmNewPassword"
-                      type={showNewPassword ? "text" : "password"}
-                      value={confirmNewPassword}
-                      onChange={(e) => setConfirmNewPassword(e.target.value)}
-                      required
-                      placeholder="Şifrenizi tekrar girin"
-                      className="pl-12 h-12 text-base border-border/60 focus:border-primary bg-muted/30 rounded-xl"
-                    />
-                  </div>
-                </div>
-
-                <Button 
-                  type="submit" 
-                  className="w-full h-12 rounded-xl text-base font-semibold shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-all duration-200"
-                  disabled={isLoading}
-                >
-                  {isLoading ? (
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Güncelleniyor...
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      Şifreyi Güncelle
-                      <ArrowRight className="w-4 h-4" />
-                    </div>
-                  )}
-                </Button>
-              </form>
-            )}
-
-            {/* Footer */}
-            <div className="mt-8 pt-6 border-t border-border/40">
-              <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-                <Lock className="w-3.5 h-3.5" />
-                <span>Güvenli giriş için SSL şifreleme kullanılmaktadır</span>
-              </div>
-            </div>
-          </div>
+        <svg className="login-wave" viewBox="0 0 600 240" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120 Q140 -30 300 105 T600 95 V240 H0Z"/><path d="M0 190 Q170 20 330 150 T600 160 V240 H0Z"/></svg>
+      </aside>
+      <section className="login-form-side">
+        <div className="login-form-card">
+          {step!=='identifier' && <Button variant="ghost" className="login-back" onClick={back}><ArrowLeft size={14}/>{step==='forgot' ? 'Girişe dön' : 'Geri dön'}</Button>}
+          {!step.startsWith('forgot') && <div className="login-progress" aria-label={`Adım ${secondStep ? 2 : 1} / 2`}><i/><i className={secondStep ? 'is-active' : ''}/><span>Adım {secondStep ? 2 : 1} / 2</span></div>}
+          {step==='forgot' && <span className="login-forgot-icon"><KeyRound size={24}/></span>}
+          <header className="login-form-heading"><h1>{step==='forgot' ? 'Şifrenizi mi unuttunuz?' : step==='forgot-reset' ? 'Yeni şifre belirle' : step==='otp' || step==='forgot-otp' ? 'Doğrulama kodu' : step==='password' ? 'Şifrenizi girin' : 'Giriş yap'}</h1><p>{step==='forgot' ? 'E-posta adresinizi veya telefonunuzu girin, şifrenizi sıfırlayalım.' : step==='forgot-reset' ? 'Hesabınız için yeni şifrenizi belirleyin.' : step==='otp' || step==='forgot-otp' ? 'Telefonunuza gönderilen 6 haneli kodu girin.' : step==='password' ? 'Hesabınıza erişmek için şifrenizi yazın.' : 'E-posta adresiniz veya telefon numaranızla devam edin.'}</p></header>
+          {formError && <p className="login-error" role="alert">{formError}</p>}
+          {step==='identifier' && <form onSubmit={handleIdentifierSubmit}>
+            <Label htmlFor="identifier">E-posta veya telefon</Label><div className="login-input-wrap">{inputIsPhone ? <Phone size={19}/> : <Mail size={19}/>}<Input id="identifier" value={loginIdentifier} onChange={e=>{setLoginIdentifier(e.target.value);setFormError('');}} autoComplete="username" required placeholder="ornek@email.com veya 05XX XXX XX XX" aria-invalid={!!formError}/></div>
+            {submitButton('Devam et',otpSending)}
+            <div className="login-methods"><div><span className="login-method-icon"><Lock size={17}/></span><p><strong>E-posta ile</strong><small>Şifrenizle giriş</small></p></div><div><span className="login-method-icon is-phone"><Phone size={17}/></span><p><strong>Telefon ile</strong><small>SMS kodu ile giriş</small></p></div></div>
+            <div className="login-divider">Hesabınız yok mu?</div><Button variant="secondary" className="login-register" onClick={()=>navigate('/kayit-ol')}>Uzman olarak kayıt ol</Button>
+          </form>}
+          {step==='password' && <form onSubmit={handlePasswordLogin}>
+            {account(loginIdentifier,false)}<Label htmlFor="password">Şifre</Label><div className="login-input-wrap"><Lock size={19}/><Input id="password" type={showPassword ? 'text' : 'password'} value={password} onChange={e=>{setPassword(e.target.value);setFormError('');}} autoComplete="current-password" required autoFocus placeholder="••••••••" aria-invalid={!!formError}/><Button type="button" variant="ghost" size="icon" className="login-eye" aria-label={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'} onClick={()=>setShowPassword(v=>!v)}>{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</Button></div>
+            <div className="login-password-tools"><Button variant="link" onClick={()=>{setStep('forgot');setForgotPasswordIdentifier(loginIdentifier);setFormError('');}}>Şifremi unuttum</Button></div>
+            {submitButton('Giriş yap',isLoading)}
+          </form>}
+          {(step==='otp' || step==='forgot-otp') && <form onSubmit={step==='otp' ? handleOtpVerify : handleForgotOtpVerify}>{otpFields(step==='forgot-otp')}{submitButton(step==='otp' ? 'Doğrula ve giriş yap' : 'Doğrula',isLoading,otpCode.length!==6)}</form>}
+          {step==='forgot' && <form onSubmit={handleForgotPassword}>
+            <Label htmlFor="forgotIdentifier">E-posta veya telefon</Label><div className="login-input-wrap">{isPhoneNumber(forgotPasswordIdentifier) ? <Phone size={19}/> : <Mail size={19}/>}<Input id="forgotIdentifier" value={forgotPasswordIdentifier} onChange={e=>{setForgotPasswordIdentifier(e.target.value);setFormError('');setResetSent(false);}} autoComplete="username" required disabled={isResetLoading} placeholder="ornek@email.com veya 05XX XXX XX XX" aria-invalid={!!formError}/></div>
+            {submitButton(isPhoneNumber(forgotPasswordIdentifier) ? 'Doğrulama kodu gönder' : 'Bağlantı gönder',isResetLoading)}
+            {resetSent && <div className="login-reset-success" role="status"><CheckCircle2 size={20}/><div><strong>Bağlantı gönderildi</strong><p>Gelen kutunuzu ve spam klasörünü kontrol edin.</p></div></div>}
+          </form>}
+          {step==='forgot-reset' && <form onSubmit={handleSetNewPassword}>
+            <Label htmlFor="newPassword">Yeni şifre</Label><div className="login-input-wrap"><Lock size={19}/><Input id="newPassword" type={showNewPassword ? 'text' : 'password'} value={newPassword} onChange={e=>setNewPassword(e.target.value)} autoComplete="new-password" required autoFocus placeholder="En az 6 karakter"/><Button type="button" variant="ghost" size="icon" className="login-eye" aria-label="Yeni şifreyi göster veya gizle" onClick={()=>setShowNewPassword(v=>!v)}>{showNewPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</Button></div>
+            <Label htmlFor="confirmNewPassword">Şifre tekrar</Label><div className="login-input-wrap"><Lock size={19}/><Input id="confirmNewPassword" type={showNewPassword ? 'text' : 'password'} value={confirmNewPassword} onChange={e=>setConfirmNewPassword(e.target.value)} autoComplete="new-password" required placeholder="Şifrenizi tekrar girin"/></div>{submitButton('Şifreyi güncelle',isLoading)}
+          </form>}
+          <div className="login-security"><Shield size={15}/>Güvenli bağlantı ile giriş</div>
         </div>
-      </div>
-    </div>
-  );
+      </section>
+    </main>
+  </div>;
 };
 
 export default LoginPage;

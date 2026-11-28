@@ -1,3 +1,8 @@
+# 28 Kasım 2026 — Giriş sayfası tasarım güncellemesi
+- [x] İletilen giriş görünümleri ve mobil düzen; mevcut e-posta/SMS/şifre sıfırlama ve yönlendirme korundu. Doğrulanmamış 4.9/256-bit iddiası ve işlevi olmayan hatırla/hesaba bağlı SMS geçişi eklenmedi.
+- [x] 1440/390 tarayıcıda e-posta adımı, şifre göster/gizle, sıfırlama, sentetik SMS ve kod/hata görünümü: taşma ve çalışma hatası yok; build OK.
+- [ ] Gerçek SMS ve başarılı hesap girişi kabulü — test hesabı/telefonu sağlanmadı; gerçek kişiye mesaj gönderilmedi.
+
 # 28 Kasım 2026 — Dört panel sayfası tasarım güncellemesi
 - [x] Uzman Yönetimi: PDF düzeni, kartlar, filtreler ve özetler; mevcut işlemler/yetkiler korundu.
 - [x] Danışan Yönlendirme: açık aylık takip ve uzman satırları; sayaç ve kayıt mantığı korundu.
