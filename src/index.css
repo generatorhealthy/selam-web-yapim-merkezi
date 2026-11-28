@@ -77,6 +77,30 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
+    --panel-page: 225 47% 98%;
+    --panel-surface: 0 0% 100%;
+    --panel-soft: 225 50% 97%;
+    --panel-ink: 237 24% 22%;
+    --panel-copy: 233 12% 49%;
+    --panel-line: 225 35% 92%;
+    --panel-blue: 230 81% 51%;
+    --panel-indigo: 243 75% 59%;
+    --panel-mint: 148 58% 94%;
+    --panel-green: 145 72% 36%;
+    --panel-peach: 25 100% 95%;
+    --panel-orange: 25 90% 45%;
+    --panel-lavender: 251 100% 97%;
+    --panel-purple: 256 75% 58%;
+    --panel-rose: 345 100% 97%;
+    --panel-red: 351 80% 52%;
+    --panel-note: 45 100% 96%;
+    --panel-gold: 42 90% 44%;
+    --panel-dark: 235 22% 25%;
+    --panel-heat-1: 225 100% 94%;
+    --panel-heat-2: 225 100% 85%;
+    --panel-heat-3: 226 89% 70%;
+    --panel-action: linear-gradient(110deg, hsl(var(--panel-blue)), hsl(var(--panel-indigo)));
+    --panel-shadow: 0 8px 28px -18px hsl(var(--panel-blue) / .25);
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
 
