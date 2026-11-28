@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tansta
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -427,6 +428,35 @@ const OrderManagement = () => {
   const rawOrders = useMemo(() => ordersData?.pages.flatMap(page => page.data) || [], [ordersData]);
   
   const orders = rawOrders;
+
+  const orderCustomerEmails = useMemo(() => Array.from(new Set(
+    rawOrders.map(order => order.customer_email?.trim().toLowerCase()).filter((email): email is string => Boolean(email))
+  )).sort(), [rawOrders]);
+
+  const { data: specialistPhotos } = useQuery({
+    queryKey: ["order-specialist-photos", orderCustomerEmails],
+    enabled: activeTab === "orders" && orderCustomerEmails.length > 0,
+    queryFn: async () => {
+      const photos = new Map<string, string>();
+      // Batch only the loaded customers; never request each card separately.
+      for (let offset = 0; offset < orderCustomerEmails.length; offset += 50) {
+        const { data, error } = await supabase
+          .from("specialists")
+          .select("email, profile_picture")
+          .in("email", orderCustomerEmails.slice(offset, offset + 50))
+          .order("created_at", { ascending: false });
+        if (error) throw error;
+        for (const specialist of data ?? []) {
+          const email = specialist.email?.trim().toLowerCase();
+          if (email && specialist.profile_picture && !photos.has(email)) {
+            photos.set(email, specialist.profile_picture);
+          }
+        }
+      }
+      return photos;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
 
   const totalOrders = orders.length;
   const hasLoadedActiveOrders = rawOrders.length > 0;
@@ -1893,7 +1923,14 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                           <CardContent className="space-y-4">
                             {/* Customer Info */}
                             <div className="om-cust">
-                              <div className="om-avatar">{initials(order.customer_name)}</div>
+                              <Avatar className="om-avatar">
+                                <AvatarImage
+                                  src={specialistPhotos?.get(order.customer_email?.trim().toLowerCase())}
+                                  alt={`${order.customer_name} profil fotoğrafı`}
+                                  className="object-cover"
+                                />
+                                <AvatarFallback className="rounded-[inherit] bg-transparent">{initials(order.customer_name)}</AvatarFallback>
+                              </Avatar>
                               <div className="min-w-0">
                                 <div className="om-name">{order.customer_name}</div>
                                 <div className="om-sub"><Mail className="w-3 h-3" />{order.customer_email}</div>
