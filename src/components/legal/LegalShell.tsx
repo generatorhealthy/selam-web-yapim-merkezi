@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
-import { ChevronRight, Printer, Download, Building2, FileText, Shield, ScrollText, ShoppingBag, UserCheck, PhoneCall, MessageSquareText, Cookie, HelpCircle, Mail } from "lucide-react";
+import { ChevronRight, Printer, Building2, FileText, Shield, ScrollText, ShoppingBag, UserCheck, PhoneCall, MessageSquareText, Cookie, HelpCircle, Mail } from "lucide-react";
 import { HorizontalNavigation } from "@/components/HorizontalNavigation";
 import publication from "@/content/legal/publication.json";
 import { canShowLegalCandidate } from "@/lib/legalPublication.js";
@@ -59,7 +59,6 @@ export default function LegalShell({ title, updated, children, notice }: { title
           <p className="lg-meta">{updated && <>Son güncelleme: {new Date(updated).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })} · </>}Yaklaşık {minutes || 1} dakika okuma</p>
           <div className="lg-tools lg-noprint">
             <button type="button" onClick={() => window.print()}><Printer size={15} /> Yazdır</button>
-            <button type="button" onClick={() => window.print()} title="Yazdırma penceresinde 'PDF olarak kaydet' seçin"><Download size={15} /> PDF indir</button>
           </div>
         </div>
       </section>
