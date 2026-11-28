@@ -585,7 +585,6 @@ const DoctorProfile = () => {
         </section>
       )}
 
-      <div className="dp-mobile-bar"><Link to={bookPath} className="dp-btn dp-btn-primary w-full"><Calendar size={17} /> Randevu Al</Link></div>
 
       <WhatsAppContactDialog open={waDialogOpen} onOpenChange={setWaDialogOpen} specialistName={specialist.name} specialistSpecialty={specialist.specialty} specialistUrl={typeof window !== "undefined" ? window.location.href : ""} />
     </div>
