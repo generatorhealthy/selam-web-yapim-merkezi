@@ -1,27 +1,18 @@
-import { isBlockedPhone, isBlockedVisitor } from "@/utils/blockedNumbers";
-
+import { isBlockedVisitor } from "@/utils/blockedNumbers";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { getAvailableSlotsForDate, parseAvailability, DEFAULT_TIME_SLOTS } from "@/utils/availabilityUtils";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { getAvailableSlotsForDate } from "@/utils/availabilityUtils";
 import { Helmet } from "react-helmet-async";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar as CalendarComponent } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar, Clock, User, Phone, Mail, MessageSquare, ArrowLeft, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
-import { format } from "date-fns";
-import { tr } from "date-fns/locale";
-import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { createSubmissionAttempt, appointmentErrorMessage } from "@/lib/submissionAttempt";
-import { createSpecialtySlug } from "@/utils/doctorUtils";
-import { AppointmentPhoneVerification } from '@/components/AppointmentPhoneVerification';
-import { APPOINTMENT_PHONE_ENABLED, phoneRequest } from '@/lib/appointmentPhone';
+import { HorizontalNavigation } from "@/components/HorizontalNavigation";
+import { AppointmentOtp } from "@/components/booking/AppointmentOtp";
+import { APPOINTMENT_PHONE_ENABLED, phoneRequest } from "@/lib/appointmentPhone";
+import { buildMonthGrid, groupSlots, formatDayTitle, endTime, buildIcs, googleCalendarUrl, TR_DAYS_SHORT, TR_MONTHS } from "@/components/booking/bookingCalendar";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Globe, Users, User, Mail, Phone, Info, BadgeCheck, Star, Calendar, Clock, Video, ShieldCheck, Sun, CloudSun, Moon, MapPin, CalendarPlus, Home, MessageCircle } from "lucide-react";
+import "@/components/home/home.css";
+import "./book-appointment.css";
 
 const BookAppointment = () => {
   const { specialtySlug, doctorName } = useParams();
@@ -30,6 +21,8 @@ const BookAppointment = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [phoneProof, setPhoneProof] = useState('');
+  const [done, setDone] = useState<null | { id: string; date: string; time: string; type: string }>(null);
+  const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
   // Çift tıklama/eşzamanlı gönderim kilidi: state güncellemesi beklenmeden anında kapanır.
   const submitLock = useRef(false);
   const submissionAttempt = useRef(createSubmissionAttempt());
@@ -172,6 +165,8 @@ const BookAppointment = () => {
       // Tekrar gönderilmemesi için frontend'den invoke kaldırıldı.
 
       submissionAttempt.current.finish(true);
+      setDone({ id: appointmentId, date: formData.appointmentDate, time: formData.appointmentTime, type: formData.appointmentType });
+      window.scrollTo(0, 0);
       setPhoneProof('');
       toast.success('Randevu talebiniz kaydedildi. Yönetici incelemesinden sonra uzmana iletilecektir.');
       
@@ -186,10 +181,6 @@ const BookAppointment = () => {
         notes: ''
       });
 
-      // 2 saniye sonra ana sayfaya yönlendir
-      setTimeout(() => {
-        navigate('/');
-      }, 2000);
 
     } catch (error) {
       console.error('Error booking appointment:', error);
@@ -229,267 +220,241 @@ const BookAppointment = () => {
     }
   }, [specialist]);
 
+  const types = useMemo(() => (specialist ? getAvailableAppointmentTypes() : []), [specialist]); // eslint-disable-line react-hooks/exhaustive-deps
+  const todayKey = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
+  const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const slotsFor = (key: string): string[] => {
+    if (!specialist) return [];
+    const raw = getAvailableSlotsForDate(specialist.available_time_slots, key) || [];
+    if (key !== todayKey) return raw;
+    const n = new Date(); const cur = n.getHours() * 60 + n.getMinutes();
+    return raw.filter((t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m > cur; });
+  };
+  const daySlots = formData.appointmentDate ? slotsFor(formData.appointmentDate) : [];
+  const groups = groupSlots(daySlots);
+  const typeLabel = (v: string) => (v === "online" ? "Online Danışmanlık" : "Yüz Yüze Danışmanlık");
+  const step = !formData.appointmentType ? 0 : !formData.appointmentDate || !formData.appointmentTime ? 1 : 2;
+  const ready = Boolean(formData.patientName.trim() && formData.patientEmail.trim() && formData.patientPhone.trim() && formData.appointmentDate && formData.appointmentTime && (!APPOINTMENT_PHONE_ENABLED || phoneProof));
+  const profilePath = specialist ? `/${specialtySlug}/${doctorName}` : "/uzmanlar";
+  const minMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
-        <div className="flex justify-center items-center min-h-screen">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-600 border-t-transparent mx-auto mb-6"></div>
-            <p className="text-gray-600 text-lg">Yükleniyor...</p>
-          </div>
-        </div>
+      <div className="home-page ba-page min-h-screen">
+        <HorizontalNavigation />
+        <div className="home-container py-16"><div className="mx-auto h-64 max-w-3xl animate-pulse rounded-[30px] bg-home-page" /></div>
       </div>
     );
   }
 
   if (!specialist) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
-        <div className="flex justify-center items-center min-h-screen">
-          <div className="text-center px-4 max-w-md">
-            <div className="bg-white rounded-2xl shadow-xl p-8">
-              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <User className="w-8 h-8 text-red-600" />
-              </div>
-              <h1 className="text-2xl font-bold text-gray-900 mb-4">Doktor Bulunamadı</h1>
-              <p className="text-gray-600 mb-6">Aradığınız doktor için randevu sayfası bulunamadı.</p>
-              <Button 
-                onClick={() => navigate('/uzmanlar')}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-medium transition-all duration-200"
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Uzmanlar Listesine Dön
-              </Button>
-            </div>
-          </div>
+      <div className="home-page ba-page min-h-screen">
+        <HorizontalNavigation />
+        <div className="home-container py-20 text-center">
+          <h1 className="ba-title">Uzman bulunamadı</h1>
+          <p className="ba-sub">Aradığınız uzman bulunamadı veya artık aktif değil.</p>
+          <button type="button" className="ba-primary mx-auto mt-6 max-w-xs" onClick={() => navigate("/uzmanlar")}>Uzmanlara dön</button>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
-      <Helmet>
-        <title>Randevu Al - {specialist.name}</title>
-      </Helmet>
-      
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          <Card className="mb-8 border-0 shadow-lg bg-white/80 backdrop-blur-sm">
-            <CardHeader className="text-center pb-6">
-              {specialist.profile_picture ? (
-                <div className="w-20 h-20 rounded-full overflow-hidden mx-auto mb-4 ring-4 ring-blue-100">
-                  <img 
-                    src={specialist.profile_picture} 
-                    alt={specialist.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              ) : (
-                <div className="w-20 h-20 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <User className="w-10 h-10 text-white" />
-                </div>
-              )}
-              <CardTitle className="text-2xl font-bold text-gray-900 mb-2">
-                {specialist.name}
-              </CardTitle>
-              <p className="text-blue-600 font-medium text-lg">{specialist.specialty}</p>
-              <div className="flex items-center justify-center gap-2 mt-3 text-gray-600">
-                <CheckCircle className="w-4 h-4 text-green-500" />
-                <span className="text-sm">Randevu Al</span>
-              </div>
-            </CardHeader>
-          </Card>
-
-          <Card className="border-0 shadow-xl bg-white/90 backdrop-blur-sm">
-            <CardHeader className="pb-6">
-              <CardTitle className="text-xl font-semibold text-gray-900 flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-blue-600" />
-                Randevu Bilgileri
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="grid grid-cols-1 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="patientName" className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                      <User className="w-4 h-4" />
-                      Ad Soyad *
-                    </Label>
-                    <Input
-                      id="patientName"
-                      type="text"
-                      value={formData.patientName}
-                      onChange={(e) => handleInputChange('patientName', e.target.value)}
-                      required
-                      placeholder="Adınızı ve soyadınızı girin"
-                      className="h-12 rounded-xl border-gray-200 focus:border-blue-500 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="patientEmail" className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                      <Mail className="w-4 h-4" />
-                      E-posta *
-                    </Label>
-                    <Input
-                      id="patientEmail"
-                      type="email"
-                      value={formData.patientEmail}
-                      onChange={(e) => handleInputChange('patientEmail', e.target.value)}
-                      required
-                      placeholder="E-posta adresinizi girin"
-                      className="h-12 rounded-xl border-gray-200 focus:border-blue-500 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="patientPhone" className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                      <Phone className="w-4 h-4" />
-                      Telefon *
-                    </Label>
-                    <Input
-                      id="patientPhone"
-                      type="tel"
-                      value={formData.patientPhone}
-                      onChange={(e) => handleInputChange('patientPhone', e.target.value)}
-                      required
-                      placeholder="Telefon numaranızı girin"
-                      className="h-12 rounded-xl border-gray-200 focus:border-blue-500 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-
-                <AppointmentPhoneVerification phone={formData.patientPhone} name={formData.patientName} email={formData.patientEmail} onVerified={setPhoneProof}/>
-                <div className="border-t pt-6">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                    <Clock className="w-5 h-5 text-blue-600" />
-                    Randevu Detayları
-                  </h3>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    <div className="space-y-2">
-                      <Label className="text-sm font-medium text-gray-700">
-                        Randevu Tarihi *
-                      </Label>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant="outline"
-                            className={cn(
-                              "w-full h-12 rounded-xl justify-start text-left font-normal",
-                              !formData.appointmentDate && "text-muted-foreground"
-                            )}
-                          >
-                            <Calendar className="mr-2 h-4 w-4" />
-                            {formData.appointmentDate ? (
-                              format(new Date(formData.appointmentDate), "dd MMMM yyyy", { locale: tr })
-                            ) : (
-                              <span>Tarih seçin</span>
-                            )}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <CalendarComponent
-                            mode="single"
-                            selected={formData.appointmentDate ? new Date(formData.appointmentDate) : undefined}
-                            onSelect={(date) => {
-                              if (date) {
-                                handleInputChange('appointmentDate', format(date, 'yyyy-MM-dd'));
-                              }
-                            }}
-                            disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
-                            initialFocus
-                            className="pointer-events-auto"
-                            locale={tr}
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label className="text-sm font-medium text-gray-700">
-                        Randevu Saati *
-                      </Label>
-                      <div className="grid grid-cols-3 gap-2 max-h-[300px] overflow-y-auto p-2 border rounded-xl">
-                        {(() => {
-                          const dateStr = formData.appointmentDate 
-                            ? (typeof formData.appointmentDate === 'string' ? formData.appointmentDate : format(new Date(formData.appointmentDate), 'yyyy-MM-dd'))
-                            : '';
-                          const slots = specialist?.available_time_slots
-                            ? (dateStr
-                                ? getAvailableSlotsForDate(specialist.available_time_slots, dateStr)
-                                : parseAvailability(specialist.available_time_slots).default)
-                            : DEFAULT_TIME_SLOTS;
-                          return slots.map((time: string) => (
-                            <button
-                              key={time}
-                              type="button"
-                              onClick={() => handleInputChange('appointmentTime', time)}
-                              className={cn(
-                                "px-3 py-2 rounded-lg border-2 text-sm font-medium transition-all duration-200",
-                                formData.appointmentTime === time
-                                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                                  : "bg-background border-border hover:border-primary/50 hover:bg-primary/5"
-                              )}
-                            >
-                              <Clock className="w-3 h-3 inline mr-1" />
-                              {time}
-                            </button>
-                          ));
-                        })()}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 mb-6">
-                    <Label htmlFor="appointmentType" className="text-sm font-medium text-gray-700">
-                      Randevu Türü
-                    </Label>
-                    <Select
-                      value={formData.appointmentType}
-                      onValueChange={(value) => handleInputChange('appointmentType', value)}
-                    >
-                      <SelectTrigger className="h-12 rounded-xl border-gray-200 focus:border-blue-500 focus:ring-blue-500">
-                        <SelectValue placeholder="Randevu türü seçin" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {getAvailableAppointmentTypes().map((type) => (
-                          <SelectItem key={type.value} value={type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <p className="text-sm text-muted-foreground">Bu başvuruda sağlık açıklaması alınmaz. Yalnız iletişim ve randevu bilgilerinizi paylaşın.</p>
-                </div>
-
-                <div className="pt-6">
-                  <Button 
-                    type="submit" 
-                    className="w-full h-14 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 text-lg"
-                    disabled={submitting}
-                  >
-                    {submitting ? (
-                      <div className="flex items-center gap-2">
-                        <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
-                        Gönderiliyor...
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="w-5 h-5" />
-                        Randevu Talep Et
-                      </div>
-                    )}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+  const ExpertCard = () => (
+    <div className="ba-card ba-expert">
+      <div className="ba-expert-photo">
+        {specialist.profile_picture ? <img src={specialist.profile_picture} alt={specialist.name} /> : <span>{specialist.name?.split(" ").map((p: string) => p[0]).slice(0, 2).join("")}</span>}
+      </div>
+      <div className="min-w-0">
+        <p className="ba-expert-name">{specialist.name} <BadgeCheck size={17} className="text-home-brand" /></p>
+        <p className="ba-expert-spec">{specialist.specialty}</p>
+        {Number(specialist.rating) > 0 && <p className="ba-expert-rate"><Star size={14} className="ba-star" fill="currentColor" /> {Number(specialist.rating).toFixed(1)}{specialist.reviews_count ? <span> · {specialist.reviews_count} değerlendirme</span> : null}</p>}
+        <div className="ba-tags">
+          {specialist.online_consultation && <span>Online</span>}
+          {specialist.face_to_face_consultation !== false && <span>Yüz Yüze</span>}
+          {specialist.city && <span>{specialist.city}</span>}
         </div>
       </div>
+    </div>
+  );
+
+  if (done) {
+    const title = `${specialist.name} – ${typeLabel(done.type)}`;
+    const downloadIcs = () => {
+      const blob = new Blob([buildIcs({ title, key: done.date, time: done.time, uid: done.id })], { type: "text/calendar" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "doktorumol-randevu.ics"; a.click(); URL.revokeObjectURL(a.href);
+    };
+    return (
+      <div className="home-page ba-page min-h-screen">
+        <Helmet><title>Randevu talebiniz iletildi | Doktorum Ol</title><meta name="robots" content="noindex" /></Helmet>
+        <HorizontalNavigation />
+        <section className="ba-hero"><div className="home-container relative z-10 text-center">
+          <div className="ba-done-orb"><img src="/doktorumol-3d-icon.webp" alt="" /><span><Check size={22} strokeWidth={3} /></span></div>
+          <p className="ba-done-eyebrow">Talebiniz alındı</p>
+          <h1 className="ba-title">Randevu talebiniz <em>iletildi</em></h1>
+          <p className="ba-sub">Talebiniz onaylandığında {specialist.name} adına SMS ile bilgilendirileceksiniz.</p>
+          <div className="ba-card ba-done-card">
+            <div className="ba-done-top">
+              <div className="ba-expert-photo ba-expert-photo-sm">{specialist.profile_picture ? <img src={specialist.profile_picture} alt={specialist.name} /> : <span>{specialist.name?.[0]}</span>}</div>
+              <div className="min-w-0 flex-1 text-left"><p className="ba-expert-name">{specialist.name}</p><p className="ba-expert-spec">{specialist.specialty}</p></div>
+              <span className="ba-pending">Onay bekleniyor</span>
+            </div>
+            <div className="ba-done-grid">
+              <div><small>Tarih</small><strong>{formatDayTitle(done.date)}</strong></div>
+              <div><small>Saat</small><strong>{done.time} – {endTime(done.time)}</strong></div>
+              <div><small>Görüşme türü</small><strong>{typeLabel(done.type)}</strong></div>
+              <div><small>Talep numarası</small><strong>#{done.id.slice(0, 8).toUpperCase()}</strong></div>
+            </div>
+          </div>
+          <div className="ba-done-actions">
+            <button type="button" className="ba-primary" onClick={downloadIcs}><CalendarPlus size={18} /> Takvime ekle</button>
+            <a className="ba-outline" href={googleCalendarUrl({ title, key: done.date, time: done.time })} target="_blank" rel="noopener noreferrer"><Calendar size={18} /> Google Takvim</a>
+            <Link to="/" className="ba-outline"><Home size={18} /> Anasayfaya dön</Link>
+            <a className="ba-green" href="https://wa.me/905308232275" target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> WhatsApp destek</a>
+          </div>
+        </div></section>
+      </div>
+    );
+  }
+
+  const stepNames = ["Görüşme türü", "Tarih & saat", "Bilgileriniz"];
+  const grid = buildMonthGrid(month);
+  const groupMeta = [
+    { k: "sabah" as const, label: "Sabah", Icon: Sun },
+    { k: "ogle" as const, label: "Öğle", Icon: CloudSun },
+    { k: "aksam" as const, label: "Akşam", Icon: Moon },
+  ];
+
+  return (
+    <div className="home-page ba-page min-h-screen">
+      <Helmet>
+        <title>{`${specialist.name} – Randevu Al | Doktorum Ol`}</title>
+        <meta name="description" content={`${specialist.name} ile online veya yüz yüze randevu talebi oluşturun.`} />
+      </Helmet>
+      <HorizontalNavigation />
+
+      <section className="ba-hero">
+        <div className="home-container relative z-10 text-center">
+          <Link to={profilePath} className="ba-back"><ArrowLeft size={16} /> Uzman profiline dön</Link>
+          <p className="ba-eyebrow">Randevu al</p>
+          <h1 className="ba-title">Size uygun <em>zamanı seçin</em></h1>
+          <p className="ba-sub">Üç kısa adımda randevu talebinizi oluşturun.</p>
+          <ol className="ba-steps">
+            {stepNames.map((n, i) => (
+              <li key={n} className={i < step ? "ba-step-done" : i === step ? "ba-step-cur" : ""}>
+                <span>{i < step ? <Check size={14} strokeWidth={3} /> : i + 1}</span><b>{n}</b>
+                {i < 2 && <ChevronRight size={15} className="ba-step-sep" />}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <form onSubmit={handleSubmit} className="home-container ba-layout">
+        <div className="ba-main">
+          <div className="ba-mobile-only"><ExpertCard /></div>
+
+          <section className="ba-card">
+            <h2 className="ba-h"><span>1</span>Görüşme türü</h2>
+            <div className="ba-types">
+              {types.map((t) => {
+                const on = formData.appointmentType === t.value;
+                const online = t.value === "online";
+                return (
+                  <button type="button" key={t.value} className={`ba-type ${online ? "ba-type-blue" : "ba-type-green"} ${on ? "ba-type-on" : ""}`} onClick={() => handleInputChange("appointmentType", t.value)} aria-pressed={on}>
+                    <span className="ba-type-ic">{online ? <Globe size={22} /> : <Users size={22} />}</span>
+                    <span className="flex-1 text-left"><strong>{t.label}</strong><small>{online ? "Görüntülü görüşme, evinizden" : "Uzmanın ofisinde"}</small></span>
+                    <span className="ba-radio" />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="ba-card">
+            <h2 className="ba-h"><span>2</span>Tarih ve saat</h2>
+            <div className="ba-dt">
+              <div className="ba-cal">
+                <div className="ba-cal-head">
+                  <button type="button" aria-label="Önceki ay" disabled={month <= minMonth} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft size={18} /></button>
+                  <strong>{TR_MONTHS[month.getMonth()]} {month.getFullYear()}</strong>
+                  <button type="button" aria-label="Sonraki ay" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight size={18} /></button>
+                </div>
+                <div className="ba-cal-grid">
+                  {TR_DAYS_SHORT.map((d) => <span key={d} className="ba-cal-dow">{d}</span>)}
+                  {grid.map((d, i) => {
+                    if (!d) return <span key={i} />;
+                    const k = keyOf(d);
+                    const closed = k < todayKey || slotsFor(k).length === 0;
+                    const sel = formData.appointmentDate === k;
+                    return (
+                      <button type="button" key={k} disabled={closed} aria-pressed={sel} aria-label={formatDayTitle(k)}
+                        className={`ba-day ${sel ? "ba-day-sel" : ""} ${closed ? "ba-day-off" : ""}`}
+                        onClick={() => setFormData((p) => ({ ...p, appointmentDate: k, appointmentTime: "" }))}>{d.getDate()}</button>
+                    );
+                  })}
+                </div>
+                <div className="ba-legend"><span><i className="ba-lg-av" />Müsait</span><span><i className="ba-lg-sel" />Seçili</span><span><i className="ba-lg-off" />Kapalı</span></div>
+              </div>
+
+              <div className="ba-slots">
+                {formData.appointmentDate ? (
+                  <>
+                    <div className="ba-slots-head"><strong>{formatDayTitle(formData.appointmentDate)}</strong><span>{daySlots.length} boş saat</span></div>
+                    {groupMeta.map(({ k, label, Icon }) => groups[k].length > 0 && (
+                      <div key={k} className="ba-slot-group">
+                        <p><Icon size={15} /> {label}</p>
+                        <div className="ba-slot-grid">
+                          {groups[k].map((t) => (
+                            <button type="button" key={t} aria-pressed={formData.appointmentTime === t} className={formData.appointmentTime === t ? "ba-slot-sel" : ""} onClick={() => handleInputChange("appointmentTime", t)}>{t}</button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <div className="ba-slots-empty"><Calendar size={26} /><p>Saatleri görmek için takvimden bir gün seçin.</p></div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <section className="ba-card">
+            <h2 className="ba-h"><span>3</span>Bilgileriniz</h2>
+            <div className="ba-fields">
+              <label className="ba-field ba-field-full"><small>Ad Soyad *</small><div><User size={18} /><input value={formData.patientName} onChange={(e) => handleInputChange("patientName", e.target.value)} placeholder="Adınız ve soyadınız" autoComplete="name" required /></div></label>
+              <label className="ba-field"><small>E-posta *</small><div><Mail size={18} /><input type="email" value={formData.patientEmail} onChange={(e) => handleInputChange("patientEmail", e.target.value)} placeholder="ornek@eposta.com" autoComplete="email" required /></div></label>
+              <label className="ba-field"><small>Telefon *</small><div><span className="ba-flag">🇹🇷</span><input type="tel" value={formData.patientPhone} onChange={(e) => handleInputChange("patientPhone", e.target.value)} placeholder="05XX XXX XX XX" autoComplete="tel" required /></div></label>
+            </div>
+            <AppointmentOtp phone={formData.patientPhone} name={formData.patientName} email={formData.patientEmail} onVerified={setPhoneProof} />
+            <p className="ba-note"><Info size={17} /> Bu başvuruda sağlık açıklaması alınmaz. Yalnız iletişim ve randevu bilgilerinizi paylaşın.</p>
+            <p className="ba-legal">Kişisel verilerinizin işlenmesine ilişkin <Link to="/aydinlatma-metni" target="_blank">Aydınlatma Metni</Link>'ni ve <Link to="/ziyaretci-danisan-sozlesmesi" target="_blank">Ziyaretçi-Danışan Sözleşmesi</Link>'ni inceleyebilirsiniz.</p>
+            <div className="ba-submit-wrap">
+              <button type="submit" className="ba-primary ba-submit" disabled={submitting || !ready} aria-disabled={!ready}>
+                {submitting ? "Gönderiliyor…" : <><Check size={20} /> Randevu Talep Et</>}
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <aside className="ba-side">
+          <div className="ba-desktop-only"><ExpertCard /></div>
+          <div className="ba-card">
+            <h3 className="ba-side-h">Randevu özeti</h3>
+            <ul className="ba-sum">
+              <li><span><Calendar size={17} /></span><div><small>Tarih</small><strong>{formData.appointmentDate ? formatDayTitle(formData.appointmentDate) : "—"}</strong></div></li>
+              <li><span><Clock size={17} /></span><div><small>Saat</small><strong>{formData.appointmentTime ? `${formData.appointmentTime} – ${endTime(formData.appointmentTime)}` : "—"}</strong></div></li>
+              <li><span>{formData.appointmentType === "online" ? <Video size={17} /> : <MapPin size={17} />}</span><div><small>Görüşme türü</small><strong>{formData.appointmentType ? typeLabel(formData.appointmentType) : "—"}</strong></div></li>
+            </ul>
+            <p className="ba-sum-note">Talebiniz onaylandığında SMS ile bilgilendirilirsiniz.</p>
+          </div>
+          <div className="ba-trust">
+            <p><ShieldCheck size={17} /> Talebiniz önce ekibimizce incelenir</p>
+            <p><Info size={17} /> Sağlık bilgisi istenmez</p>
+            <p><Phone size={17} /> Telefonunuz SMS koduyla doğrulanır</p>
+          </div>
+        </aside>
+      </form>
     </div>
   );
 };

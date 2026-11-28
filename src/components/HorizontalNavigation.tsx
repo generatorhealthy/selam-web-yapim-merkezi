@@ -138,7 +138,7 @@ export function HorizontalNavigation() {
   }, [isMobileMenuOpen]);
 
 
-  const active = (path: string) => (path === "/" ? currentPath === "/" : currentPath === path || currentPath.startsWith(path + "/"));
+  const active = (path: string) => (path === "/" ? currentPath === "/" : currentPath === path || currentPath.startsWith(path + "/") || (path === "/uzmanlar" && currentPath.startsWith("/randevu-al/")));
   const showPanel = shouldShowSpecialistProfile || (authInitialized && !isLoading && isLoggedIn && userRole === "patient");
   const panelLabel = userRole === "patient" ? "Danışan Paneli" : "Uzman Paneli";
   const go = (to: string) => { navigate(to); setIsMobileMenuOpen(false); };
