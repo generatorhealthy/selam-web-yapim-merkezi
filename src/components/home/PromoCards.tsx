@@ -84,7 +84,6 @@ export default function PromoCards() {
         <article className="home-pastel-card home-pastel-card-blue flex flex-col">
           <div className="flex items-start justify-between gap-4">
             <p className="text-xs font-semibold text-home-brand">doktorum ol · danışanlar için</p>
-            <span className="rounded-full border border-home-brand/30 px-3 py-1 text-[10px] font-bold text-home-brand">ÜCRETSİZ</span>
           </div>
           <h2 className="mt-5 max-w-md text-3xl font-extrabold leading-[1.08] tracking-[-0.045em] text-home-brand md:text-4xl">Kendinize iyi bakın,<br />biz eşleştirelim</h2>
           <p className="mt-4 max-w-md text-sm leading-6 text-home-copy">İhtiyacınızı seçin, size uygun uzmanı bulun ve randevunuzu birkaç dokunuşta oluşturun.</p>
