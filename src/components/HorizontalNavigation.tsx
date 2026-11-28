@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { X, ChevronRight, Menu, Search, Home, Users, BadgePercent, BookOpen, Phone, LogIn, MessageCircle } from "lucide-react";
-import { iconUrl } from "@/components/home/media";
 import "./site-header.css";
 
 import { AdminTopBar } from "./AdminTopBar";
@@ -195,7 +194,7 @@ export function HorizontalNavigation() {
               </Link>
             ))}
           </nav>
-          <img className="sh-m-art" src={iconUrl} alt="" aria-hidden="true" />
+          <img className="sh-m-art" src="/doktorumol-3d-icon.webp" alt="" aria-hidden="true" />
           <div className="sh-m-bottom">
             {showPanel ? (
               <button type="button" className="sh-m-btn sh-m-btn-light" onClick={handleProfileClick}>{panelLabel}<ChevronRight size={18} /></button>

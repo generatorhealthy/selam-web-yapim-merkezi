@@ -26,7 +26,7 @@
 .sh-m-nav a small{font-size:.8rem;font-weight:600;letter-spacing:0;color:hsl(var(--primary-foreground)/.65);min-width:1.3rem}
 .sh-m-nav a.sh-m-active{color:hsl(var(--primary-foreground))}
 .sh-m-nav a.sh-m-active::after{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;align-self:center;margin-left:.2rem}
-.sh-m-art{position:absolute;right:-50px;bottom:170px;width:230px;transform:rotate(-12deg);opacity:.95;pointer-events:none;filter:drop-shadow(0 20px 30px hsl(243 75% 25%/.4))}
+.sh-m-art{position:absolute;right:-40px;bottom:170px;width:220px;transform:rotate(-10deg);pointer-events:none;filter:drop-shadow(0 20px 30px hsl(243 75% 25%/.4))}
 .sh-m-bottom{position:relative;z-index:1;margin-top:auto}
 .sh-m-actions{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
 .sh-m-btn{display:flex;align-items:center;justify-content:center;gap:.3rem;width:100%;height:54px;border-radius:999px;font-weight:650}
