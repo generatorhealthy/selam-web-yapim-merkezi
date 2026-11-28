@@ -43,7 +43,7 @@ const PlanCard = ({ id, title, subtitle, icon: Icon, tagline, price, originalPri
         <span className="pr-old">₺{originalPrice.toLocaleString("tr-TR")}</span>
       </div>
       <div className="mt-3 flex flex-wrap gap-2"><span className="pr-chip">KDV dahil</span><span className="pr-chip">12 Aylık Abonelik</span></div>
-      <Link to={`/odeme/${id}`} state={{ packageData: { id } }} className="pr-cta">{title} Planını Seçin <ArrowRight className="h-4 w-4" /></Link>
+      <Link to={`/odeme/${id}`} state={{ packageData: { id } }} className="pr-cta">{title} Paketi Satın Al <ArrowRight className="h-4 w-4" /></Link>
       <div className="pr-module">
         <Sparkles className="h-4 w-4 shrink-0 mt-0.5" />
         <div><p className="font-semibold">Akıllı Profil Yönetim Modülü</p><p className="pr-module-copy">Dijital profilinizi akıllı yazılım teknolojileriyle kolayca oluşturun ve yönetin.</p></div>
