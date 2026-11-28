@@ -1,11 +1,10 @@
-import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList } from "@/components/ui/navigation-menu";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { X, ChevronDown, ChevronRight, User, Stethoscope } from "lucide-react";
+import { X, ChevronRight, Menu, Search, Home, Users, BadgePercent, BookOpen, Phone, LogIn, MessageCircle } from "lucide-react";
+import { iconUrl } from "@/components/home/media";
+import "./site-header.css";
 
 import { AdminTopBar } from "./AdminTopBar";
 import RegistrationForm from "./RegistrationForm";
@@ -117,11 +116,11 @@ export function HorizontalNavigation() {
 
 
   const navigationItems = [
-    { path: "/", label: "Anasayfa" },
-    { path: "/uzmanlar", label: "Uzmanlar" },
-    { path: "/kayit-linki", label: "Fiyatlandırma" },
-    { path: "/blog", label: "Blog" },
-    { path: "/iletisim", label: "İletişim" }
+    { path: "/", label: "Anasayfa", Icon: Home },
+    { path: "/uzmanlar", label: "Uzmanlar", Icon: Users },
+    { path: "/kayit-linki", label: "Fiyatlandırma", Icon: BadgePercent },
+    { path: "/blog", label: "Blog", Icon: BookOpen },
+    { path: "/iletisim", label: "İletişim", Icon: Phone }
   ];
 
   const handleMenuItemClick = () => {
@@ -130,301 +129,91 @@ export function HorizontalNavigation() {
 
   // Tam ekran menü açıkken arka plan kaydırmasını kilitle
   useEffect(() => {
-    if (isMobile && isMobileMenuOpen) {
+    if (isMobileMenuOpen) {
       const prev = document.body.style.overflow;
       document.body.style.overflow = "hidden";
       return () => {
         document.body.style.overflow = prev;
       };
     }
-  }, [isMobile, isMobileMenuOpen]);
+  }, [isMobileMenuOpen]);
 
+
+  const active = (path: string) => (path === "/" ? currentPath === "/" : currentPath === path || currentPath.startsWith(path + "/"));
+  const showPanel = shouldShowSpecialistProfile || (authInitialized && !isLoading && isLoggedIn && userRole === "patient");
+  const panelLabel = userRole === "patient" ? "Danışan Paneli" : "Uzman Paneli";
+  const go = (to: string) => { navigate(to); setIsMobileMenuOpen(false); };
 
   return (
     <>
       <AdminTopBar userRole={userRole} />
-      <header className="bg-white shadow-sm border-b relative">
-        <div className="container mx-auto px-4 py-3">
-        <div className="flex items-center justify-between">
-          {/* Logo */}
-          <div className="flex items-center gap-3">
-            <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
-              <div className="h-14 overflow-hidden">
-                <img 
-                  src="/logo.webp" 
-                  alt="Doktorum Ol Logo" 
-                  className="h-full w-auto object-contain"
-                  width="120"
-                  height="56"
-                  loading="eager"
-                  onError={handleLogoError}
-                />
-              </div>
-            </Link>
-          </div>
-          
-          {/* Desktop Navigation */}
-          {!isMobile && (
-            <NavigationMenu>
-              <NavigationMenuList className="flex items-center gap-2">
-                {navigationItems.map((item) => (
-                  <NavigationMenuItem key={item.path}>
-                    <NavigationMenuLink asChild>
-                      <Link 
-                        to={item.path} 
-                        className={`px-6 py-3 font-medium transition-all duration-300 rounded-full border ${
-                          isActive(item.path) 
-                            ? "text-primary-foreground bg-[image:var(--home-button-gradient)] border-transparent"
-                            : "text-gray-700 hover:text-blue-600 hover:bg-blue-50 border-gray-200 hover:border-blue-200"
-                        }`}
-                      >
-                        {item.label}
-                      </Link>
-                    </NavigationMenuLink>
-                  </NavigationMenuItem>
-                ))}
-              </NavigationMenuList>
-            </NavigationMenu>
-          )}
-
-          {/* Mobile Menu Button */}
-          {isMobile && (
-            <div className="flex items-center gap-1.5 flex-nowrap">
-              {authInitialized && !isLoggedIn && (
-                <>
-                  <button
-                    onClick={() => navigate('/giris-yap')}
-                    className="px-3 py-1.5 text-[11px] font-semibold text-blue-600 border border-blue-200 rounded-full hover:bg-blue-50 transition-all duration-300 whitespace-nowrap"
-                  >
-                    Giriş Yap
-                  </button>
-                  <button
-                    onClick={() => navigate('/kayit-ol')}
-                    className="px-3 py-1.5 text-[11px] font-semibold text-primary-foreground bg-[image:var(--home-button-gradient)] rounded-full hover:opacity-90 transition-opacity whitespace-nowrap"
-                  >
-                    Üye Ol
-                  </button>
-                </>
-              )}
-              {!authInitialized && <span aria-hidden="true" className="w-36 h-8 rounded-full bg-muted animate-pulse" />}
-              <button
-                className="flex flex-col items-center justify-center p-2 hover:bg-gray-100 rounded-lg transition-colors"
-                aria-label="Menüyü aç"
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              >
-                {isMobileMenuOpen ? (
-                  <X className="h-5 w-5 text-gray-800" />
-                ) : (
-                  <>
-                    <div className="flex flex-col gap-1.5">
-                      <div className="w-6 h-[3px] bg-gray-800 rounded-full"></div>
-                      <div className="w-6 h-[3px] bg-gray-800 rounded-full"></div>
-                    </div>
-                    <span className="text-[10px] font-medium text-gray-800 mt-1">MENU</span>
-                  </>
-                )}
-              </button>
-            </div>
-          )}
-
-          {/* Desktop Right Side */}
-          {!isMobile && (
-            <div className="flex items-center gap-3">
-              {/* Loading durumunda spinner göster */}
-              {!authInitialized && (
-                <div className="w-10 h-10 animate-pulse bg-gray-200 rounded-full"></div>
-              )}
-              
-              {/* Uzman profili */}
-              {shouldShowSpecialistProfile && (
-                <div 
-                  className="flex items-center gap-3 px-4 py-2 cursor-pointer hover:bg-gray-50 rounded-full transition-all duration-200 border border-gray-100 hover:border-blue-200" 
-                  onClick={handleProfileClick}
-                >
-                  <Avatar className="w-9 h-9 border-2 border-blue-100">
-                    <AvatarImage src={userProfile?.profile_picture || undefined} alt="Profil" />
-                    <AvatarFallback className="bg-[image:var(--home-button-gradient)] text-primary-foreground text-sm font-medium">
-                      {getUserInitials()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="text-sm">
-                    <p className="font-medium text-gray-900">{userProfile?.name || 'Dr. Uzman'}</p>
-                    <p className="text-xs text-gray-500">Uzman Paneli</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Danışan profili */}
-              {authInitialized && !isLoading && isLoggedIn && userRole === 'patient' && (
-                <div 
-                  className="flex items-center gap-3 px-4 py-2 cursor-pointer hover:bg-gray-50 rounded-full transition-all duration-200 border border-gray-100 hover:border-blue-200" 
-                  onClick={handleProfileClick}
-                >
-                  <Avatar className="w-9 h-9 border-2 border-blue-100">
-                    <AvatarImage src={userProfile?.profile_picture || undefined} alt="Profil" />
-                    <AvatarFallback className="bg-[image:var(--home-button-gradient)] text-primary-foreground text-sm font-medium">
-                      {getUserInitials()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="text-sm">
-                    <p className="font-medium text-gray-900">{userProfile?.name || 'Danışan'}</p>
-                    <p className="text-xs text-gray-500">Danışan Paneli</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Kayıt ol ve Giriş butonları */}
-              {authInitialized && !isLoggedIn && (
-                <div className="flex items-center gap-3">
-                  <Button
-                    variant="outline"
-                    onClick={() => navigate('/kayit-ol')}
-                    className="border-blue-200 text-blue-600 hover:bg-blue-50 rounded-full font-medium px-6 py-2"
-                  >
-                    Üye Ol
-                  </Button>
-                  <Button 
-                    onClick={() => navigate('/giris-yap')}
-                    className="bg-[image:var(--home-button-gradient)] hover:opacity-90 text-primary-foreground font-medium rounded-full transition-opacity px-6 py-2"
-                  >
-                    Giriş Yap
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Mobile Fullscreen Menu — Apple tarzı */}
-        {isMobile && isMobileMenuOpen && (
-          <div
-            className="fixed inset-0 z-[100] flex flex-col animate-in fade-in duration-200"
-            style={{
-              background: "rgba(255,255,255,0.92)",
-              backdropFilter: "saturate(180%) blur(24px)",
-              WebkitBackdropFilter: "saturate(180%) blur(24px)",
-            }}
-            role="dialog"
-            aria-modal="true"
-          >
-            {/* Üst bar */}
-            <div
-              className="flex items-center justify-between px-5 pb-3 border-b border-gray-200/70"
-              style={{ paddingTop: "max(env(safe-area-inset-top), 14px)" }}
-            >
-              <Link to="/" onClick={handleMenuItemClick} className="h-10 overflow-hidden">
-                <img
-                  src="/logo.webp"
-                  alt="Doktorum Ol Logo"
-                  className="h-full w-auto object-contain"
-                  onError={handleLogoError}
-                />
+      <header className="sh-header">
+        <div className="sh-inner">
+          <Link to="/" className="sh-logo" aria-label="Doktorum Ol ana sayfa" onClick={handleMenuItemClick}>
+            <img src="/logo.webp" alt="Doktorum Ol" width="412" height="98" loading="eager" />
+          </Link>
+          <nav className="sh-nav" aria-label="Ana menü">
+            {navigationItems.map(({ path, label, Icon }) => (
+              <Link key={path} to={path} className={active(path) ? "sh-active" : ""} aria-current={active(path) ? "page" : undefined}>
+                <Icon size={17} strokeWidth={1.8} />{label}
               </Link>
-              <button
-                onClick={() => setIsMobileMenuOpen(false)}
-                aria-label="Menüyü kapat"
-                className="flex items-center justify-center w-10 h-10 rounded-full bg-gray-100 active:scale-95 transition-transform"
-              >
-                <X className="h-5 w-5 text-gray-900" />
+            ))}
+          </nav>
+          <div className="sh-right">
+            <button type="button" className="sh-icon" aria-label="Uzman ara" onClick={() => go("/uzmanlar")}><Search size={19} /></button>
+            {!authInitialized && <div className="sh-skel" />}
+            {showPanel && (
+              <button type="button" className="sh-profile" onClick={handleProfileClick}>
+                <Avatar className="h-9 w-9">
+                  <AvatarImage src={userProfile?.profile_picture || undefined} alt="Profil" />
+                  <AvatarFallback className="bg-[image:var(--home-button-gradient)] text-primary-foreground text-sm">{getUserInitials()}</AvatarFallback>
+                </Avatar>
+                <span><strong>{userProfile?.name || (userRole === "patient" ? "Danışan" : "Dr. Uzman")}</strong><small>{panelLabel}</small></span>
               </button>
-            </div>
-
-            {/* İçerik */}
-            <div className="flex-1 overflow-y-auto px-5 pt-5 pb-8">
-              <p className="px-1 pb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-gray-400">
-                Menü
-              </p>
-              <nav className="rounded-2xl bg-white shadow-sm border border-gray-100 overflow-hidden">
-                {navigationItems.map((item, i) => (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={handleMenuItemClick}
-                    className={`flex items-center justify-between px-4 py-4 active:bg-gray-50 transition-colors ${
-                      i !== navigationItems.length - 1 ? "border-b border-gray-100" : ""
-                    }`}
-                  >
-                    <span
-                      className={`text-[18px] tracking-[-0.01em] ${
-                        isActive(item.path)
-                          ? "font-semibold text-blue-600"
-                          : "font-medium text-gray-900"
-                      }`}
-                    >
-                      {item.label}
-                    </span>
-                    <ChevronRight className="h-5 w-5 text-gray-300" />
-                  </Link>
-                ))}
-              </nav>
-
-              {/* Profil / Auth */}
-              <div className="mt-6">
-                {!authInitialized && (
-                  <div className="h-14 rounded-2xl bg-gray-100 animate-pulse" />
-                )}
-
-                {(shouldShowSpecialistProfile ||
-                  (authInitialized && !isLoading && isLoggedIn && userRole === "patient")) && (
-                  <button
-                    onClick={handleProfileClick}
-                    className="w-full flex items-center gap-3 p-4 rounded-2xl bg-white border border-gray-100 shadow-sm active:scale-[0.99] transition-transform text-left"
-                  >
-                    <Avatar className="w-11 h-11 border-2 border-blue-100">
-                      <AvatarImage src={userProfile?.profile_picture || undefined} alt="Profil" />
-                      <AvatarFallback className="bg-[image:var(--home-button-gradient)] text-primary-foreground text-sm font-medium">
-                        {getUserInitials()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-900 truncate">
-                        {userProfile?.name || (userRole === "patient" ? "Danışan" : "Dr. Uzman")}
-                      </p>
-                      <p className="text-[13px] text-gray-500">
-                        {userRole === "patient" ? "Danışan Paneli" : "Uzman Paneli"}
-                      </p>
-                    </div>
-                    <ChevronRight className="h-5 w-5 text-gray-300" />
-                  </button>
-                )}
-
-                {authInitialized && !isLoggedIn && (
-                  <div className="space-y-3">
-                    <Button
-                      className="w-full h-12 text-[16px] bg-[image:var(--home-button-gradient)] hover:opacity-90 text-primary-foreground font-semibold rounded-2xl"
-                      onClick={() => {
-                        navigate("/giris-yap");
-                        setIsMobileMenuOpen(false);
-                      }}
-                    >
-                      Giriş Yap
-                    </Button>
-                    {currentPath !== "/bu-aya-ozel" && (
-                      <Button
-                        variant="outline"
-                        className="w-full h-12 text-[16px] border-gray-200 text-blue-600 hover:bg-blue-50 rounded-2xl font-semibold"
-                        onClick={() => {
-                          setShowRegistrationForm(true);
-                          setIsMobileMenuOpen(false);
-                        }}
-                      >
-                        Kayıt Olmak İstiyorum
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
+            )}
+            {authInitialized && !isLoggedIn && (
+              <>
+                <Link to="/kayit-ol" className="sh-signup">Üye Ol</Link>
+                <Link to="/giris-yap" className="sh-login"><LogIn size={17} />Giriş Yap</Link>
+              </>
+            )}
+            <button type="button" className="sh-burger" aria-label="Menüyü aç" aria-expanded={isMobileMenuOpen} onClick={() => setIsMobileMenuOpen(true)}><Menu size={21} /></button>
           </div>
-        )}
-
         </div>
       </header>
 
-        <RegistrationForm
-          isOpen={showRegistrationForm} 
-          onClose={() => setShowRegistrationForm(false)} 
-        />
-        </>
-      );
-    }
+      {isMobileMenuOpen && (
+        <div className="sh-mobile" role="dialog" aria-modal="true" aria-label="Mobil menü">
+          <div className="sh-m-top">
+            <Link to="/" className="sh-m-logo" onClick={handleMenuItemClick}><img src="/logo.webp" alt="Doktorum Ol" width="412" height="98" /></Link>
+            <button type="button" className="sh-m-close" aria-label="Menüyü kapat" onClick={() => setIsMobileMenuOpen(false)}><X size={22} /></button>
+          </div>
+          <nav className="sh-m-nav" aria-label="Mobil ana menü">
+            {navigationItems.map(({ path, label }, i) => (
+              <Link key={path} to={path} onClick={handleMenuItemClick} className={active(path) ? "sh-m-active" : ""}>
+                <small>{String(i + 1).padStart(2, "0")}</small>{label}
+              </Link>
+            ))}
+          </nav>
+          <img className="sh-m-art" src={iconUrl} alt="" aria-hidden="true" />
+          <div className="sh-m-bottom">
+            {showPanel ? (
+              <button type="button" className="sh-m-btn sh-m-btn-light" onClick={handleProfileClick}>{panelLabel}<ChevronRight size={18} /></button>
+            ) : authInitialized && !isLoggedIn ? (
+              <div className="sh-m-actions">
+                <button type="button" className="sh-m-btn sh-m-btn-light" onClick={() => go("/giris-yap")}>Giriş Yap</button>
+                <button type="button" className="sh-m-btn sh-m-btn-ghost" onClick={() => go("/kayit-ol")}>Üye Ol</button>
+              </div>
+            ) : null}
+            <div className="sh-m-contact">
+              <a href="tel:05308232275"><Phone size={17} />0530 823 22 75</a>
+              <a href="https://wa.me/905308232275" target="_blank" rel="noopener noreferrer"><MessageCircle size={17} />WhatsApp</a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <RegistrationForm isOpen={showRegistrationForm} onClose={() => setShowRegistrationForm(false)} />
+    </>
+  );
+}

@@ -1,0 +1,36 @@
+.sh-header{position:sticky;top:0;z-index:50;background:hsl(var(--background)/.95);backdrop-filter:blur(16px);border-bottom:1px solid hsl(var(--home-line))}
+.sh-inner{display:flex;align-items:center;justify-content:space-between;gap:1rem;max-width:1440px;margin:0 auto;height:84px;padding:0 1.5rem}
+.sh-logo img{width:176px;height:auto;display:block}
+.sh-nav{display:none;align-items:center;gap:.15rem;padding:.4rem;border-radius:22px;background:hsl(var(--home-page))}
+.sh-nav a{display:inline-flex;align-items:center;gap:.5rem;padding:.65rem 1rem;border-radius:16px;font-size:.95rem;font-weight:500;color:hsl(var(--home-copy));transition:color .2s,background .2s}
+.sh-nav a:hover{color:hsl(var(--home-ink))}
+.sh-nav a.sh-active{background:hsl(var(--background));color:hsl(var(--home-brand));font-weight:650;box-shadow:0 4px 14px -8px hsl(var(--home-ink)/.25)}
+.sh-right{display:flex;align-items:center;gap:.6rem}
+.sh-icon,.sh-burger{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:16px;background:hsl(var(--home-page));color:hsl(var(--home-ink))}
+.sh-burger{background:hsl(var(--home-ink));color:hsl(var(--background))}
+.sh-signup,.sh-login{display:none;align-items:center;gap:.45rem;height:48px;padding:0 1.3rem;border-radius:16px;font-weight:650;font-size:.95rem}
+.sh-signup{background:hsl(var(--home-blue));color:hsl(var(--home-brand))}
+.sh-login{background:hsl(var(--home-ink));color:hsl(var(--background))}
+.sh-skel{width:120px;height:48px;border-radius:16px;background:hsl(var(--home-page));animation:pulse 2s infinite}
+.sh-profile{display:none;align-items:center;gap:.6rem;padding:.35rem .9rem .35rem .4rem;border-radius:18px;background:hsl(var(--home-page));text-align:left}
+.sh-profile strong{display:block;font-size:.85rem;color:hsl(var(--home-ink))}.sh-profile small{font-size:.72rem;color:hsl(var(--home-copy))}
+@media(min-width:1100px){.sh-nav,.sh-signup,.sh-login,.sh-profile{display:inline-flex}.sh-burger{display:none}}
+@media(max-width:1099px){.sh-inner{height:72px;padding:0 1.1rem}.sh-logo img{width:150px}.sh-skel{display:none}}
+.sh-mobile{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;overflow:hidden;padding:1.2rem 1.4rem 1.6rem;background:linear-gradient(160deg,hsl(221 83% 53%),hsl(243 75% 52%));color:hsl(var(--primary-foreground));animation:shIn .25s ease}
+@keyframes shIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+.sh-m-top{display:flex;align-items:center;justify-content:space-between}
+.sh-m-logo{padding:.45rem .9rem;border-radius:999px;background:hsl(var(--background))}.sh-m-logo img{width:130px;height:auto;display:block}
+.sh-m-close{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:14px;background:hsl(var(--background)/.15)}
+.sh-m-nav{position:relative;z-index:1;display:flex;flex-direction:column;gap:.35rem;margin-top:2.2rem}
+.sh-m-nav a{display:flex;align-items:baseline;gap:.8rem;font-size:clamp(34px,10vw,44px);font-weight:800;letter-spacing:-.04em;line-height:1.2;color:hsl(var(--primary-foreground)/.72)}
+.sh-m-nav a small{font-size:.8rem;font-weight:600;letter-spacing:0;color:hsl(var(--primary-foreground)/.65);min-width:1.3rem}
+.sh-m-nav a.sh-m-active{color:hsl(var(--primary-foreground))}
+.sh-m-nav a.sh-m-active::after{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;align-self:center;margin-left:.2rem}
+.sh-m-art{position:absolute;right:-50px;bottom:170px;width:230px;transform:rotate(-12deg);opacity:.95;pointer-events:none;filter:drop-shadow(0 20px 30px hsl(243 75% 25%/.4))}
+.sh-m-bottom{position:relative;z-index:1;margin-top:auto}
+.sh-m-actions{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.sh-m-btn{display:flex;align-items:center;justify-content:center;gap:.3rem;width:100%;height:54px;border-radius:999px;font-weight:650}
+.sh-m-btn-light{background:hsl(var(--background));color:hsl(var(--home-brand))}
+.sh-m-btn-ghost{border:1.5px solid hsl(var(--primary-foreground)/.55);color:hsl(var(--primary-foreground))}
+.sh-m-contact{display:flex;justify-content:space-between;margin-top:1.1rem;padding-top:1.1rem;border-top:1px solid hsl(var(--primary-foreground)/.2);font-size:.95rem}
+.sh-m-contact a{display:inline-flex;align-items:center;gap:.45rem}
