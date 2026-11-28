@@ -5,7 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MapPin, Calendar, Star, Phone, MessageCircle, GraduationCap, CheckCircle, Award, FileText } from "lucide-react";
+import { MapPin, Calendar, Star, Phone, MessageCircle, GraduationCap, CheckCircle, Award, FileText, Share2, Quote, ChevronDown, ArrowUpRight, ShieldCheck, BookOpen } from "lucide-react";
+import "@/components/home/home.css";
+import "./blog-page.css";
+import "./contact-page.css";
+import "./doctor-profile.css";
+import { iconUrl } from "@/components/home/media";
 import { createSpecialtySlug } from "@/utils/doctorUtils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -288,6 +293,9 @@ const DoctorProfile = () => {
   };
 
   const [waDialogOpen, setWaDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("hakkinda");
+  const [openFaq, setOpenFaq] = useState(0);
+  const [showAllReviews, setShowAllReviews] = useState(false);
 
   const handleWhatsApp = () => {
     setWaDialogOpen(true);
@@ -381,8 +389,30 @@ const DoctorProfile = () => {
   const pageDescription = specialist.seo_description || `${specialist.name}, ${specialist.city} bölgesinde ${specialist.specialty} alanında hizmet veren uzman. Online ve yüz yüze danışmanlık.`;
   const pageKeywords = specialist.seo_keywords || `${specialist.name}, ${specialist.specialty}, ${specialist.city}, online danışmanlık`;
 
+  const faqData = parseFAQ(specialist.faq);
+  const certList = (specialist.certifications || "").split(/\n+/).map((c) => c.trim()).filter(Boolean);
+  const avgRating = reviews.length ? reviews.reduce((a, r) => a + (r.rating || 0), 0) / reviews.length : numericRating;
+  const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: reviews.filter((r) => Math.round(r.rating) === n).length }));
+  const profilePath = `/${specialtySlugForLinks}/${specialist.slug || doctorName}`;
+  const bookPath = `/randevu-al${profilePath}`;
+  const types = getAppointmentTypes();
+  const bioParas = (specialist.bio || "").split(/\n+/).filter((x) => x.trim());
+  const tabs = [
+    ["hakkinda", "Hakkında", true], ["universite", "Üniversite", !!specialist.university], ["sss", "SSS", faqData.length > 0],
+    ["testler", "Testler", true], ["sertifikalar", "Sertifikalar", certList.length > 0], ["konum", "Konum", !!specialist.address || !!specialist.city],
+    ["degerlendirmeler", "Değerlendirmeler", true], ["blog", "Blog", blogPosts.length > 0],
+  ].filter((t) => t[2]) as [string, string, boolean][];
+  const goTo = (id: string) => { setActiveTab(id); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const share = async () => {
+    const url = window.location.href;
+    if (navigator.share) { try { await navigator.share({ title: specialist.name, url }); } catch { /* vazgeçildi */ } }
+    else { await navigator.clipboard.writeText(url); toast({ title: "Bağlantı kopyalandı" }); }
+  };
+  const stars = (r: number, size = 16) => Array.from({ length: 5 }, (_, k) => <Star key={k} size={size} className={k < Math.round(r) ? "dp-star-on" : "dp-star-off"} />);
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(specialist.address || specialist.city || "")}`;
+
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#f0f2f5' }}>
+    <div className="home-page dp-page min-h-screen">
       <Helmet>
         <title>{pageTitle}</title>
         <meta name="description" content={pageDescription} />
@@ -399,451 +429,165 @@ const DoctorProfile = () => {
       </Helmet>
       <HorizontalNavigation />
       <RecentlyViewedSpecialists currentSpecialistId={specialist.id} />
-      
-      <div className="container mx-auto px-4 py-6">
-        <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-          <div className="p-6">
-            <div className="flex flex-col items-center text-center mb-6">
-              <img
-                src={specialist.profile_picture || "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&h=300&fit=crop&crop=face"}
-                alt={specialist.name}
-                className="w-32 h-32 md:w-40 md:h-40 rounded-2xl object-cover mb-4"
-              />
-              
-              <div className="flex flex-col items-center gap-3 mb-4">
-                <h1 className="text-2xl md:text-3xl font-bold text-gray-900">{specialist.name}</h1>
-                <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-full px-3 py-1">
-                  <CheckCircle className="w-4 h-4 text-green-600" />
-                  <span className="text-sm text-green-700 font-medium">Onaylı Profil</span>
+
+      <section className="dp-hero">
+        <div className="home-container relative z-10">
+          <div className="dp-profile">
+            <div className="dp-photo">
+              <img src={specialist.profile_picture || "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&h=300&fit=crop&crop=face"} alt={specialist.name} />
+            </div>
+            <div className="dp-main">
+              <div className="dp-chips"><span className="dp-chip dp-chip-green"><CheckCircle size={14} /> Onaylı Profil</span><span className="dp-chip dp-chip-blue">{specialist.specialty}</span></div>
+              <h1 className="dp-name">{specialist.name}</h1>
+              <div className="dp-meta">
+                {specialist.city && <span><MapPin size={16} /> {specialist.city}</span>}
+                {specialist.experience ? <span><Award size={16} /> {specialist.experience} yıl deneyim</span> : null}
+                <span><Star size={16} className="dp-star-on" /> <strong>{avgRating.toFixed(1)}</strong>{reviews.length > 0 && ` (${reviews.length} değerlendirme)`}</span>
+              </div>
+              <div className="dp-chips">{types.map((t) => <span key={t} className={`dp-chip ${t === "Online" ? "dp-chip-blue" : "dp-chip-green"}`}>{t}</span>)}</div>
+              <div className="dp-actions">
+                <Link to={bookPath} className="dp-btn dp-btn-primary"><Calendar size={17} /> Randevu Al</Link>
+                <div className="dp-actions-row">
+                  <button type="button" onClick={handlePhoneCall} className="dp-btn dp-btn-outline"><Phone size={17} /> Ara</button>
+                  <button type="button" onClick={handleWhatsApp} className="dp-btn dp-btn-wa"><MessageCircle size={17} /> WhatsApp</button>
+                  <button type="button" onClick={share} className="dp-icon-btn" aria-label="Paylaş"><Share2 size={17} /></button>
                 </div>
               </div>
-
-              <div className="mb-4">
-                <Badge className="text-sm px-4 py-2 rounded-xl font-semibold" style={{ backgroundColor: '#e3f2fd', color: '#1976d2' }}>
-                  👤 {specialist.specialty}
-                </Badge>
+            </div>
+            <div className="dp-quote">
+              {reviews.length > 0 ? (
+                <>
+                  <div className="flex items-center justify-between"><Quote className="dp-quote-ic" size={28} /><span className="flex">{stars(reviews[0].rating)}</span></div>
+                  <p className="dp-quote-text">“{reviews[0].comment.length > 140 ? reviews[0].comment.slice(0, 140) + "…" : reviews[0].comment}”</p>
+                  <p className="dp-quote-by">{reviews[0].reviewer_display_name || reviews[0].reviewer_name || "Danışan"} · {new Date(reviews[0].created_at).toLocaleDateString("tr-TR")}</p>
+                </>
+              ) : <p className="dp-quote-text">Bu uzman için henüz değerlendirme yok. İlk değerlendirmeyi siz yapın.</p>}
+              <div className="dp-stats">
+                <div><strong>{specialist.experience || "—"}</strong><span>yıl deneyim</span></div>
+                <div><strong>{avgRating.toFixed(1)}</strong><span>puan</span></div>
+                <div><strong>{reviews.length}</strong><span>yorum</span></div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-              <div className="flex flex-col sm:flex-row items-center gap-4 text-base text-gray-600 mb-4">
-                <div className="flex items-center gap-2">
-                  <MapPin className="w-5 h-5" />
-                  {specialist.city}
-                </div>
-                {specialist.experience && (
-                  <span className="flex items-center gap-2">
-                    <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                    {specialist.experience} yıl deneyim
-                  </span>
-                )}
-              </div>
+      <nav className="dp-tabs-wrap"><div className="home-container"><div className="dp-tabs">
+        {tabs.map(([id, label]) => <button key={id} type="button" onClick={() => goTo(id)} className={`dp-tab ${activeTab === id ? "dp-tab-active" : ""}`}>{label}</button>)}
+      </div></div></nav>
 
-              <div className="flex items-center gap-1 mb-6">
-                <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
-                <span className="font-medium text-lg">{numericRating}</span>
-              </div>
+      <div className="home-container dp-layout">
+        <main className="dp-content">
+          <section id="hakkinda" className="dp-card">
+            <h2 className="dp-h2"><span><FileText size={18} /></span> Hakkında</h2>
+            {bioParas.length ? bioParas.map((p, k) => <p key={k} className="dp-p">{p}</p>) : <p className="dp-p">Henüz biyografi bilgisi eklenmemiş.</p>}
+            {specialist.interests && specialist.interests.length > 0 && <div className="dp-tags">{specialist.interests.map((x) => <span key={x}>{x}</span>)}</div>}
+            <div className="dp-info3">
+              {specialist.university && <div className="cp-bg-blue" id="universite"><GraduationCap size={20} /><small>Üniversite</small><p>{specialist.university}</p></div>}
+              {specialist.education && <div className="cp-bg-mint"><FileText size={20} /><small>Eğitim</small><p>{specialist.education}</p></div>}
+              {specialist.experience ? <div className="cp-bg-peach"><Award size={20} /><small>Deneyim</small><p>{specialist.experience} yıl</p></div> : null}
+            </div>
+            <div className="dp-video"><ProfileVideos specialistId={specialist.id} poster={specialist.profile_picture} /></div>
+          </section>
 
-              <div className="flex flex-wrap justify-center gap-3 mb-6">
-                {getAppointmentTypes().map((type) => (
-                  <Badge 
-                    key={type} 
-                    variant="outline" 
-                    className={`text-sm px-4 py-2 rounded-xl font-semibold ${
-                      type === 'Online' 
-                        ? 'border-green-200 text-green-700 bg-green-50' 
-                        : 'border-purple-200 text-purple-700 bg-purple-50'
-                    }`}
-                  >
-                    {type === 'Online' ? '🌐 Online' : '👥 Yüz Yüze'}
-                  </Badge>
+          {certList.length > 0 && (
+            <section id="sertifikalar" className="dp-card">
+              <div className="dp-h2-row"><h2 className="dp-h2"><span><Award size={18} /></span> Sertifikalar</h2><span className="dp-count">{certList.length} sertifika</span></div>
+              <div className="dp-grid2">{certList.map((c, k) => <div key={k} className="dp-cert"><Award size={18} /> {c}</div>)}</div>
+            </section>
+          )}
+
+          <section id="testler" className="dp-card">
+            <h2 className="dp-h2"><span><FileText size={18} /></span> Testler</h2>
+            <SpecialistTests specialistId={specialist.id} specialistName={specialist.name} specialistSpecialty={specialist.specialty} />
+          </section>
+
+          {faqData.length > 0 && (
+            <section id="sss" className="dp-card">
+              <h2 className="dp-h2"><span><MessageCircle size={18} /></span> Sıkça sorulan sorular</h2>
+              <div className="dp-faq">
+                {faqData.map((item: any, k: number) => (
+                  <div key={k} className={`dp-faq-item ${openFaq === k ? "dp-faq-open" : ""}`}>
+                    <button type="button" onClick={() => setOpenFaq(openFaq === k ? -1 : k)} aria-expanded={openFaq === k}>{item.question}<ChevronDown size={18} /></button>
+                    {openFaq === k && <p>{item.answer}</p>}
+                  </div>
                 ))}
               </div>
+            </section>
+          )}
 
-              <div className="flex flex-col sm:flex-row gap-3 w-full max-w-md">
-                <Button 
-                  asChild 
-                  className="h-12 px-6 text-base font-semibold rounded-xl text-white w-full" 
-                  style={{ backgroundColor: '#4f7cff' }}
-                >
-                  <Link to={`/randevu-al/${specialtySlugForLinks}/${specialist.slug || doctorName}`}>
-                    <Calendar className="w-4 h-4 mr-2" />
-                    Randevu Al
-                  </Link>
-                </Button>
-                
-                <div className="flex gap-3">
-                  <Button 
-                    variant="outline"
-                    onClick={handlePhoneCall}
-                    className="h-12 px-4 text-base font-semibold rounded-xl border-2 flex-1"
-                    style={{ borderColor: '#4f7cff', color: '#4f7cff' }}
-                  >
-                    <Phone className="w-4 h-4 mr-2" />
-                    Ara
-                  </Button>
-                  <Button 
-                    variant="outline"
-                    onClick={handleWhatsApp}
-                    className="h-12 px-4 text-base font-semibold rounded-xl border-2 text-green-600 hover:text-green-700 flex-1"
-                  >
-                    <MessageCircle className="w-4 h-4 mr-2" />
-                    WhatsApp
-                  </Button>
-                </div>
-              </div>
+          <section id="degerlendirmeler" className="dp-card">
+            <h2 className="dp-h2"><span><Star size={18} /></span> Değerlendirmeler</h2>
+            <div className="dp-summary">
+              <div className="text-center"><strong className="dp-big">{avgRating.toFixed(1)}</strong><div className="flex justify-center">{stars(avgRating)}</div><small>{reviews.length} değerlendirme</small></div>
+              <div className="dp-bars">{dist.map(({ n, c }) => <div key={n}><span>{n}</span><i><b style={{ width: reviews.length ? `${(c / reviews.length) * 100}%` : 0 }} /></i><span>{c}</span></div>)}</div>
             </div>
-          </div>
-        </div>
-
-        {/* Son Değerlendirme */}
-        {reviews.length > 0 && (
-          <div className="mt-4">
-            <Card className="bg-white rounded-2xl shadow-sm border-0">
-              <CardContent className="p-5">
-                <div className="flex items-center gap-2 mb-3">
-                  <MessageCircle className="w-5 h-5 text-blue-500" />
-                  <h3 className="font-semibold text-gray-900">Son Değerlendirme</h3>
-                </div>
-                <p className="text-gray-600 text-sm leading-relaxed">
-                  {reviews[0].comment.length > 150 
-                    ? reviews[0].comment.substring(0, 150) + "..." 
-                    : reviews[0].comment}
-                  {reviews[0].comment.length > 150 && (
-                    <button 
-                      onClick={() => {
-                        const tabsEl = document.querySelector('[value="reviews"]') as HTMLElement;
-                        tabsEl?.click();
-                      }}
-                      className="text-blue-600 font-medium ml-1 hover:underline"
-                    >
-                      devamı
-                    </button>
-                  )}
-                </p>
-                <div className="flex items-center gap-2 mt-2">
-                  <div className="flex">{renderStars(reviews[0].rating)}</div>
-                  <span className="text-xs text-gray-400">
-                    {new Date(reviews[0].created_at).toLocaleDateString('tr-TR')}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
-
-        <div className="mt-6">
-          <Tabs defaultValue="about" className="space-y-6">
-            <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-              <TabsList className="grid w-full grid-cols-4 md:grid-cols-8 h-auto p-1">
-                <TabsTrigger value="about" className="text-xs md:text-sm py-3">Hakkında</TabsTrigger>
-                <TabsTrigger value="university" className="text-xs md:text-sm py-3">Üniversite</TabsTrigger>
-                <TabsTrigger value="faq" className="text-xs md:text-sm py-3">SSS</TabsTrigger>
-                <TabsTrigger value="tests" className="text-xs md:text-sm py-3">Testler</TabsTrigger>
-                <TabsTrigger value="certifications" className="text-xs md:text-sm py-3">Sertifikalar</TabsTrigger>
-                <TabsTrigger value="address" className="text-xs md:text-sm py-3">Konum</TabsTrigger>
-                <TabsTrigger value="reviews" className="text-xs md:text-sm py-3">Değerlendirmeler</TabsTrigger>
-                <TabsTrigger value="blog" className="text-xs md:text-sm py-3">Blog</TabsTrigger>
-              </TabsList>
-            </div>
-
-            <TabsContent value="about">
-              <Card className="bg-white rounded-2xl shadow-sm border-0">
-                <CardHeader>
-                  <CardTitle>Hakkında</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {specialist.bio ? (
-                      <p className="text-gray-700 leading-relaxed">{specialist.bio}</p>
-                    ) : (
-                      <p className="text-gray-500 italic">Henüz biyografi bilgisi eklenmemiş.</p>
-                    )}
-
-                    {specialist.interests && specialist.interests.length > 0 && (
-                      <div className="border-t pt-4">
-                        <h3 className="font-semibold mb-3 flex items-center gap-2 text-foreground">
-                          <CheckCircle className="w-5 h-5 text-primary" />
-                          İlgi Alanları
-                        </h3>
-                        <InterestsDisplay items={specialist.interests} variant="primary" />
-                      </div>
-                    )}
-
-                    {specialist.education && (
-                      <div className="border-t pt-4">
-                        <h3 className="font-semibold mb-2 flex items-center gap-2">
-                          <GraduationCap className="w-5 h-5" />
-                          Eğitim
-                        </h3>
-                        <p className="text-gray-700">{specialist.education}</p>
-                      </div>
-                    )}
-                  </div>
-                  <ProfileVideos specialistId={specialist.id} poster={specialist.profile_picture}/>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="university">
-              <Card className="bg-white rounded-2xl shadow-sm border-0">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <GraduationCap className="w-5 h-5" />
-                    Üniversite
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {specialist.university ? (
-                    <p className="text-gray-700">{specialist.university}</p>
-                  ) : (
-                    <p className="text-gray-500 italic">Henüz üniversite bilgisi eklenmemiş.</p>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="faq">
-              <Card className="bg-white rounded-2xl shadow-sm border-0">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <MessageCircle className="w-5 h-5" />
-                    Sıkça Sorulan Sorular
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {(() => {
-                    const faqData = parseFAQ(specialist.faq);
-                    
-                    if (faqData.length === 0) {
-                      return (
-                        <p className="text-gray-500 italic">Henüz sıkça sorulan soru eklenmemiş.</p>
-                      );
-                    }
-
-                    return (
-                      <div className="space-y-4">
-                        {faqData.map((item: any, index: number) => (
-                          <div key={index} className="border-b pb-4 last:border-b-0">
-                            <h3 className="font-semibold text-gray-900 mb-2">
-                              S: {item.question}
-                            </h3>
-                            <p className="text-gray-700 leading-relaxed">
-                              C: {item.answer}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="tests">
-              <Card className="bg-white rounded-2xl shadow-sm border-0">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="w-5 h-5" />
-                    Testler
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <SpecialistTests 
-                    specialistId={specialist.id} 
-                    specialistName={specialist.name}
-                    specialistSpecialty={specialist.specialty}
-                  />
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="certifications">
-              <Card className="bg-white rounded-2xl shadow-sm border-0">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Award className="w-5 h-5" />
-                    Sertifikalar
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {specialist.certifications ? (
-                    <div className="whitespace-pre-line text-gray-700">
-                      {specialist.certifications}
+            {reviewsLoading ? <div className="h-32 animate-pulse rounded-3xl bg-home-page" /> : reviews.length > 0 && (
+              <div className="dp-grid2">
+                {(showAllReviews ? reviews : reviews.slice(0, 4)).map((r) => {
+                  const nm = r.reviewer_display_name || r.reviewer_name || "Anonim";
+                  return (
+                    <div key={r.id} className="dp-review">
+                      <div className="flex items-center gap-3"><span className="dp-avatar">{nm.charAt(0)}</span><div><strong>{nm}</strong><div className="flex items-center gap-2"><span className="flex">{stars(r.rating, 13)}</span><small>{new Date(r.created_at).toLocaleDateString("tr-TR")}</small></div></div></div>
+                      <p>{r.comment}</p>
                     </div>
-                  ) : (
-                    <p className="text-gray-500 italic">Henüz sertifika bilgisi eklenmemiş.</p>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="address">
-              <Card className="bg-white rounded-2xl shadow-sm border-0">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <MapPin className="w-5 h-5" />
-                    Konum Bilgileri
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <GoogleMap 
-                    address={specialist.address || ''} 
-                    doctorName={specialist.name}
-                  />
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="reviews">
-              <div className="space-y-6">
-                <ReviewForm 
-                  doctorId={specialist?.id || ''} 
-                  doctorName={specialist?.name || ''}
-                  onReviewSubmitted={handleReviewSubmitted}
-                />
-
-                <Card className="bg-white rounded-2xl shadow-sm border-0">
-                  <CardHeader>
-                    <CardTitle>Değerlendirmeler ({reviews.length})</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {reviewsLoading ? (
-                      <div className="text-center py-8">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                        <p className="text-gray-600">Değerlendirmeler yükleniyor...</p>
-                      </div>
-                    ) : reviews.length === 0 ? (
-                      <div className="text-center py-8">
-                        <p className="text-gray-600">Henüz değerlendirme bulunmamaktadır.</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-6">
-                        {reviews.map((review) => (
-                          <div key={review.id} className="border-b pb-6 last:border-b-0">
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2 gap-2">
-                               <div className="flex items-center gap-2">
-                                 <span className="font-medium">{review.reviewer_display_name || review.reviewer_name || 'Anonim'}</span>
-                                <div className="flex items-center gap-1">
-                                  {renderStars(review.rating)}
-                                </div>
-                              </div>
-                              <span className="text-sm text-gray-500">
-                                {new Date(review.created_at).toLocaleDateString('tr-TR')}
-                              </span>
-                            </div>
-                            <p className="text-gray-700">{review.comment}</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+                  );
+                })}
               </div>
-            </TabsContent>
+            )}
+            {reviews.length > 4 && !showAllReviews && <button type="button" onClick={() => setShowAllReviews(true)} className="dp-btn dp-btn-outline mt-4">Tüm değerlendirmeleri gör</button>}
+            <div className="dp-form"><ReviewForm doctorId={specialist.id} doctorName={specialist.name} onReviewSubmitted={handleReviewSubmitted} /></div>
+          </section>
 
-            <TabsContent value="blog">
-              <div className="space-y-6">
-                <Card className="bg-white rounded-2xl shadow-sm border-0">
-                  <CardHeader>
-                    <CardTitle>Blog Yazıları ({blogPosts.length})</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {blogLoading ? (
-                      <div className="text-center py-8">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                        <p className="text-gray-600">Blog yazıları yükleniyor...</p>
-                      </div>
-                    ) : blogPosts.length === 0 ? (
-                      <div className="text-center py-8">
-                        <p className="text-gray-600">Henüz blog yazısı bulunmamaktadır.</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-6">
-                        {blogPosts.map((post) => (
-                          <div key={post.id} className="border rounded-xl overflow-hidden hover:shadow-md transition-shadow">
-                            
-                            {post.featured_image && (
-                              <Link to={`/blog/${post.slug}`} className="block">
-                                <div className="w-full h-48 md:h-64 overflow-hidden cursor-pointer hover:opacity-90 transition-opacity">
-                                  <img
-                                    src={post.featured_image}
-                                    alt={post.title}
-                                    className="w-full h-full object-cover"
-                                  />
-                                </div>
-                              </Link>
-                            )}
-                            
-                            <div className="px-6 pt-6 pb-2">
-                              <div className="flex items-center gap-3 mb-4">
-                                <img
-                                  src={specialist?.profile_picture || "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=40&h=40&fit=crop&crop=face"}
-                                  alt={specialist?.name}
-                                  className="w-8 h-8 rounded-full object-cover"
-                                />
-                                <div className="flex flex-col">
-                                  <span className="text-sm font-medium text-gray-900">{post.author_name}</span>
-                                </div>
-                              </div>
-                            </div>
-                            
-                            <div className="px-6 pb-6">
-                              <div className="mb-4">
-                                <Link to={`/blog/${post.slug}`} className="block hover:text-blue-600 transition-colors">
-                                  <h3 className="text-xl md:text-2xl font-bold text-gray-900 mb-2 cursor-pointer">{post.title}</h3>
-                                </Link>
-                                <div className="text-sm text-gray-500 mb-4">
-                                  {new Date(post.published_at).toLocaleDateString('tr-TR', {
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: 'numeric'
-                                  })}
-                                </div>
-                              </div>
+          <section id="konum" className="dp-card">
+            <h2 className="dp-h2"><span><MapPin size={18} /></span> Konum</h2>
+            <GoogleMap address={specialist.address || ""} doctorName={specialist.name} />
+          </section>
+        </main>
 
-                              {post.excerpt && (
-                                <div className="mb-4">
-                                  <p className="text-gray-600 leading-relaxed">{post.excerpt}</p>
-                                </div>
-                              )}
-
-                              <div className="prose max-w-none">
-                                <div className="text-gray-700 leading-relaxed whitespace-pre-wrap line-clamp-6">
-                                  {post.content.length > 300 
-                                    ? `${post.content.substring(0, 300)}...` 
-                                    : post.content
-                                  }
-                                </div>
-                              </div>
-
-                              <div className="mt-4">
-                                <Button asChild variant="outline" className="text-blue-600 hover:text-blue-700">
-                                  <Link to={`/blog/${post.slug}`}>
-                                    Devamını Oku
-                                  </Link>
-                                </Button>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            </TabsContent>
-          </Tabs>
-        </div>
+        <aside className="dp-side">
+          <div className="dp-card dp-book">
+            <div className="flex items-center gap-3"><img src={iconUrl} alt="" width={44} height={44} className="rounded-xl" /><div><strong>Randevu oluştur</strong><small className="block">Uygun gün ve saati seçin</small></div></div>
+            <div className="dp-toggle">{types.map((t) => <span key={t}>{t}</span>)}</div>
+            <Link to={bookPath} className="dp-btn dp-btn-primary w-full"><Calendar size={17} /> Randevu Al</Link>
+            <div className="dp-actions-row"><button type="button" onClick={handlePhoneCall} className="dp-btn dp-btn-outline flex-1"><Phone size={16} /> Ara</button><button type="button" onClick={handleWhatsApp} className="dp-btn dp-btn-wa flex-1"><MessageCircle size={16} /> WhatsApp</button></div>
+          </div>
+          {(specialist.city || specialist.address) && (
+            <div className="dp-card dp-loc">
+              <div className="dp-loc-map"><span><img src={iconUrl} alt="" /></span></div>
+              <strong>Konum</strong>
+              <p>{specialist.city}</p>
+              <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="dp-link">Google Maps'te Aç <ArrowUpRight size={15} /></a>
+            </div>
+          )}
+          <div className="dp-trust"><ShieldCheck size={22} /><div><strong>Onaylı uzman</strong><p>Bu uzmanın kimlik ve mesleki belgeleri Doktorum Ol tarafından doğrulanmıştır.</p></div></div>
+        </aside>
       </div>
-      {specialist && (
-        <WhatsAppContactDialog
-          open={waDialogOpen}
-          onOpenChange={setWaDialogOpen}
-          specialistName={specialist.name}
-          specialistSpecialty={specialist.specialty}
-          specialistUrl={typeof window !== "undefined" ? window.location.href : ""}
-        />
+
+      {blogPosts.length > 0 && (
+        <section id="blog" className="home-container dp-blog">
+          <div className="dp-card">
+            <div className="dp-h2-row"><h2 className="dp-h2"><span><BookOpen size={18} /></span> Blog yazıları</h2><span className="dp-count">{blogPosts.length} yazı</span></div>
+            <div className="bp-grid">
+              {blogPosts.map((post) => (
+                <Link key={post.id} to={`/blog/${post.slug}`} className="bp-card">
+                  <div className="bp-grid-img">{post.featured_image && <img src={post.featured_image} alt={post.title} loading="lazy" />}</div>
+                  <div className="bp-grid-body">
+                    <p className="bp-meta">{specialist.name} • {new Date(post.published_at).toLocaleDateString("tr-TR")}</p>
+                    <h3>{post.title}</h3>
+                    {post.excerpt && <p className="bp-excerpt text-sm" style={{ WebkitLineClamp: 2 }}>{post.excerpt}</p>}
+                    <div className="bp-read mt-4">Yazıyı oku <span className="bp-arrow"><ArrowUpRight size={16} /></span></div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
       )}
-      <Footer />
+
+      <div className="dp-mobile-bar"><Link to={bookPath} className="dp-btn dp-btn-primary w-full"><Calendar size={17} /> Randevu Al</Link></div>
+
+      <WhatsAppContactDialog open={waDialogOpen} onOpenChange={setWaDialogOpen} specialistName={specialist.name} specialistSpecialty={specialist.specialty} specialistUrl={typeof window !== "undefined" ? window.location.href : ""} />
     </div>
   );
 };
