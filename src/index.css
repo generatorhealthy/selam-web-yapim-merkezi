@@ -100,6 +100,7 @@ All colors MUST be HSL.
     --panel-heat-2: 225 100% 85%;
     --panel-heat-3: 226 89% 70%;
     --panel-action: linear-gradient(110deg, hsl(var(--panel-blue)), hsl(var(--panel-indigo)));
+    --panel-ai-action: linear-gradient(110deg, hsl(var(--panel-purple)), hsl(var(--panel-indigo)));
     --panel-shadow: 0 8px 28px -18px hsl(var(--panel-blue) / .25);
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;

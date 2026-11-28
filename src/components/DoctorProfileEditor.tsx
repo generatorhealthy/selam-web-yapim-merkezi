@@ -1,3 +1,5 @@
+import { profileSections } from "@/lib/panelPresentation";
+import { createSpecialtySlug } from "@/utils/doctorUtils";
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, MapPin, Award, FileText, MessageSquare, Phone, ClipboardList, Save, Clock, Mail, GraduationCap, Building2, Briefcase, MapPinned } from "lucide-react";
+import { User, MapPin, Award, FileText, MessageSquare, Phone, ClipboardList, Save, Clock, Mail, GraduationCap, Building2, Briefcase, MapPinned, Check, Plus, Trash2, ExternalLink } from "lucide-react";
 import FAQSection from "@/components/FAQSection";
 import TestManagement from "@/components/TestManagement";
 import InterestsSelector from "@/components/InterestsSelector";
@@ -21,13 +23,15 @@ interface FAQItem {
   answer: string;
 }
 
-const DoctorProfileEditor = () => {
+const DoctorProfileEditor = ({ initialTab = "about", onNavigate }: { initialTab?: string; onNavigate?: (tab: string) => void }) => {
   const { toast } = useToast();
   const [specialist, setSpecialist] = useState<any>(null);
   const [appointments, setAppointments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState("about");
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [newCertificate, setNewCertificate] = useState("");
+  useEffect(() => { setActiveTab(initialTab); }, [initialTab]);
   const [faqItems, setFaqItems] = useState<FAQItem[]>([{ question: "", answer: "" }]);
 
   useEffect(() => {
@@ -285,8 +289,12 @@ const DoctorProfileEditor = () => {
   ];
   const selectedSlots = specialist?.available_time_slots || [];
 
+  const sections=profileSections({...specialist,faq:JSON.stringify(faqItems.filter(item=>item.question.trim() && item.answer.trim()))});
+  const strength=Math.round(sections.filter(section=>section.complete).length/sections.length*100);
+  const profileHref=specialist.slug ? `/${createSpecialtySlug(specialist.specialty)}/${specialist.slug}` : "";
+  const certificates=String(specialist.certifications || "").split("\n").filter(Boolean);
   return (
-    <div className="space-y-6">
+    <div><div className="dp-page-title"><div><h1>Profil Düzenle</h1><p>Profilinizde görünen bilgileri güncelleyin.</p></div>{profileHref && <Button variant="outline" asChild><a href={profileHref} target="_blank" rel="noopener noreferrer"><ExternalLink size={15}/>Profili Önizle</a></Button>}</div><div className="dp-profile-layout"><div className="space-y-6 dp-profile-form">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <div className="bg-card rounded-xl border shadow-sm p-1.5 overflow-x-auto">
           <TabsList className="grid grid-cols-7 w-full h-auto bg-transparent gap-1">
@@ -463,17 +471,7 @@ const DoctorProfileEditor = () => {
               <p className="text-sm text-muted-foreground mt-1">Sahip olduğunuz sertifika ve belgeleri ekleyin</p>
             </div>
             <CardContent className="p-6">
-              <div className="space-y-2">
-                <Label htmlFor="certifications" className="text-sm font-medium">Sertifikalarınız</Label>
-                <Textarea
-                  id="certifications"
-                  value={specialist.certifications || ''}
-                  onChange={(e) => handleInputChange('certifications', e.target.value)}
-                  rows={6}
-                  placeholder="Her satıra bir sertifika yazarak listeleyin...&#10;Örn: CBT (Bilişsel Davranışçı Terapi) Sertifikası&#10;EMDR Sertifikası"
-                  className="resize-y min-h-[150px]"
-                />
-              </div>
+              <div>{certificates.map((certificate,index)=><div key={index} className="dp-cert-row"><Award size={18} className="text-primary"/><Input aria-label={`${index+1}. sertifika`} value={certificate} onChange={e=>handleInputChange('certifications',certificates.map((item,i)=>i===index ? e.target.value : item).join('\n'))}/><Button variant="ghost" size="icon" title="Sertifikayı sil" aria-label="Sertifikayı sil" className="text-destructive" onClick={()=>handleInputChange('certifications',certificates.filter((_,i)=>i!==index).join('\n'))}><Trash2 size={14}/></Button></div>)}<div className="flex items-center gap-2 mt-4"><Input placeholder="Sertifika adı" value={newCertificate} onChange={e=>setNewCertificate(e.target.value)}/><Button className="pr-primary" disabled={!newCertificate.trim()} onClick={()=>{handleInputChange('certifications',[...certificates,newCertificate.trim()].join('\n'));setNewCertificate('');}}><Plus size={14}/>Ekle</Button></div></div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -621,11 +619,12 @@ const DoctorProfileEditor = () => {
               <p className="text-sm text-muted-foreground mt-1">Müsait olduğunuz saatleri seçin (09:30 - 00:00 arası)</p>
             </div>
             <CardContent className="p-6">
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+              <div className="flex items-center justify-between flex-wrap gap-2 mb-4"><span className="pr-badge pr-soft">{selectedSlots.length} saat seçili</span><div className="flex gap-2"><Button variant="outline" size="sm" onClick={()=>handleInputChange("available_time_slots",allTimeSlots)}>Tümünü seç</Button><Button variant="outline" size="sm" onClick={()=>handleInputChange("available_time_slots",[])}>Temizle</Button></div></div>
+              <div className="dp-slots">
                 {allTimeSlots.map((time) => {
                   const isSelected = selectedSlots.includes(time);
                   return (
-                    <button
+                    <Button variant="outline" aria-pressed={isSelected}
                       key={time}
                       type="button"
                       onClick={() => {
@@ -641,7 +640,7 @@ const DoctorProfileEditor = () => {
                       }`}
                     >
                       {time}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
@@ -677,7 +676,7 @@ const DoctorProfileEditor = () => {
               <p className="text-muted-foreground mb-4">
                 Blog yazılarınızı yönetmek için sol menüden "Blog Yönetimi" sekmesine gidin.
               </p>
-              <Button variant="outline">
+              <Button variant="outline" onClick={()=>onNavigate?.("blog")}>
                 <FileText className="w-4 h-4 mr-2" />
                 Blog Yazılarım
               </Button>
@@ -686,18 +685,18 @@ const DoctorProfileEditor = () => {
         </TabsContent>
       </Tabs>
 
-      <div className="sticky bottom-4 flex justify-end z-10">
+      <div className="dp-savebar"><p>Profil değişikliklerinizi kaydedin</p>
         <Button 
           onClick={handleSave} 
           disabled={saving}
           size="lg"
-          className="shadow-lg px-8"
+          className="pr-primary px-8"
         >
           <Save className="w-4 h-4 mr-2" />
           {saving ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
         </Button>
       </div>
-    </div>
+    </div><aside className="dp-profile-preview"><section className="pr-card"><div className="dp-card-body"><span className="pr-avatar">{specialist.profile_picture ? <img src={specialist.profile_picture} alt={specialist.name}/> : String(specialist.name || '').split(/\s+/).slice(0,2).map(w=>w[0]).join('')}</span><h3>{specialist.name}</h3><p>{specialist.specialty} · {specialist.city}</p><div className="flex gap-2 justify-center mb-4">{specialist.online_consultation && <span className="pr-badge pr-soft">Online</span>}{specialist.face_to_face_consultation && <span className="pr-badge pr-lavender">Yüz Yüze</span>}</div>{profileHref && <Button variant="outline" className="w-full text-xs" asChild><a href={profileHref} target="_blank" rel="noopener noreferrer"><ExternalLink size={14}/>Profilimi Görüntüle</a></Button>}</div></section><section className="pr-card"><div className="pr-card-head"><h3>Profil Gücü</h3></div><div className="dp-card-body"><div className="flex justify-between text-xs mb-3"><span>{sections.filter(section=>section.complete).length} / {sections.length} bölüm tamamlandı</span><strong className="text-primary">%{strength}</strong></div><progress className="pr-payment-progress" max={100} value={strength}/><div className="dp-checklist mt-5">{sections.map(section=><Button key={section.label} variant="ghost" className={section.complete ? "is-complete" : ""} onClick={()=>setActiveTab(section.tab)}>{section.complete ? <Check/> : <Plus/>}{section.label}</Button>)}</div></div></section></aside></div></div>
   );
 };
 

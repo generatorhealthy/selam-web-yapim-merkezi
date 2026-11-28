@@ -140,6 +140,7 @@ interface ClientReferral {
 
 interface ClientPortfolioProps {
   specialistId: string;
+  compact?: boolean;
 }
 
 const monthNames = [
@@ -147,7 +148,7 @@ const monthNames = [
   "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"
 ];
 
-export const ClientPortfolio = ({ specialistId }: ClientPortfolioProps) => {
+export const ClientPortfolio = ({ specialistId, compact = false }: ClientPortfolioProps) => {
   const [referrals, setReferrals] = useState<ClientReferral[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
@@ -200,6 +201,12 @@ export const ClientPortfolio = ({ specialistId }: ClientPortfolioProps) => {
     return activeMonths > 0 ? Math.round(getTotalReferrals() / activeMonths) : 0;
   };
 
+  if (compact) {
+    const monthly=monthNames.map((name,i)=>({name,count:getReferralsByMonth(i+1).reduce((sum,ref)=>sum+getNormalizedCount(ref),0)}));
+    const maximum=Math.max(1,...monthly.map(m=>m.count));
+    return <div><div className="flex items-end gap-1 h-24" aria-label="Aylık danışan yönlendirmeleri">{monthly.map((month,i)=><div key={month.name} className="flex-1 flex flex-col items-center justify-end h-full gap-2" title={`${month.name}: ${month.count}`}><div className={`${i===new Date().getMonth() ? "bg-primary" : "bg-muted"} w-full rounded-t-md`} style={{height:`${Math.max(4,month.count/maximum*70)}px`}}/><span className="text-[8px] text-muted-foreground">{month.name.slice(0,3)}</span></div>)}</div><p className="text-xs text-muted-foreground mt-4">{loading ? "Yükleniyor..." : `${getTotalReferrals()} yönlendirme · ${getActiveMonths()} aktif ay`}</p></div>;
+  }
+
   if (loading) {
     return (
       <Card>
@@ -213,9 +220,9 @@ export const ClientPortfolio = ({ specialistId }: ClientPortfolioProps) => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 dp-portfolio">
       {/* İstatistik Kartları */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="dp-portfolio-kpis">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Toplam Yönlendirme</CardTitle>
@@ -277,7 +284,7 @@ export const ClientPortfolio = ({ specialistId }: ClientPortfolioProps) => {
           </div>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="1" className="w-full">
+          <Tabs defaultValue={String(new Date().getMonth()+1)} className="w-full">
             <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12">
               {monthNames.map((month, index) => (
                 <TabsTrigger key={index + 1} value={(index + 1).toString()}>

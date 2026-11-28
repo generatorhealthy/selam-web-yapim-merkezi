@@ -1,3 +1,11 @@
+# 29 Kasım 2026 — İletilen yönetim ve uzman paneli tasarımları
+- [x] Müşteri Yönetimi: liste, ödeme takvimi, detay çekmecesi ve mobil görünüm; mevcut ödeme ve arama işlemleri korundu.
+- [x] İcralıklar: özetler, filtreler, süreç satırları ve form; yetkiler ve dosya/iletişim işlemleri korundu.
+- [x] Uzman Başvuru Sistemi: durum kartları, dönüşüm, iletişim/not kartları; her kategoride ilk 50 ve sonsuz kaydırma korundu.
+- [x] Uzman paneli: ortak menü, 10 ekran, 7 profil sekmesi ve pencereler; mevcut veri ve kayıt işlemleri korundu.
+- [x] Yerel testler ve 1440/390 sentetik görsel kontroller; müşteri detay e-posta taşması ve başvuru kartı yüksekliği düzeltildi, son derleme başarılı.
+- [ ] Gerçek yönetici/uzman oturumlu kabul — harici Supabase oturumu burada üretilemiyor; gerçek kayıt, ödeme veya mesaj işlemi yapılmadı.
+
 # 28 Kasım 2026 — Divan paneli özet sayıları
 - [x] Yeni uzman başvuruları uzman_basvurulari/new (canlıda 7) ile; eski form başvuru rozetleri ayrı korunur. Bugünkü gerçek yönlendirmeler, tüm yöntemlerde ödeme bekleyen silinmemiş siparişler ve bugün kayıt/sipariş veren tekil kişiler. Admin-only görünürlük ve diğer roller korundu.
 - [x] İstanbul günü sınırı, tekil kişi sayımı, doğru sorgu filtreleri ve 1000 üstü sayfalama için yerel testler eklendi.

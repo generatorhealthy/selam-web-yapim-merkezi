@@ -4,12 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { HorizontalNavigation } from "@/components/HorizontalNavigation";
-import Footer from "@/components/Footer";
+import "./panel-pages.css";
+import "../panel-refresh.css";
 import AdminBackButton from "@/components/AdminBackButton";
 import { supabase } from "@/integrations/supabase/client";
 import { PANEL_PAGE_SIZE, nextVisibleCount, hasMoreToLoad } from "@/lib/visiblePaging";
 import { useToast } from "@/hooks/use-toast";
-import { RefreshCw, Phone, Search, BriefcaseBusiness, Check, Copy, Send } from "lucide-react";
+import { RefreshCw, Phone, Search, BriefcaseBusiness, Check, Copy, Send, MessageCircle, StickyNote, Megaphone } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -123,6 +124,9 @@ const UzmanApplications = () => {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [search, setSearch] = useState("");
+  const [branchFilter, setBranchFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState("newest");
+  const [lastLoaded, setLastLoaded] = useState<Date | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [savingNote, setSavingNote] = useState<Record<string, boolean>>({});
@@ -190,6 +194,7 @@ Sağlıklı günler dileriz.`;
       toast({ title: "Hata", description: "Başvurular yüklenemedi.", variant: "destructive" });
     } else {
       setLeads(all);
+      setLastLoaded(new Date());
     }
     setLoading(false);
   }, [toast]);
@@ -258,12 +263,12 @@ Sağlıklı günler dileriz.`;
       const matchesStatus = statusFilter === "all" || l.status === statusFilter;
       const q = search.trim().toLowerCase();
       const matchesSearch = !q || l.full_name.toLowerCase().includes(q) || l.phone.includes(q);
-      return matchesStatus && matchesSearch;
+      return matchesStatus && matchesSearch && (branchFilter === "all" || l.branch === branchFilter);
     })
     .sort((a, b) => {
       const da = new Date(a.lead_date || a.created_at).getTime();
       const db = new Date(b.lead_date || b.created_at).getTime();
-      return (isNaN(db) ? 0 : db) - (isNaN(da) ? 0 : da);
+      return ((isNaN(db) ? 0 : db) - (isNaN(da) ? 0 : da)) * (sortOrder === "newest" ? 1 : -1);
     });
 
   // Sonsuz kaydırma: açılışta ilk 50, aşağı kaydırdıkça 50şer daha.
@@ -274,7 +279,7 @@ Sağlıklı günler dileriz.`;
   useEffect(() => {
     setVisibleCount(PANEL_PAGE_SIZE);
     window.scrollTo({ top: 0 });
-  }, [search, statusFilter]);
+  }, [search, statusFilter, branchFilter, sortOrder]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -296,170 +301,49 @@ Sağlıklı günler dileriz.`;
     return acc;
   }, {} as Record<string, number>);
 
+  const branches = [...new Set(leads.map(l => l.branch).filter((branch): branch is string => Boolean(branch)))].sort();
+  const displayName = (name: string) => name.toLocaleLowerCase("tr-TR").replace(/(^|\s)\S/g, letter => letter.toLocaleUpperCase("tr-TR"));
+  const phoneNumber = (phone: string) => { const digits = phone.replace(/\D/g, ""); return digits.startsWith("90") ? digits : digits.startsWith("0") ? `90${digits.slice(1)}` : `90${digits}`; };
+  const formattedPhone = (phone: string) => phoneNumber(phone).replace(/^(90)(\d{3})(\d{3})(\d{2})(\d{2})$/, "+$1 $2 $3 $4 $5");
+  const labels: Record<string, string> = { new: "Görüşülmemiş", contacted: "Bilgi verilmiş", registered: "Kayıt olan", follow_up: "Sonra görüşülecek", no_answer: "Açmayan", not_interested: "İstemeyen", wrong: "Yanlış numara" };
+  const badgeTones: Record<string, string> = { new: "pr-peach", contacted: "pr-soft", registered: "pr-mint", follow_up: "pr-lavender", no_answer: "pr-rose", not_interested: "pr-soft", wrong: "pr-soft" };
+
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="pr-page">
       <HorizontalNavigation />
-      <main className="flex-1 container mx-auto px-4 py-6 max-w-7xl">
-        <AdminBackButton />
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white">
-              <BriefcaseBusiness className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold">Uzman Başvuru Sistemi</h1>
-              <p className="text-sm text-muted-foreground">Meta reklamlarından gelen uzman başvuruları</p>
-            </div>
+      <main className="pr-inner">
+        <div className="pr-crumb"><AdminBackButton /> Uzmanlar / Uzman Başvuru Sistemi</div>
+        <header className="pr-heading">
+          <div><h1>Uzman başvuru sistemi</h1><p>Meta reklamlarından gelen uzman başvuruları</p></div>
+          <div className="pr-actions">
+            {lastLoaded && <span className="hidden md:inline text-xs text-muted-foreground">Son güncelleme {lastLoaded.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" })}</span>}
+            {SMS_ELIGIBLE.has(statusFilter) && <Button onClick={handleBulkSms} disabled={sendingBulk || (counts[statusFilter] || 0) === 0} variant="outline" size="sm"><Send size={16}/>{sendingBulk ? "Gönderiliyor..." : `Kayıt Daveti SMS Gönder (${counts[statusFilter] || 0})`}</Button>}
+            <Button onClick={handleSync} disabled={syncing} className="pr-primary"><RefreshCw size={16} className={syncing ? "animate-spin" : ""}/>{syncing ? "Güncelleniyor..." : "Şimdi güncelle"}</Button>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {SMS_ELIGIBLE.has(statusFilter) && (
-              <Button
-                onClick={handleBulkSms}
-                disabled={sendingBulk || (counts[statusFilter] || 0) === 0}
-                size="sm"
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                <Send className={`h-4 w-4 mr-2 ${sendingBulk ? "animate-pulse" : ""}`} />
-                {sendingBulk ? "Gönderiliyor..." : `Kayıt Daveti SMS Gönder (${counts[statusFilter] || 0})`}
-              </Button>
-            )}
-            <Button onClick={handleSync} disabled={syncing} variant="outline" size="sm">
-              <RefreshCw className={`h-4 w-4 mr-2 ${syncing ? "animate-spin" : ""}`} />
-              {syncing ? "Güncelleniyor..." : "Şimdi Güncelle"}
-            </Button>
-          </div>
+        </header>
+        <div className="pr-status-grid">
+          <Button variant="outline" onClick={() => setStatusFilter("all")} aria-pressed={statusFilter === "all"} className="pr-status-tile"><span><i className="pr-status-dot"/>Tümü</span><strong>{leads.length.toLocaleString("tr-TR")}</strong></Button>
+          {STATUS_OPTIONS.map(option => <Button key={option.value} variant="outline" aria-pressed={statusFilter === option.value} className={`pr-status-tile pr-status-${option.value}`} onClick={() => setStatusFilter(option.value)}><span><i className="pr-status-dot"/>{labels[option.value]}</span><strong>{(counts[option.value] || 0).toLocaleString("tr-TR")}</strong></Button>)}
         </div>
-
-        {/* Status summary chips */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 mb-5">
-          <button
-            onClick={() => setStatusFilter("all")}
-            className={`rounded-lg border p-3 text-left transition ${statusFilter === "all" ? "ring-2 ring-primary border-primary" : "hover:bg-muted/50"}`}
-          >
-            <div className="text-2xl font-bold">{leads.length}</div>
-            <div className="text-xs text-muted-foreground">Tümü</div>
-          </button>
-          {STATUS_OPTIONS.map((s) => (
-            <button
-              key={s.value}
-              onClick={() => setStatusFilter(s.value)}
-              className={`rounded-lg border p-3 text-left transition ${statusFilter === s.value ? "ring-2 ring-primary border-primary" : "hover:bg-muted/50"}`}
-            >
-              <div className="flex items-center gap-1.5">
-                <span className={`h-2.5 w-2.5 rounded-full ${s.dot}`} />
-                <span className="text-2xl font-bold">{counts[s.value] || 0}</span>
-              </div>
-              <div className="text-xs text-muted-foreground truncate">{s.label}</div>
-            </button>
-          ))}
+        <div className="pr-conversion"><span className="pr-icon pr-lavender"><Megaphone size={18}/></span><strong>Dönüşüm</strong><div className="pr-conversion-bar" aria-hidden="true">{STATUS_OPTIONS.map(option => <span key={option.value} className={`pr-status-${option.value}`} style={{width: `${leads.length ? (counts[option.value] || 0) / leads.length * 100 : 0}%`}}/>)}</div><span><strong className="pr-value-mint">%{(leads.length ? (counts.registered || 0) / leads.length * 100 : 0).toLocaleString("tr-TR", { maximumFractionDigits: 1 })}</strong> başvuru kayda dönüştü</span></div>
+        <div className="pr-toolbar">
+          <div className="pr-search"><Search/><Input placeholder="Ad veya telefon ara..." value={search} onChange={e => setSearch(e.target.value)}/></div>
+          <Select value={branchFilter} onValueChange={setBranchFilter}><SelectTrigger className="w-44"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Tüm branşlar</SelectItem>{branches.map(branch => <SelectItem key={branch} value={branch}>{prettyBranch(branch)}</SelectItem>)}</SelectContent></Select>
+          <Select value={sortOrder} onValueChange={setSortOrder}><SelectTrigger className="w-36"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="newest">En yeni</SelectItem><SelectItem value="oldest">En eski</SelectItem></SelectContent></Select>
         </div>
-
-        <div className="relative mb-5">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Ad veya telefon ara..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
-        </div>
-
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="h-48 rounded-xl bg-muted animate-pulse" />
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="text-center py-16 text-muted-foreground">
-            Kayıt bulunamadı. "Şimdi Güncelle" ile başvuruları çekebilirsiniz.
-          </div>
-        ) : (
-          <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {visible.map((lead) => {
-              const st = STATUS_MAP[lead.status] || STATUS_MAP.new;
-              return (
-                <Card key={lead.id} className={`border ${st.card}`}>
-                  <CardContent className="p-4 space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="font-semibold truncate">{lead.full_name}</h3>
-                        <p className="text-xs text-muted-foreground">{formatAppliedAt(lead)}</p>
-                      </div>
-                      <span className={`text-[11px] px-2 py-0.5 rounded-full border whitespace-nowrap ${st.badge}`}>
-                        {st.label}
-                      </span>
-                    </div>
-
-                    {lead.branch && (
-                      <div className="text-sm text-muted-foreground">
-                        Branş: <span className="text-foreground">{prettyBranch(lead.branch)}</span>
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-2">
-                      <a
-                        href={`tel:${lead.phone}`}
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-                      >
-                        <Phone className="h-3.5 w-3.5" />
-                        {lead.phone}
-                      </a>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => copyContact(lead)}>
-                        {copiedId === lead.id ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                      </Button>
-                    </div>
-
-                    <Select value={lead.status} onValueChange={(v) => updateStatus(lead.id, v)}>
-                      <SelectTrigger className="h-9">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {STATUS_OPTIONS.map((s) => (
-                          <SelectItem key={s.value} value={s.value}>
-                            <span className="flex items-center gap-2">
-                              <span className={`h-2 w-2 rounded-full ${s.dot}`} />
-                              {s.label}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <div className="space-y-1.5">
-                      <Textarea
-                        placeholder="Not ekle..."
-                        rows={2}
-                        value={noteDrafts[lead.id] ?? lead.notes ?? ""}
-                        onChange={(e) => setNoteDrafts((p) => ({ ...p, [lead.id]: e.target.value }))}
-                        className="text-sm resize-none"
-                      />
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        className="w-full"
-                        disabled={savingNote[lead.id] || (noteDrafts[lead.id] ?? lead.notes ?? "") === (lead.notes ?? "")}
-                        onClick={() => saveNote(lead.id)}
-                      >
-                        {savingNote[lead.id] ? "Kaydediliyor..." : "Notu Kaydet"}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-            <div ref={sentinelRef} className="mt-6 text-center text-sm text-muted-foreground">
-              {hasMoreToLoad(visible.length, filtered.length)
-                ? `${visible.length} / ${filtered.length} başvuru gösterildi — devamı için aşağı kaydırın`
-                : "Tümü gösterildi"}
-            </div>
-          </>
-        )}
+        {loading ? <div className="pr-leads">{[0,1,2,3,4,5].map(i => <div key={i} className="h-80 rounded-[22px] bg-muted animate-pulse"/>)}</div> : filtered.length === 0 ? <div className="pr-card pr-empty"><BriefcaseBusiness/><strong>Başvuru bulunamadı</strong></div> : <>
+          <div className="pr-leads">{visible.map(lead => <article key={lead.id} className="pr-card pr-lead">
+            <div className="pr-lead-head"><span className="pr-avatar">{lead.full_name.split(/\s+/).slice(0,2).map(w => w[0]).join("").toLocaleUpperCase("tr-TR")}</span><div><h3 title={lead.full_name}>{displayName(lead.full_name)}</h3><p>{formatAppliedAt(lead)}</p></div><span className={`pr-badge ${badgeTones[lead.status] || "pr-soft"}`}>{labels[lead.status] || lead.status}</span></div>
+            {lead.branch && <p className="pr-lead-branch"><BriefcaseBusiness size={14}/>{prettyBranch(lead.branch)}</p>}
+            <div className="pr-lead-phone"><Phone size={14}/><a href={`tel:+${phoneNumber(lead.phone)}`}>{formattedPhone(lead.phone)}</a><Button variant="ghost" size="icon" aria-label="İletişim bilgisini kopyala" title="İletişim bilgisini kopyala" onClick={() => copyContact(lead)}>{copiedId === lead.id ? <Check size={13}/> : <Copy size={13}/>}</Button></div>
+            <div className="pr-lead-contact"><a className="pr-soft" href={`tel:+${phoneNumber(lead.phone)}`}><Phone size={14}/>Ara</a><a className="pr-mint" href={`https://wa.me/${phoneNumber(lead.phone)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={14}/>WhatsApp</a></div>
+            <Select value={lead.status} onValueChange={value => updateStatus(lead.id, value)}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{STATUS_OPTIONS.map(option => <SelectItem key={option.value} value={option.value}><span className={`pr-status-${option.value} flex items-center gap-2`}><i className="pr-status-dot"/>{labels[option.value]}</span></SelectItem>)}</SelectContent></Select>
+            <div className="pr-lead-note"><label htmlFor={`note-${lead.id}`}><StickyNote size={13}/>Son not</label><Textarea id={`note-${lead.id}`} placeholder="Not ekle..." rows={2} value={noteDrafts[lead.id] ?? lead.notes ?? ""} onChange={e => setNoteDrafts(prev => ({...prev, [lead.id]:e.target.value}))}/></div>
+            <Button className="pr-primary pr-lead-save" disabled={savingNote[lead.id] || (noteDrafts[lead.id] ?? lead.notes ?? "") === (lead.notes ?? "")} onClick={() => saveNote(lead.id)}>{savingNote[lead.id] ? "Kaydediliyor..." : "Notu kaydet"}</Button>
+          </article>)}</div>
+          <div ref={sentinelRef} className="mt-6 text-center text-xs text-muted-foreground">{hasMoreToLoad(visible.length, filtered.length) ? `${visible.length} / ${filtered.length} başvuru` : "Tümü gösterildi"}</div>
+        </>}
       </main>
-      <Footer />
     </div>
   );
 };

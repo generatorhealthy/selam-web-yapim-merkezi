@@ -1,3 +1,8 @@
+import "./panel-pages.css";
+import "../panel-refresh.css";
+import PanelKpi from "@/components/admin/PanelKpi";
+import { exportPanelCsv, paymentMethodLabel } from "@/lib/panelPresentation";
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,6 +26,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
@@ -28,7 +34,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import AdminBackButton from "@/components/AdminBackButton";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Eye, Edit, Calendar, User, Mail, Phone, MapPin, CreditCard, Check, X, TrendingUp, Users, Award, Clock, Flame, DollarSign, Trash2, ChevronLeft, ChevronRight, PhoneCall } from "lucide-react";
+import { Search, Eye, Edit, Calendar, User, Mail, Phone, MapPin, CreditCard, Check, X, TrendingUp, Users, Award, Clock, Flame, DollarSign, Trash2, ChevronLeft, ChevronRight, PhoneCall, Download, RefreshCw } from "lucide-react";
 import { getMonthName } from "@/utils/monthUtils";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths } from "date-fns";
 import { tr } from "date-fns/locale";
@@ -74,6 +80,9 @@ const CustomerManagement = () => {
   const [loading, setLoading] = useState(true);
   const [specialistsLoading, setSpecialistsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [searchTerm, statusFilter]);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [isDetailDialogOpen, setIsDetailDialogOpen] = useState(false);
   const [editingTotalMonths, setEditingTotalMonths] = useState<string | null>(null);
@@ -106,6 +115,7 @@ const CustomerManagement = () => {
       }
 
       setCustomers(data || []);
+      setSelectedCustomer(previous => previous ? (data || []).find(c => c.id === previous.id) || null : null);
       
       toast({
         title: "Başarılı",
@@ -377,77 +387,21 @@ const CustomerManagement = () => {
     const totalMonths = customer.total_months;
     
     if (paidMonthsCount >= totalMonths) {
-      return { text: "Tamamlandı", color: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+      return { text: "Tamamlandı", color: "pr-mint" };
     } else if (paidMonthsCount > 0) {
-      return { text: `${paidMonthsCount}/${totalMonths} Ay`, color: "bg-blue-50 text-blue-700 border-blue-200" };
+      return { text: "Devam Ediyor", color: "pr-soft" };
     } else {
-      return { text: "Başlamamış", color: "bg-slate-50 text-slate-600 border-slate-200" };
+      return { text: "Başlamamış", color: "bg-muted text-muted-foreground border-border" };
     }
   };
 
-  const renderPaymentMonths = (customer: Customer, interactive: boolean = false) => {
-    const totalMonths = customer.total_months;
-    const paidMonths = customer.paid_months || [];
-    
-    return (
-      <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-        <div className="text-xs font-semibold text-slate-700 mb-3 flex items-center gap-2">
-          <Calendar className="w-4 h-4" />
-          {interactive ? 'Ödeme durumunu değiştirmek için aylara tıklayın' : 'Ödeme Durumu'}
-        </div>
-        
-        <div className="grid grid-cols-12 gap-1 mb-4">
-          {Array.from({ length: totalMonths }, (_, i) => {
-            const month = i + 1;
-            const isPaid = paidMonths.includes(month);
-            const monthName = getMonthName(month);
-            
-            return (
-              <div
-                key={month}
-                className={`
-                  relative aspect-square rounded-lg text-xs flex items-center justify-center font-bold
-                  cursor-pointer transition-all duration-300 border-2 shadow-sm
-                  ${isPaid 
-                    ? 'bg-gradient-to-br from-emerald-500 to-emerald-600 text-white border-emerald-400 shadow-emerald-200' 
-                    : 'bg-gradient-to-br from-slate-50 to-slate-100 text-slate-700 border-slate-300 hover:border-slate-400'
-                  }
-                  ${interactive ? 'hover:scale-110 hover:shadow-lg transform-gpu' : ''}
-                  ${isPaid && interactive ? 'hover:from-emerald-600 hover:to-emerald-700' : ''}
-                  ${!isPaid && interactive ? 'hover:from-blue-50 hover:to-blue-100 hover:text-blue-700 hover:border-blue-300' : ''}
-                `}
-                onClick={interactive ? () => togglePaymentStatus(customer.id, month) : undefined}
-                title={interactive ? 
-                  `${monthName} - ${isPaid ? 'Ödemeyi iptal et' : 'Ödeme olarak işaretle'}` : 
-                  monthName
-                }
-              >
-                <span className="text-xs font-semibold">{month}</span>
-                {isPaid && (
-                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-white rounded-full flex items-center justify-center">
-                    <Check className="w-2 h-2 text-emerald-600" />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        
-        {/* Payment progress bar */}
-        <div className="pt-3 border-t border-slate-200">
-          <div className="flex items-center justify-between text-xs text-slate-600 mb-2">
-            <span>İlerleme</span>
-            <span>{paidMonths.length} / {totalMonths} ay</span>
-          </div>
-          <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-            <div 
-              className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full transition-all duration-500"
-              style={{ width: `${(paidMonths.length / totalMonths) * 100}%` }}
-            />
-          </div>
-        </div>
-      </div>
-    );
+  const renderPaymentMonths = (customer: Customer, interactive = false) => {
+    const paid = customer.paid_months || [];
+    const next = Array.from({length:customer.total_months}, (_,i)=>i+1).find(month=>!paid.includes(month));
+    return <div className="pr-months"><div className="pr-month-grid">{Array.from({length:customer.total_months}, (_, i) => {
+      const month=i+1, isPaid=paid.includes(month);
+      return interactive ? <Button key={month} variant="ghost" aria-label={`${month}. ay: ${isPaid ? "ödendi, iptal et" : "ödenmedi, işaretle"}`} title={`${month}. ay — ${isPaid ? "Ödemeyi iptal et" : "Ödeme olarak işaretle"}`} className={isPaid ? "is-paid" : next === month ? "is-next" : ""} onClick={()=>togglePaymentStatus(customer.id, month)}>{isPaid ? <Check size={11}/> : month}</Button> : <span key={month} className={isPaid ? "is-paid" : next === month ? "is-next" : ""}>{isPaid ? <Check size={11}/> : month}</span>;
+    })}</div><div className="pr-month-footer"><progress className="pr-payment-progress" max={customer.total_months || 1} value={paid.length}/><span>{paid.length} / {customer.total_months} ay</span></div></div>;
   };
 
   const filteredCustomers = customers.filter(customer => {
@@ -455,8 +409,8 @@ const CustomerManagement = () => {
     return (
       customer.customer_name.toLowerCase().includes(searchLower) ||
       customer.customer_email.toLowerCase().includes(searchLower) ||
-      customer.package_name.toLowerCase().includes(searchLower)
-    );
+      orderPackageDisplayName(customer.package_name, customer.amount).toLowerCase().includes(searchLower)
+    ) && (statusFilter === "all" || getPaymentStatus(customer).text === statusFilter);
   });
 
   const getCustomerStats = () => {
@@ -520,328 +474,32 @@ const CustomerManagement = () => {
   };
 
   const renderCalendarView = () => {
-    const paymentDates = getPaymentDatesForMonth(currentCalendarDate);
-    const monthStart = startOfMonth(currentCalendarDate);
-    const monthEnd = endOfMonth(currentCalendarDate);
-    const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
-
-    return (
-      <div className="space-y-6">
-        {/* Calendar Header */}
-        <div className="flex items-center justify-between bg-white rounded-lg p-4 shadow-sm border">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCurrentCalendarDate(subMonths(currentCalendarDate, 1))}
-            className="flex items-center gap-2"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            Önceki Ay
-          </Button>
-          
-          <h3 className="text-xl font-semibold text-slate-800">
-            {format(currentCalendarDate, 'MMMM yyyy', { locale: tr })}
-          </h3>
-          
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCurrentCalendarDate(addMonths(currentCalendarDate, 1))}
-            className="flex items-center gap-2"
-          >
-            Sonraki Ay
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-        </div>
-
-        {/* Calendar Grid */}
-        <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-          {/* Day headers */}
-          <div className="grid grid-cols-7 gap-0 border-b">
-            {['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map((day) => (
-              <div key={day} className="p-3 text-center font-semibold text-slate-600 bg-slate-50 border-r last:border-r-0">
-                {day}
-              </div>
-            ))}
-          </div>
-
-          {/* Calendar days */}
-          <div className="grid grid-cols-7 gap-0">
-            {/* Empty cells for days before month start */}
-            {Array.from({ length: (monthStart.getDay() + 6) % 7 }, (_, i) => (
-              <div key={`empty-${i}`} className="h-32 border-r border-b last:border-r-0 bg-slate-25"></div>
-            ))}
-            
-            {/* Days of the month */}
-            {daysInMonth.map((day) => {
-              const dateKey = format(day, 'yyyy-MM-dd');
-              const dayPayments = paymentDates[dateKey];
-              const isToday = isSameDay(day, new Date());
-              
-              return (
-                <div
-                  key={dateKey}
-                  className={`h-32 border-r border-b last:border-r-0 p-2 relative ${
-                    isToday ? 'bg-blue-50 border-blue-200' : 'bg-white hover:bg-slate-50'
-                  }`}
-                >
-                  <div className={`text-sm font-medium mb-2 ${
-                    isToday ? 'text-blue-600' : 'text-slate-700'
-                  }`}>
-                    {format(day, 'd')}
-                    {isToday && (
-                      <span className="ml-1 text-xs text-blue-500">(Bugün)</span>
-                    )}
-                  </div>
-                  
-                  {dayPayments && (
-                    <div className="space-y-1">
-                      {/* Customer payments */}
-                      {dayPayments.customers.length > 0 && (
-                        <div className="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded cursor-pointer hover:bg-emerald-200 transition-colors"
-                             title={`${dayPayments.customers.length} müşteri ödemesi`}>
-                          <div className="flex items-center gap-1">
-                            <CreditCard className="w-3 h-3" />
-                            <span>{dayPayments.customers.length} Müşteri</span>
-                          </div>
-                        </div>
-                      )}
-                      
-                      {/* Specialist payments */}
-                      {dayPayments.specialists.length > 0 && (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded cursor-pointer hover:bg-orange-200 transition-colors">
-                                <div className="flex items-center gap-1">
-                                  <User className="w-3 h-3" />
-                                  <span>{dayPayments.specialists.length} Uzman</span>
-                                </div>
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs">
-                              <div className="space-y-1">
-                                <p className="font-semibold text-xs mb-2">Ödemesi olan uzmanlar:</p>
-                                {dayPayments.specialists.map((specialist, index) => (
-                                  <div key={specialist.id} className="text-xs">
-                                    <span className="font-medium">{specialist.name}</span>
-                                    <span className="text-muted-foreground ml-1">({specialist.specialty})</span>
-                                  </div>
-                                ))}
-                              </div>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    );
+    const paymentDates=getPaymentDatesForMonth(currentCalendarDate);
+    const monthStart=startOfMonth(currentCalendarDate), monthEnd=endOfMonth(currentCalendarDate);
+    const days=eachDayOfInterval({start:monthStart,end:monthEnd});
+    const totals=Object.values(paymentDates).reduce((acc, day)=>({customers:acc.customers+day.customers.length,specialists:acc.specialists+day.specialists.length}),{customers:0,specialists:0});
+    return <div><div className="pr-calendar-head"><Button variant="outline" onClick={()=>setCurrentCalendarDate(subMonths(currentCalendarDate,1))}><ChevronLeft size={16}/>Önceki ay</Button><div><h3>{format(currentCalendarDate,"MMMM yyyy",{locale:tr})}</h3><p>Toplam {totals.customers} müşteri ödemesi · {totals.specialists} uzman takibi</p></div><Button variant="outline" onClick={()=>setCurrentCalendarDate(addMonths(currentCalendarDate,1))}>Sonraki ay<ChevronRight size={16}/></Button></div>
+      <div className="pr-actions mb-4"><span className="pr-badge pr-mint">Müşteri ödemesi</span><span className="pr-badge pr-peach">Uzman takibi</span><span className="pr-badge pr-soft">Bugün</span></div>
+      <div className="pr-calendar-grid">{["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"].map(d=><span key={d} className="text-center text-xs text-muted-foreground py-2">{d}</span>)}{Array.from({length:(monthStart.getDay()+6)%7},(_,i)=><div key={`empty-${i}`} className="pr-calendar-day is-empty"/>)}{days.map(day=>{const payments=paymentDates[format(day,"yyyy-MM-dd")];return <div key={day.toISOString()} className={`pr-calendar-day ${isSameDay(day,new Date()) ? "is-today" : ""}`}><span>{format(day,"d")}</span>{payments?.customers.length > 0 && <div className="pr-calendar-pill pr-mint" title={payments.customers.map(c=>c.customer_name).join(", ")}><CreditCard/><span>{payments.customers.length}</span><em>Müşteri</em></div>}{payments?.specialists.length > 0 && <TooltipProvider><Tooltip><TooltipTrigger asChild><div className="pr-calendar-pill pr-peach"><User/><span>{payments.specialists.length}</span><em>Uzman</em></div></TooltipTrigger><TooltipContent>{payments.specialists.map(s=><p key={s.id}>{s.name}</p>)}</TooltipContent></Tooltip></TooltipProvider>}</div>})}</div></div>;
   };
 
+  const pageCount=Math.max(1,Math.ceil(filteredCustomers.length/6));
+  const currentPage=Math.min(page,pageCount);
+  const visibleCustomers=filteredCustomers.slice((currentPage-1)*6,currentPage*6);
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
-      <div className="container mx-auto px-6 py-8">
-        <div className="mb-8">
-          <AdminBackButton />
-        </div>
-        
-        {/* Header Section */}
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-blue-100 rounded-lg">
-              <Users className="w-6 h-6 text-blue-600" />
-            </div>
-            <h1 className="text-3xl font-bold text-slate-800">Müşteri Yönetimi</h1>
-          </div>
-          <p className="text-slate-600">Müşteri bilgilerini yönetin ve ödeme durumlarını takip edin</p>
-        </div>
-
-        {/* Stats Cards - Hidden for Staff */}
-        {!isStaff && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <Card className="border-0 shadow-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-blue-100 text-sm font-medium">Toplam Müşteri</p>
-                  <p className="text-3xl font-bold">{stats.totalCustomers}</p>
-                </div>
-                <Users className="w-8 h-8 text-blue-200" />
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="border-0 shadow-lg bg-gradient-to-r from-emerald-500 to-emerald-600 text-white">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-emerald-100 text-sm font-medium">Aktif Müşteri</p>
-                  <p className="text-3xl font-bold">{stats.activeCustomers}</p>
-                </div>
-                <TrendingUp className="w-8 h-8 text-emerald-200" />
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="border-0 shadow-lg bg-gradient-to-r from-amber-500 to-amber-600 text-white">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-amber-100 text-sm font-medium">Tamamlanan</p>
-                  <p className="text-3xl font-bold">{stats.completedCustomers}</p>
-                </div>
-                <Award className="w-8 h-8 text-amber-200" />
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="border-0 shadow-lg bg-gradient-to-r from-purple-500 to-purple-600 text-white">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-purple-100 text-sm font-medium">Aylık Gelir</p>
-                  <p className="text-2xl font-bold">₺{stats.monthlyRevenue.toLocaleString('tr-TR')}</p>
-                </div>
-                <DollarSign className="w-8 h-8 text-purple-200" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-        )}
-
-        {/* Daily Payment Due Section */}
-        {todayPaymentDue.length > 0 && (
-          <Card className="border-0 shadow-lg mb-8 bg-gradient-to-r from-orange-50 to-red-50 border-l-4 border-l-orange-500">
-            <CardHeader className="pb-4">
-              <CardTitle className="text-xl text-slate-800 flex items-center gap-3">
-                <div className="relative">
-                  <Clock className="w-6 h-6 text-orange-600" />
-                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
-                </div>
-                Bugün Ödemesi Olan Uzmanlar
-                <div className="flex items-center gap-2 ml-auto">
-                  <Badge className="bg-orange-100 text-orange-800 border-orange-200 px-3 py-1 font-semibold">
-                    {todayPaymentDue.length} Uzman
-                  </Badge>
-                  <div className="text-lg animate-pulse">🔥</div>
-                </div>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {todayPaymentDue.map((specialist) => (
-                  <div
-                    key={specialist.id}
-                    className="bg-white rounded-lg p-4 border border-orange-200 shadow-sm hover:shadow-md transition-all duration-200 hover:border-orange-300"
-                  >
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-semibold text-slate-800 text-sm">{specialist.name}</h3>
-                          <div className="relative">
-                            <span className="text-orange-500 text-base animate-pulse">🔥</span>
-                          </div>
-                        </div>
-                        <p className="text-xs text-slate-600 mb-2">{specialist.specialty}</p>
-                        <div className="flex items-center gap-1 text-xs text-slate-500 mb-1">
-                          <MapPin className="w-3 h-3" />
-                          {specialist.city}
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <div className="flex justify-between items-center">
-                        <span className="text-xs font-medium text-slate-600">Ödeme Günü:</span>
-                        <span className="text-xs font-semibold text-orange-600">
-                          Her ayın {specialist.payment_day || 1}'i
-                        </span>
-                      </div>
-                      
-                      <div className="flex justify-between items-center">
-                        <span className="text-xs font-medium text-slate-600">Paket Fiyatı:</span>
-                        <span className="text-xs font-semibold text-emerald-600">
-                          {specialist.package_price ? `₺${specialist.package_price.toLocaleString('tr-TR')}` : '₺0'}
-                        </span>
-                      </div>
-                      
-                      {specialist.phone && (
-                        <div className="flex items-center gap-1 text-xs text-slate-500 pt-1 border-t border-slate-100">
-                          <Phone className="w-3 h-3" />
-                          {specialist.phone}
-                        </div>
-                      )}
-                      
-                      {specialist.email && (
-                        <div className="flex items-center gap-1 text-xs text-slate-500">
-                          <Mail className="w-3 h-3" />
-                          {specialist.email}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              
-              {todayPaymentDue.length > 0 && (
-                <div className="mt-4 pt-4 border-t border-orange-200">
-                  <div className="flex items-center justify-between flex-wrap gap-3">
-                    <div className="flex items-center gap-2 text-sm text-slate-600">
-                      <Calendar className="w-4 h-4" />
-                      <span>Bugün: {new Date().toLocaleDateString('tr-TR', { 
-                        weekday: 'long', 
-                        year: 'numeric', 
-                        month: 'long', 
-                        day: 'numeric' 
-                      })}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <div className="text-sm font-medium text-orange-700">
-                        Toplam {todayPaymentDue.reduce((sum, specialist) => sum + (specialist.package_price || 0), 0).toLocaleString('tr-TR')} ₺
-                      </div>
-                      {!isStaff && (
-                        <Button
-                          onClick={triggerAutoCall}
-                          disabled={autoCallLoading}
-                          size="sm"
-                          className="bg-red-600 hover:bg-red-700 text-white gap-2"
-                        >
-                          <PhoneCall className="w-4 h-4" />
-                          {autoCallLoading ? 'Aranıyor...' : 'Otomatik Ara'}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
-        {todayPaymentDue.length === 0 && (
-          <Card className="border-0 shadow-lg mb-8 bg-gradient-to-r from-emerald-50 to-green-50 border-l-4 border-l-emerald-500">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-center gap-3 text-emerald-700">
-                <Check className="w-6 h-6" />
-                <span className="font-medium">Bugün ödemesi olan uzman bulunmuyor</span>
-                <div className="text-lg">✅</div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+    <div className="pr-page pr-customers">
+      <div className="pr-inner">
+        <div className="pr-crumb"><AdminBackButton/>Danışanlar & Randevu / Müşteri Yönetimi</div>
+        <header className="pr-heading"><div><h1>Müşteri yönetimi</h1><p>Müşteri bilgilerini yönetin ve ödeme durumlarını takip edin</p></div><div className="pr-actions"><Button variant="outline" onClick={()=>exportPanelCsv("musteriler.csv", [["Müşteri","E-posta","Telefon","Paket","Aylık fiyat","Durum","Ödenen ay","Toplam ay"],...filteredCustomers.map(c=>[c.customer_name,c.customer_email,c.customer_phone,orderPackageDisplayName(c.package_name,c.amount),c.amount,getPaymentStatus(c).text,c.paid_months?.length || 0,c.total_months])])}><Download size={16}/>Dışa aktar</Button></div></header>
+        {!isStaff && <div className="pr-kpis"><PanelKpi label="Toplam müşteri" value={stats.totalCustomers} detail="Tüm müşteriler" icon={Users}/><PanelKpi label="Aktif müşteri" value={stats.activeCustomers} detail={`%${stats.totalCustomers ? Math.round(stats.activeCustomers/stats.totalCustomers*100) : 0} aktif`} icon={TrendingUp} tone="mint"/><PanelKpi label="Tamamlanan" value={stats.completedCustomers} detail="Ödeme süresi tamamlanan" icon={Award} tone="peach"/><PanelKpi label="Aylık gelir" value={`₺${stats.monthlyRevenue.toLocaleString('tr-TR')}`} detail="Aktif paketlerin aylık toplamı" icon={DollarSign} tone="lavender"/></div>}
+        {todayPaymentDue.length > 0 ? <section className="pr-due"><div className="pr-card-head"><div className="flex items-center gap-3"><span className="pr-icon pr-rose"><Clock size={20}/></span><div><h3>Bugün ödemesi olan uzmanlar</h3><p>Her ayın {today}. günü ödeme takibi olan aktif müşteriler</p></div></div><span className="pr-badge pr-rose">{todayPaymentDue.length} uzman</span></div><div className="pr-due-grid">{todayPaymentDue.map(specialist=><div key={specialist.id} className="pr-due-item"><div className="flex items-center gap-2"><span className="pr-avatar">{specialist.name.split(/\s+/).slice(0,2).map(w=>w[0]).join("")}</span><div><h3>{specialist.name}</h3><p className="text-xs text-muted-foreground">{specialist.specialty} · {specialist.city}</p></div></div><dl><div><dt>Ödeme günü</dt><dd className="pr-value-peach">Her ayın {specialist.payment_day || 1}. günü</dd></div><div><dt>Paket fiyatı</dt><dd className={specialist.package_price ? "pr-value-mint" : "text-muted-foreground"}>{specialist.package_price ? `₺${specialist.package_price.toLocaleString("tr-TR")}` : "Fiyat girilmemiş"}</dd></div></dl><div className="pr-due-contact">{specialist.phone && <p>{specialist.phone}</p>}{specialist.email && <p>{specialist.email}</p>}</div>{specialist.phone && <Button variant="ghost" className="pr-soft" asChild><a href={`tel:${specialist.phone}`}><Phone size={14}/>Ara</a></Button>}</div>)}</div><div className="pr-due-foot"><span className="flex items-center gap-2"><Calendar size={15}/>Bugün: {new Date().toLocaleDateString('tr-TR',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</span><div className="pr-actions"><span>Toplam beklenen <strong>₺{todayPaymentDue.reduce((sum,s)=>sum+(s.package_price || 0),0).toLocaleString('tr-TR')}</strong></span>{!isStaff && <Button onClick={triggerAutoCall} disabled={autoCallLoading} className="pr-primary"><PhoneCall size={16}/>{autoCallLoading ? "Aranıyor..." : "Otomatik Ara"}</Button>}</div></div></section> : <div className="pr-card pr-empty mb-6"><Check/><p>Bugün ödemesi olan uzman bulunmuyor</p></div>}
 
         {/* Tabs for different views */}
         <Tabs defaultValue="list" className="space-y-6">
           <TabsList className="grid w-full grid-cols-2 lg:w-[400px]">
             <TabsTrigger value="list" className="flex items-center gap-2">
-              <Table className="w-4 h-4" />
-              Müşteri Listesi
+              <Users className="w-4 h-4" />
+              Müşteri Listesi <span className="pr-badge pr-soft">{customers.length}</span>
             </TabsTrigger>
             <TabsTrigger value="calendar" className="flex items-center gap-2">
               <Calendar className="w-4 h-4" />
@@ -851,44 +509,45 @@ const CustomerManagement = () => {
 
           <TabsContent value="list" className="space-y-6">
             {/* Search and Actions */}
-            <Card className="border-0 shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex flex-col md:flex-row gap-4">
+            <Card className="pr-card">
+              <CardContent className="pr-toolbar !m-0">
+                <div className="flex flex-wrap w-full gap-3">
                   <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
                     <Input
                       placeholder="Müşteri adı, e-posta veya paket adı ile ara..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-12 h-12 border-slate-200 focus:border-blue-400 focus:ring-blue-400"
+                      className="pl-12 h-12 border-border focus:border-blue-400 focus:ring-blue-400"
                     />
                   </div>
+                  <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger className="w-44"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Tüm durumlar</SelectItem>{["Başlamamış","Devam Ediyor","Tamamlandı"].map(status=><SelectItem key={status} value={status}>{status}</SelectItem>)}</SelectContent></Select>
                   <Button 
-                    onClick={fetchCustomers}
-                    className="h-12 px-6 bg-blue-600 hover:bg-blue-700 text-white font-medium"
+                    variant="outline" onClick={fetchCustomers}
+                    className="h-11 px-5"
                   >
-                    Yenile
+                    <RefreshCw size={16} className="mr-2"/>Yenile
                   </Button>
                 </div>
               </CardContent>
             </Card>
 
             {/* Customers Table */}
-            <Card className="border-0 shadow-lg overflow-hidden">
-              <CardHeader className="bg-slate-50 border-b border-slate-200">
-                <CardTitle className="text-xl text-slate-800">Müşteri Listesi</CardTitle>
+            <Card className="pr-table-wrap">
+              <CardHeader className="bg-muted border-b border-border">
+                <CardTitle className="text-xl text-foreground">Müşteri Listesi</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="pr-table">
                 <TableHeader>
-                  <TableRow className="bg-slate-50 hover:bg-slate-50">
-                    <TableHead className="font-semibold text-slate-700">Müşteri Bilgileri</TableHead>
-                    <TableHead className="font-semibold text-slate-700">Paket & Fiyat</TableHead>
-                    <TableHead className="font-semibold text-slate-700">Durum</TableHead>
-                    <TableHead className="font-semibold text-slate-700 w-96">Ödeme Takibi</TableHead>
-                    <TableHead className="font-semibold text-slate-700">Toplam Ay</TableHead>
-                    <TableHead className="font-semibold text-slate-700">İşlemler</TableHead>
+                  <TableRow className="bg-muted hover:bg-muted">
+                    <TableHead className="font-semibold text-muted-foreground">Müşteri Bilgileri</TableHead>
+                    <TableHead className="font-semibold text-muted-foreground">Paket & Fiyat</TableHead>
+                    <TableHead className="font-semibold text-muted-foreground">Durum</TableHead>
+                    <TableHead className="font-semibold text-muted-foreground">Ödeme Takibi</TableHead>
+                    <TableHead className="font-semibold text-muted-foreground">Toplam Ay</TableHead>
+                    <TableHead className="font-semibold text-muted-foreground">İşlemler</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -897,34 +556,34 @@ const CustomerManagement = () => {
                       <TableCell colSpan={6} className="text-center py-12">
                         <div className="flex items-center justify-center gap-2">
                           <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                          <span className="text-slate-600">Yükleniyor...</span>
+                          <span className="text-muted-foreground">Yükleniyor...</span>
                         </div>
                       </TableCell>
                     </TableRow>
                   ) : filteredCustomers.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-12">
-                        <div className="text-slate-500">
-                          <Users className="w-12 h-12 mx-auto mb-3 text-slate-400" />
+                        <div className="text-muted-foreground">
+                          <Users className="w-12 h-12 mx-auto mb-3 text-muted-foreground" />
                           <p className="text-lg font-medium">Müşteri bulunamadı</p>
                           <p className="text-sm">Arama kriterlerinizi değiştirmeyi deneyin</p>
                         </div>
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredCustomers.map((customer) => {
+                    visibleCustomers.map((customer) => {
                       const paymentStatus = getPaymentStatus(customer);
                       return (
-                        <TableRow key={customer.id} className="hover:bg-slate-50 transition-colors">
+                        <TableRow key={customer.id} className="hover:bg-muted transition-colors">
                           <TableCell className="py-4">
                             <div className="space-y-1">
-                              <div className="font-semibold text-slate-800">{customer.customer_name}</div>
-                              <div className="flex items-center gap-1 text-sm text-slate-600">
+                              <div className="flex items-center gap-2"><span className="pr-avatar">{customer.customer_name.split(/\s+/).slice(0,2).map(w=>w[0]).join("")}</span><strong>{customer.customer_name}</strong></div>
+                              <div className="flex items-center gap-1 text-sm text-muted-foreground">
                                 <Mail className="w-3 h-3" />
                                 {customer.customer_email}
                               </div>
                               {customer.customer_phone && (
-                                <div className="flex items-center gap-1 text-sm text-slate-600">
+                                <div className="flex items-center gap-1 text-sm text-muted-foreground">
                                   <Phone className="w-3 h-3" />
                                   {customer.customer_phone}
                                 </div>
@@ -933,7 +592,7 @@ const CustomerManagement = () => {
                           </TableCell>
                           <TableCell className="py-4">
                             <div className="space-y-2">
-                              <div className="font-medium text-slate-800">{customer.package_name}</div>
+                              <div className="font-medium text-foreground">{orderPackageDisplayName(customer.package_name, customer.amount)}</div>
                               {editingAmount === customer.id ? (
                                 <div className="flex items-center gap-2">
                                   <Input
@@ -973,7 +632,7 @@ const CustomerManagement = () => {
                                       setEditingAmount(customer.id);
                                       setNewAmount(Number(customer.amount));
                                     }}
-                                    className="h-6 w-6 p-0 hover:bg-slate-100"
+                                    className="h-6 w-6 p-0 hover:bg-muted"
                                   >
                                     <Edit className="w-3 h-3" />
                                   </Button>
@@ -1019,7 +678,7 @@ const CustomerManagement = () => {
                               </div>
                             ) : (
                               <div className="flex items-center gap-2">
-                                <span className="font-semibold text-slate-800">{customer.total_months} ay</span>
+                                <span className="font-semibold text-foreground">{customer.total_months} ay</span>
                                 {!isStaff && (
                                 <Button
                                   size="sm"
@@ -1028,7 +687,7 @@ const CustomerManagement = () => {
                                     setEditingTotalMonths(customer.id);
                                     setNewTotalMonths(customer.total_months);
                                   }}
-                                  className="h-6 w-6 p-0 hover:bg-slate-100"
+                                  className="h-6 w-6 p-0 hover:bg-muted"
                                 >
                                   <Edit className="w-3 h-3" />
                                 </Button>
@@ -1050,7 +709,7 @@ const CustomerManagement = () => {
                                 Detay
                                   </Button>
                                 </DialogTrigger>
-                              <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                              <DialogContent className="pr-modal pr-drawer">
                                 <DialogHeader>
                                   <DialogTitle className="text-xl flex items-center gap-2">
                                     <User className="w-5 h-5" />
@@ -1063,77 +722,78 @@ const CustomerManagement = () => {
                                 {selectedCustomer && (
                                   <div className="space-y-6">
                                     {/* Personal Information */}
-                                    <div className="bg-slate-50 rounded-lg p-4">
-                                      <h3 className="font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                                    <div className="bg-muted rounded-lg p-4">
+                                      <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
                                         <User className="w-4 h-4" />
                                         Kişisel Bilgiler
                                       </h3>
                                       <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                          <Label className="text-sm font-medium text-slate-600">Ad Soyad</Label>
-                                          <p className="font-medium text-slate-800">{selectedCustomer.customer_name}</p>
+                                          <Label className="text-sm font-medium text-muted-foreground">Ad Soyad</Label>
+                                          <p className="font-medium text-foreground">{selectedCustomer.customer_name}</p>
                                         </div>
                                         <div>
-                                          <Label className="text-sm font-medium text-slate-600">E-posta</Label>
-                                          <p className="font-medium text-slate-800">{selectedCustomer.customer_email}</p>
+                                          <Label className="text-sm font-medium text-muted-foreground">E-posta</Label>
+                                          <p className="font-medium text-foreground">{selectedCustomer.customer_email}</p>
                                         </div>
                                         <div>
-                                          <Label className="text-sm font-medium text-slate-600">Telefon</Label>
-                                          <p className="font-medium text-slate-800">{selectedCustomer.customer_phone || 'Belirtilmemiş'}</p>
+                                          <Label className="text-sm font-medium text-muted-foreground">Telefon</Label>
+                                          <p className="font-medium text-foreground">{selectedCustomer.customer_phone || 'Belirtilmemiş'}</p>
                                         </div>
                                         <div>
-                                          <Label className="text-sm font-medium text-slate-600">TC Kimlik No</Label>
-                                          <p className="font-medium text-slate-800">{selectedCustomer.customer_tc_no || 'Belirtilmemiş'}</p>
+                                          <Label className="text-sm font-medium text-muted-foreground">TC Kimlik No</Label>
+                                          <p className="font-medium text-foreground">{selectedCustomer.customer_tc_no || 'Belirtilmemiş'}</p>
                                         </div>
                                       </div>
                                     </div>
 
                                     {/* Address Information */}
-                                    <div className="bg-slate-50 rounded-lg p-4">
-                                      <h3 className="font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                                    <div className="bg-muted rounded-lg p-4">
+                                      <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
                                         <MapPin className="w-4 h-4" />
                                         Adres Bilgileri
                                       </h3>
-                                      <p className="font-medium text-slate-800">
+                                      <p className="font-medium text-foreground">
                                         {selectedCustomer.customer_address || 'Belirtilmemiş'}
                                         {selectedCustomer.customer_city && `, ${selectedCustomer.customer_city}`}
                                       </p>
                                     </div>
 
                                     {/* Package Information */}
-                                    <div className="bg-slate-50 rounded-lg p-4">
-                                      <h3 className="font-semibold text-slate-800 mb-4 flex items-center gap-2">
+                                    <div className="bg-muted rounded-lg p-4">
+                                      <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
                                         <CreditCard className="w-4 h-4" />
                                         Paket Bilgileri
                                       </h3>
                                       <div className="grid grid-cols-2 gap-4">
                                         <div>
-                                          <Label className="text-sm font-medium text-slate-600">Paket</Label>
-                                          <p className="font-medium text-slate-800">{selectedCustomer.package_name}</p>
+                                          <Label className="text-sm font-medium text-muted-foreground">Paket</Label>
+                                          <p className="font-medium text-foreground">{orderPackageDisplayName(selectedCustomer.package_name, selectedCustomer.amount)}</p>
                                         </div>
                                         <div>
-                                          <Label className="text-sm font-medium text-slate-600">Aylık Ücret</Label>
+                                          <Label className="text-sm font-medium text-muted-foreground">Aylık Ücret</Label>
                                           <p className="font-medium text-emerald-600">₺{Number(selectedCustomer.amount).toLocaleString('tr-TR')}</p>
                                         </div>
                                         <div>
-                                          <Label className="text-sm font-medium text-slate-600">Kayıt Tarihi</Label>
-                                          <p className="font-medium text-slate-800">
+                                          <Label className="text-sm font-medium text-muted-foreground">Kayıt Tarihi</Label>
+                                          <p className="font-medium text-foreground">
                                             {new Date(selectedCustomer.registration_date).toLocaleDateString('tr-TR')}
                                           </p>
                                         </div>
                                         <div>
-                                          <Label className="text-sm font-medium text-slate-600">Aylık Ödeme Günü</Label>
-                                          <p className="font-medium text-slate-800">{selectedCustomer.monthly_payment_day}. gün</p>
+                                          <Label className="text-sm font-medium text-muted-foreground">Aylık Ödeme Günü</Label>
+                                          <p className="font-medium text-foreground">{selectedCustomer.monthly_payment_day}. gün</p>
                                         </div>
                                       </div>
                                     </div>
 
                                     {/* Payment Status */}
-                                    <div className="bg-slate-50 rounded-lg p-4">
-                                      <h3 className="font-semibold text-slate-800 mb-4">
+                                    <div className="bg-muted rounded-lg p-4">
+                                      <h3 className="font-semibold text-foreground mb-4">
                                         Ödeme Durumu ({selectedCustomer.paid_months?.length || 0}/{selectedCustomer.total_months} ay)
                                       </h3>
-                                      {renderPaymentMonths(selectedCustomer)}
+                                      {renderPaymentMonths(selectedCustomer, true)}
+                                      <div className="pr-info-grid mt-5"><div><Label>Toplam tutar</Label><strong>₺{(Number(selectedCustomer.amount)*selectedCustomer.total_months).toLocaleString("tr-TR")}</strong></div><div><Label>İşaretlenen ayların toplamı</Label><strong>₺{(Number(selectedCustomer.amount)*(selectedCustomer.paid_months?.length || 0)).toLocaleString("tr-TR")}</strong></div><div><Label>Ödeme yöntemi</Label>{paymentMethodLabel(selectedCustomer.payment_method)}</div></div>
                                     </div>
                                   </div>
                                 )}
@@ -1165,24 +825,25 @@ const CustomerManagement = () => {
               </Table>
             </div>
           </CardContent>
+          <div className="pr-pagination"><span>{filteredCustomers.length ? (currentPage-1)*6+1 : 0}–{Math.min(currentPage*6,filteredCustomers.length)} / {filteredCustomers.length} müşteri</span><div className="flex items-center gap-2"><Button size="icon" variant="outline" title="Önceki sayfa" aria-label="Önceki sayfa" disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}><ChevronLeft size={15}/></Button><span>{currentPage} / {pageCount}</span><Button size="icon" variant="outline" title="Sonraki sayfa" aria-label="Sonraki sayfa" disabled={currentPage===pageCount} onClick={()=>setPage(currentPage+1)}><ChevronRight size={15}/></Button></div></div>
         </Card>
 
         {/* Specialists Section */}
         <Card className="border-0 shadow-lg overflow-hidden mt-8">
-          <CardHeader className="bg-slate-50 border-b border-slate-200">
-            <CardTitle className="text-xl text-slate-800">Uzman Ödeme Günleri</CardTitle>
+          <CardHeader className="bg-muted border-b border-border">
+            <CardTitle className="text-xl text-foreground">Uzman Ödeme Günleri</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <Table>
+              <Table className="pr-table">
                 <TableHeader>
-                  <TableRow className="bg-slate-50 hover:bg-slate-50">
-                    <TableHead className="font-semibold text-slate-700">Uzman Bilgileri</TableHead>
-                    <TableHead className="font-semibold text-slate-700">Uzmanlık</TableHead>
-                    <TableHead className="font-semibold text-slate-700">Şehir</TableHead>
-                    <TableHead className="font-semibold text-slate-700">Ödeme Günü</TableHead>
-                    <TableHead className="font-semibold text-slate-700">Paket Fiyatı</TableHead>
-                    <TableHead className="font-semibold text-slate-700">Durum</TableHead>
+                  <TableRow className="bg-muted hover:bg-muted">
+                    <TableHead className="font-semibold text-muted-foreground">Uzman Bilgileri</TableHead>
+                    <TableHead className="font-semibold text-muted-foreground">Uzmanlık</TableHead>
+                    <TableHead className="font-semibold text-muted-foreground">Şehir</TableHead>
+                    <TableHead className="font-semibold text-muted-foreground">Ödeme Günü</TableHead>
+                    <TableHead className="font-semibold text-muted-foreground">Paket Fiyatı</TableHead>
+                    <TableHead className="font-semibold text-muted-foreground">Durum</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1191,41 +852,40 @@ const CustomerManagement = () => {
                       <TableCell colSpan={6} className="text-center py-12">
                         <div className="flex items-center justify-center gap-2">
                           <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                          <span className="text-slate-600">Uzmanlar yükleniyor...</span>
+                          <span className="text-muted-foreground">Uzmanlar yükleniyor...</span>
                         </div>
                       </TableCell>
                     </TableRow>
                   ) : specialists.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-12">
-                        <div className="text-slate-500">
-                          <Users className="w-12 h-12 mx-auto mb-3 text-slate-400" />
+                        <div className="text-muted-foreground">
+                          <Users className="w-12 h-12 mx-auto mb-3 text-muted-foreground" />
                           <p className="text-lg font-medium">Uzman bulunamadı</p>
                         </div>
                       </TableCell>
                     </TableRow>
                   ) : (
                     specialists.map((specialist) => (
-                      <TableRow key={specialist.id} className="hover:bg-slate-50 transition-colors">
+                      <TableRow key={specialist.id} className="hover:bg-muted transition-colors">
                         <TableCell className="py-4">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <div className="font-semibold text-slate-800">{specialist.name}</div>
+                              <div className="font-semibold text-foreground">{specialist.name}</div>
                               {new Date().getDate() === (specialist.payment_day || 1) && (
                                 <div className="relative">
-                                  <span className="text-orange-500 text-lg animate-pulse flame-flicker">🔥</span>
-                                  <span className="absolute inset-0 text-yellow-400 text-lg animate-ping flame-glow">🔥</span>
+                                  <Clock size={14} className="text-primary"/>
                                 </div>
                               )}
                             </div>
                             {specialist.email && (
-                              <div className="flex items-center gap-1 text-sm text-slate-600">
+                              <div className="flex items-center gap-1 text-sm text-muted-foreground">
                                 <Mail className="w-3 h-3" />
                                 {specialist.email}
                               </div>
                             )}
                             {specialist.phone && (
-                              <div className="flex items-center gap-1 text-sm text-slate-600">
+                              <div className="flex items-center gap-1 text-sm text-muted-foreground">
                                 <Phone className="w-3 h-3" />
                                 {specialist.phone}
                               </div>
@@ -1233,10 +893,10 @@ const CustomerManagement = () => {
                           </div>
                         </TableCell>
                         <TableCell className="py-4">
-                          <span className="font-medium text-slate-700">{specialist.specialty}</span>
+                          <span className="font-medium text-muted-foreground">{specialist.specialty}</span>
                         </TableCell>
                         <TableCell className="py-4">
-                          <div className="flex items-center gap-1 text-slate-600">
+                          <div className="flex items-center gap-1 text-muted-foreground">
                             <MapPin className="w-3 h-3" />
                             {specialist.city}
                           </div>
@@ -1270,7 +930,7 @@ const CustomerManagement = () => {
                             </div>
                           ) : (
                             <div className="flex items-center gap-2">
-                              <span className="font-semibold text-slate-800">
+                              <span className="font-semibold text-foreground">
                                 Her ayın {specialist.payment_day || 1}'i
                               </span>
                               <Button
@@ -1280,7 +940,7 @@ const CustomerManagement = () => {
                                   setEditingPaymentDay(specialist.id);
                                   setNewPaymentDay(specialist.payment_day || 1);
                                 }}
-                                className="h-6 w-6 p-0 hover:bg-slate-100"
+                                className="h-6 w-6 p-0 hover:bg-muted"
                               >
                                 <Edit className="w-3 h-3" />
                               </Button>
@@ -1317,7 +977,7 @@ const CustomerManagement = () => {
                           ) : (
                             <div className="flex items-center gap-2">
                               <span className="font-semibold text-emerald-600">
-                                {specialist.package_price ? `₺${specialist.package_price.toLocaleString('tr-TR')}` : '₺0'}
+                                {specialist.package_price ? `₺${specialist.package_price.toLocaleString('tr-TR')}` : 'Fiyat girilmemiş'}
                               </span>
                               <Button
                                 size="sm"
@@ -1326,7 +986,7 @@ const CustomerManagement = () => {
                                   setEditingPackagePrice(specialist.id);
                                   setNewPackagePrice(specialist.package_price || 2998);
                                 }}
-                                className="h-6 w-6 p-0 hover:bg-slate-100"
+                                className="h-6 w-6 p-0 hover:bg-muted"
                               >
                                 <Edit className="w-3 h-3" />
                               </Button>

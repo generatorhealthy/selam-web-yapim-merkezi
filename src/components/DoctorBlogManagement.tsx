@@ -21,6 +21,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import FileUpload from "@/components/FileUpload";
+import RichTextEditor from "@/components/RichTextEditor";
 
 const blogSchema = z.object({
   title: z.string().min(1, "Başlık zorunludur"),
@@ -42,6 +43,8 @@ interface DoctorBlogManagementProps {
 const DoctorBlogManagement = ({ doctorId, doctorName, doctorSpecialty }: DoctorBlogManagementProps) => {
   const { toast } = useToast();
   const [blogs, setBlogs] = useState<any[]>([]);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isAIDialogOpen, setIsAIDialogOpen] = useState(false);
@@ -302,7 +305,7 @@ const DoctorBlogManagement = ({ doctorId, doctorName, doctorSpecialty }: DoctorB
         <FormItem>
           <FormLabel className="text-sm font-semibold">İçerik *</FormLabel>
           <FormControl>
-            <Textarea placeholder="Blog yazısının içeriği" rows={12} className="rounded-xl resize-none" {...field} />
+            <RichTextEditor value={field.value} onChange={field.onChange} placeholder="Blog yazısının içeriği" minHeight={320}/>
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -358,13 +361,14 @@ const DoctorBlogManagement = ({ doctorId, doctorName, doctorSpecialty }: DoctorB
               </FormItem>
             )} />
           </div>
+          <div className="dp-google-preview"><small>doktorumol.com.tr › blog</small><strong>{formInstance.watch('seo_title') || formInstance.watch('title') || "Google başlığınız"}</strong><p>{formInstance.watch('seo_description') || "Google açıklamanız"}</p></div>
         </div>
       )}
     </div>
   );
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-6 space-y-6 dp-blog">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
@@ -379,7 +383,7 @@ const DoctorBlogManagement = ({ doctorId, doctorName, doctorSpecialty }: DoctorB
                 Blog Ekle
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="pr-modal max-w-[1000px]">
               <DialogHeader>
                 <DialogTitle>Yeni Blog Yazısı</DialogTitle>
               </DialogHeader>
@@ -399,12 +403,12 @@ const DoctorBlogManagement = ({ doctorId, doctorName, doctorSpecialty }: DoctorB
 
           <Dialog open={isAIDialogOpen} onOpenChange={(open) => { setIsAIDialogOpen(open); if (!open) { setAiGenerated(null); setAiTopic(""); } }}>
             <DialogTrigger asChild>
-              <Button className="rounded-xl gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white shadow-md">
+              <Button className="pr-ai gap-2">
                 <Sparkles className="w-4 h-4" />
                 Yapay Zeka ile Blog Oluştur
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="pr-modal max-w-[1000px]">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-violet-600" />
@@ -432,10 +436,11 @@ const DoctorBlogManagement = ({ doctorId, doctorName, doctorSpecialty }: DoctorB
                     </p>
                   </div>
 
+                  <div className="dp-topic-suggestions">{(doctorSpecialty?.toLocaleLowerCase('tr-TR').includes('diyet') ? ['Kilo yönetimi','Sağlıklı atıştırmalıklar','Diyabet ve beslenme'] : ['Stres yönetimi','İlişkilerde iletişim','Çocuklarda kaygı']).map(topic=><Button key={topic} variant="outline" onClick={()=>setAiTopic(topic)}>{topic}</Button>)}</div>
                   <Button
                     onClick={handleAIGenerate}
                     disabled={isGenerating || !aiTopic.trim()}
-                    className="w-full h-12 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-base gap-2"
+                    className="pr-ai w-full h-12 gap-2"
                   >
                     {isGenerating ? (
                       <><Loader2 className="w-5 h-5 animate-spin" />Blog İçeriği Oluşturuluyor...</>
@@ -501,7 +506,7 @@ const DoctorBlogManagement = ({ doctorId, doctorName, doctorSpecialty }: DoctorB
                     <Button variant="outline" className="rounded-xl" onClick={() => { setAiGenerated(null); setAiTopic(""); }}>
                       Yeniden Oluştur
                     </Button>
-                    <Button onClick={handleAISubmit} disabled={isProcessing} className="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white gap-2">
+                    <Button onClick={handleAISubmit} disabled={isProcessing} className="pr-ai gap-2">
                       {isProcessing ? <><Loader2 className="w-4 h-4 animate-spin" />Gönderiliyor...</> : "Onaya Gönder"}
                     </Button>
                   </div>
@@ -514,7 +519,7 @@ const DoctorBlogManagement = ({ doctorId, doctorName, doctorSpecialty }: DoctorB
 
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="pr-modal max-w-[1000px]">
           <DialogHeader>
             <DialogTitle>Blog Yazısını Düzenle</DialogTitle>
             {editingBlog?.admin_message && (
@@ -538,6 +543,8 @@ const DoctorBlogManagement = ({ doctorId, doctorName, doctorSpecialty }: DoctorB
         </DialogContent>
       </Dialog>
 
+      <div className="pr-kpis !grid-cols-3">{[{label:'Toplam Yazı',value:blogs.length},{label:'Yayında',value:blogs.filter(blog=>blog.status==='published').length},{label:'Onay Bekleyen',value:blogs.filter(blog=>blog.status==='pending').length}].map(stat=><div key={stat.label} className="pr-card p-4"><p className="text-xs text-muted-foreground">{stat.label}</p><strong className="text-2xl">{stat.value}</strong></div>)}</div>
+      <div className="dp-blog-toolbar"><Input placeholder="Yazılarınızda ara..." value={search} onChange={e=>setSearch(e.target.value)}/>{[['all','Tümü'],['published','Yayında'],['pending','Bekleyen']].map(([value,label])=><Button key={value} variant="outline" aria-pressed={statusFilter===value} onClick={()=>setStatusFilter(value)}>{label}</Button>)}</div>
       {/* Blog List */}
       {blogs.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -548,8 +555,8 @@ const DoctorBlogManagement = ({ doctorId, doctorName, doctorSpecialty }: DoctorB
           <p className="text-sm text-muted-foreground">Yukarıdaki butonları kullanarak yeni bir blog yazısı oluşturun.</p>
         </div>
       ) : (
-        <div className="grid gap-4">
-          {blogs.map((blog) => (
+        <div className="grid gap-4 dp-blog-list">
+          {blogs.filter(blog=>(statusFilter==="all" || blog.status===statusFilter) && blog.title.toLocaleLowerCase("tr-TR").includes(search.toLocaleLowerCase("tr-TR"))).map((blog) => (
             <div key={blog.id} className="group rounded-2xl border bg-background hover:shadow-lg transition-all duration-300 overflow-hidden">
               <div className="flex flex-col md:flex-row">
                 {/* Image */}
@@ -608,7 +615,7 @@ const DoctorBlogManagement = ({ doctorId, doctorName, doctorSpecialty }: DoctorB
                           <Eye className="w-3.5 h-3.5" /> İncele
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                      <DialogContent className="pr-modal max-w-4xl">
                         <DialogHeader><DialogTitle>{blog.title}</DialogTitle></DialogHeader>
                         <div className="space-y-4">
                           {blog.featured_image && (

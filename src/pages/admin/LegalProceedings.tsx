@@ -1,3 +1,6 @@
+import "./panel-pages.css";
+import "../panel-refresh.css";
+import { exportPanelCsv, legalStage } from "@/lib/panelPresentation";
 
 import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -5,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,6 +42,7 @@ const LegalProceedings = () => {
   const [editingProceeding, setEditingProceeding] = useState<LegalProceeding | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [searchTerm, setSearchTerm] = useState("");
+  const [paymentFilter, setPaymentFilter] = useState("all");
   const [formData, setFormData] = useState({
     customer_name: "",
     proceeding_amount: "",
@@ -125,7 +129,7 @@ const LegalProceedings = () => {
         }
         toast({ title: "Başarılı", description: "İcralık güncellendi." });
       } else {
-        const { error } = await supabase.from("legal_proceedings").insert([{ ...commonData, unpaid_months: 1, total_months: 1 }]).select().single();
+        const { error } = await supabase.from("legal_proceedings").insert([{ ...commonData, unpaid_months: 1, total_months: 1 }]).select().maybeSingle();
         if (error) throw error;
         toast({ title: "Başarılı", description: "İcralık başarıyla eklendi." });
       }
@@ -203,6 +207,8 @@ const LegalProceedings = () => {
   const filteredProceedings = useMemo(() => {
     let result = proceedings;
     if (statusFilter !== "all") result = result.filter(p => p.status === statusFilter);
+    if (paymentFilter === "paid") result = result.filter(p => p.status === "İCRA_TAMAMLANDI");
+    if (paymentFilter === "unpaid") result = result.filter(p => p.status !== "İCRA_TAMAMLANDI");
     if (searchTerm.trim()) {
       const term = searchTerm.toLowerCase().trim();
       result = result.filter(p =>
@@ -211,7 +217,7 @@ const LegalProceedings = () => {
       );
     }
     return result;
-  }, [proceedings, statusFilter, searchTerm]);
+  }, [proceedings, statusFilter, searchTerm, paymentFilter]);
 
   if (loading || roleLoading) {
     return (
@@ -233,35 +239,26 @@ const LegalProceedings = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="pr-page">
       <HorizontalNavigation />
-      <div className="p-4 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <AdminBackButton />
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-2">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-blue-200">
-                <Gavel className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">İcralıklar</h1>
-                <p className="text-sm text-gray-500">Hukuki süreçleri yönetin</p>
-              </div>
-            </div>
+      <div className="pr-inner">
+        <div className="pr-crumb"><AdminBackButton/>Hukuk & Sözleşmeler / Hukuki İşlemler</div>
+        <header className="pr-heading"><div><h1>İcralıklar</h1><p>Hukuki süreçleri ve tahsilat durumunu yönetin</p></div><div className="pr-actions">
+          <Button variant="outline" onClick={()=>exportPanelCsv("icraliklar.csv", [["Müşteri","Tutar","Durum","Ödeme durumu","Tarih","Not"],...filteredProceedings.map(p=>[p.customer_name,p.proceeding_amount,statusOptions.find(o=>o.value===p.status)?.label || p.status,p.status === "İCRA_TAMAMLANDI" ? "Ödendi" : "Ödenmemiş",p.created_at,p.notes])])}><Download size={16}/>Dışa aktar</Button>
             <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setEditingProceeding(null); }}>
               <DialogTrigger asChild>
-                <Button className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-md">
+                <Button className="pr-primary">
                   <Plus className="w-4 h-4 mr-2" />
                   Yeni İcralık
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+              <DialogContent className="pr-modal max-w-[640px]">
                 <DialogHeader>
-                  <DialogTitle>{editingProceeding ? "İcralık Düzenle" : "Yeni İcralık Ekle"}</DialogTitle>
+                  <DialogTitle>{editingProceeding ? "İcralık Düzenle" : "Yeni icralık"}</DialogTitle>
+                  <DialogDescription>Hukuki süreç kaydı oluşturun</DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div>
+                <form onSubmit={handleSubmit} className="pr-form-grid">
+                  <div className="pr-full">
                     <Label htmlFor="customer_name">Müşteri Adı</Label>
                     <Input id="customer_name" value={formData.customer_name} onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })} required />
                   </div>
@@ -281,7 +278,7 @@ const LegalProceedings = () => {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div>
+                  <div className="pr-full">
                     <Label htmlFor="notes">Açıklama</Label>
                     <Textarea id="notes" value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} placeholder="İcralık hakkında notlar..." rows={3} />
                   </div>
@@ -293,122 +290,28 @@ const LegalProceedings = () => {
                     <Label>Fatura PDF</Label>
                     <FileUpload onUpload={(url) => setFormData({ ...formData, invoice_pdf_url: url })} currentImage={formData.invoice_pdf_url} accept=".pdf" maxSize={10 * 1024 * 1024} />
                   </div>
-                  <div className="flex justify-end gap-2 pt-2">
-                    <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>İptal</Button>
-                    <Button type="submit">{editingProceeding ? "Güncelle" : "Ekle"}</Button>
+                  <div className="pr-full flex justify-end gap-2 pt-4 border-t">
+                    <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Vazgeç</Button>
+                    <Button type="submit" className="pr-primary">{editingProceeding ? "Güncelle" : "Kaydet"}</Button>
                   </div>
                 </form>
               </DialogContent>
             </Dialog>
           </div>
+        </header>
+        <div className="pr-legal-summary">
+          <div className="pr-legal-total"><div className="flex items-center justify-between"><Scale size={24}/><span className="pr-badge">{getActiveCount()} aktif dosya</span></div><div><p>Toplam icra</p><strong>{proceedings.length.toLocaleString('tr-TR')}</strong></div><div className="pr-total-amount"><p>Toplam tutar</p><strong>₺{formatCurrency(getTotalAmount())}</strong></div><progress className="pr-payment-progress" value={getPaidAmount()} max={getTotalAmount() || 1}/><div className="flex justify-between text-xs"><span>Ödenen %{(getTotalAmount() ? getPaidAmount()/getTotalAmount()*100 : 0).toLocaleString('tr-TR',{maximumFractionDigits:1})}</span><span>Ödenmemiş %{(getTotalAmount() ? getUnpaidAmount()/getTotalAmount()*100 : 0).toLocaleString('tr-TR',{maximumFractionDigits:1})}</span></div></div>
+          <div className="pr-legal-minis">{[
+            {label:'Kesinleşen tutar', amount:getFinalizedAmount(), detail:`${getFinalizedCount()} adet`, icon:ShieldCheck,tone:'mint'},
+            {label:'İtiraz tutarı',amount:getObjectionAmount(),detail:`${getObjectionCount()} adet`,icon:AlertTriangle,tone:'peach'},
+            {label:'Arabuluculuk tutarı',amount:getMediationAmount(),detail:`${getMediationCount()} adet`,icon:Handshake,tone:'lavender'},
+            {label:'Ödenen tutar',amount:getPaidAmount(),detail:`%${(getTotalAmount() ? getPaidAmount()/getTotalAmount()*100 : 0).toLocaleString('tr-TR',{maximumFractionDigits:1})} tahsilat`,icon:TrendingUp,tone:'mint'},
+            {label:'Ödenmemiş tutar',amount:getUnpaidAmount(),detail:`%${(getTotalAmount() ? getUnpaidAmount()/getTotalAmount()*100 : 0).toLocaleString('tr-TR',{maximumFractionDigits:1})} bekliyor`,icon:TrendingDown,tone:'rose'},
+          ].map(item=><div key={item.label} className="pr-legal-mini"><div className="flex justify-between items-start"><span className={`pr-icon pr-${item.tone}`}><item.icon size={18}/></span><span className={`pr-badge pr-${item.tone}`}>{item.detail}</span></div><strong className={`pr-value-${item.tone}`}>₺{formatCurrency(item.amount)}</strong><p>{item.label}</p></div>)}</div>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 mb-6">
-          <Card className="border-0 shadow-sm bg-white">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between mb-2">
-                <Scale className="w-5 h-5 text-blue-500" />
-                <span className="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">{getActiveCount()} aktif</span>
-              </div>
-              <p className="text-2xl font-bold text-gray-900">{proceedings.length}</p>
-              <p className="text-xs text-gray-500 mt-0.5">Toplam İcra</p>
-            </CardContent>
-          </Card>
-          <Card className="border-0 shadow-sm bg-white">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between mb-2">
-                <CircleDollarSign className="w-5 h-5 text-gray-500" />
-              </div>
-              <p className="text-xl font-bold text-gray-900">₺{formatCurrency(getTotalAmount())}</p>
-              <p className="text-xs text-gray-500 mt-0.5">Toplam Tutar</p>
-            </CardContent>
-          </Card>
-          <Card className="border-0 shadow-sm bg-white">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between mb-2">
-                <ShieldCheck className="w-5 h-5 text-teal-500" />
-                <span className="text-xs font-medium text-teal-600 bg-teal-50 px-2 py-0.5 rounded-full">{getFinalizedCount()} adet</span>
-              </div>
-              <p className="text-xl font-bold text-teal-600">₺{formatCurrency(getFinalizedAmount())}</p>
-              <p className="text-xs text-gray-500 mt-0.5">Kesinleşen Tutar</p>
-            </CardContent>
-          </Card>
-          <Card className="border-0 shadow-sm bg-white">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between mb-2">
-                <AlertTriangle className="w-5 h-5 text-amber-500" />
-                <span className="text-xs font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">{getObjectionCount()} adet</span>
-              </div>
-              <p className="text-xl font-bold text-amber-600">₺{formatCurrency(getObjectionAmount())}</p>
-              <p className="text-xs text-gray-500 mt-0.5">İtiraz Tutarı</p>
-            </CardContent>
-          </Card>
-          <Card className="border-0 shadow-sm bg-white">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between mb-2">
-                <Handshake className="w-5 h-5 text-yellow-500" />
-                <span className="text-xs font-medium text-yellow-700 bg-yellow-50 px-2 py-0.5 rounded-full">{getMediationCount()} adet</span>
-              </div>
-              <p className="text-xl font-bold text-yellow-700">₺{formatCurrency(getMediationAmount())}</p>
-              <p className="text-xs text-gray-500 mt-0.5">Arabuluculuk Tutarı</p>
-            </CardContent>
-          </Card>
-          <Card className="border-0 shadow-sm bg-white">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between mb-2">
-                <TrendingUp className="w-5 h-5 text-emerald-500" />
-              </div>
-              <p className="text-xl font-bold text-emerald-600">₺{formatCurrency(getPaidAmount())}</p>
-              <p className="text-xs text-gray-500 mt-0.5">Ödenen Tutar</p>
-            </CardContent>
-          </Card>
-          <Card className="border-0 shadow-sm bg-white">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between mb-2">
-                <TrendingDown className="w-5 h-5 text-red-500" />
-              </div>
-              <p className="text-xl font-bold text-red-600">₺{formatCurrency(getUnpaidAmount())}</p>
-              <p className="text-xs text-gray-500 mt-0.5">Ödenmemiş Tutar</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Search & Filter */}
-        <Card className="border-0 shadow-sm mb-4">
-          <CardContent className="p-4">
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input
-                  placeholder="Müşteri adı veya not ara..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 bg-gray-50 border-gray-200"
-                />
-                {searchTerm && (
-                  <button onClick={() => setSearchTerm("")} className="absolute right-3 top-1/2 -translate-y-1/2">
-                    <X className="w-4 h-4 text-gray-400 hover:text-gray-600" />
-                  </button>
-                )}
-              </div>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full sm:w-56 bg-gray-50 border-gray-200">
-                  <SelectValue placeholder="Durum filtrele" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tüm Durumlar</SelectItem>
-                  {statusOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="mt-2 text-xs text-gray-500">
-              {filteredProceedings.length} / {proceedings.length} kayıt gösteriliyor
-            </div>
-          </CardContent>
-        </Card>
+        <div className="pr-toolbar"><div className="pr-search"><Search/><Input placeholder="Müşteri adı veya not ara..." value={searchTerm} onChange={e=>setSearchTerm(e.target.value)}/></div><Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger className="w-52"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Tüm durumlar</SelectItem>{statusOptions.map(o=><SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}</SelectContent></Select><Select value={paymentFilter} onValueChange={setPaymentFilter}><SelectTrigger className="w-44"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">Ödeme durumu</SelectItem><SelectItem value="paid">Ödendi</SelectItem><SelectItem value="unpaid">Ödenmemiş</SelectItem></SelectContent></Select></div>
+        <div className="pr-filters"><Button variant="outline" aria-pressed={statusFilter==='all'} onClick={()=>setStatusFilter('all')}>Tümü <span className="pr-badge pr-soft">{proceedings.length}</span></Button>{['YENİ_İCRA_TALEBİ','İTİRAZ_ETTİ','ARABULUCULUK_SÜRECİNDE','KESİNLEŞTİ','İCRA_TAMAMLANDI'].map(status=><Button key={status} variant="outline" aria-pressed={statusFilter===status} onClick={()=>setStatusFilter(status)}>{statusOptions.find(o=>o.value===status)?.label}<span className="pr-badge pr-soft">{proceedings.filter(p=>p.status===status).length}</span></Button>)}<small>{filteredProceedings.length} / {proceedings.length} kayıt gösteriliyor</small></div>
 
         {/* Proceedings List - Card-based for mobile */}
         <div className="space-y-3">
@@ -422,66 +325,18 @@ const LegalProceedings = () => {
               </CardContent>
             </Card>
           ) : (
-            filteredProceedings.map((proceeding) => (
-              <Card key={proceeding.id} className="border-0 shadow-sm hover:shadow-md transition-shadow">
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <h3 className="font-semibold text-gray-900 text-base">{proceeding.customer_name}</h3>
-                        <Badge variant="outline" className={`text-[11px] px-2 py-0.5 ${getStatusBadgeColor(proceeding.status)}`}>
-                          {statusOptions.find(opt => opt.value === proceeding.status)?.label}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-4 mt-1">
-                        <span className="text-lg font-bold text-gray-900">₺{formatCurrency(proceeding.proceeding_amount)}</span>
-                        {proceeding.status === "İCRA_TAMAMLANDI" ? (
-                          <span className="flex items-center gap-1 text-xs font-medium text-emerald-600">
-                            <Check className="w-3.5 h-3.5" /> Ödendi
-                          </span>
-                        ) : (
-                          <span className="text-xs font-medium text-red-500">Ödenmemiş</span>
-                        )}
-                      </div>
-                      {proceeding.notes && (
-                        <p className="text-sm text-gray-500 mt-1.5 line-clamp-2">{proceeding.notes}</p>
-                      )}
-                      <div className="flex items-center gap-3 mt-2 flex-wrap">
-                        <span className="text-xs text-gray-400">
-                          {new Date(proceeding.created_at).toLocaleDateString('tr-TR')}
-                        </span>
-                        {proceeding.contract_pdf_url && (
-                          <button
-                            onClick={() => downloadPDF(proceeding.contract_pdf_url!, `${proceeding.customer_name}_sozlesme.pdf`)}
-                            className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
-                          >
-                            <FileText className="w-3.5 h-3.5" /> Sözleşme
-                          </button>
-                        )}
-                        {proceeding.invoice_pdf_url && (
-                          <button
-                            onClick={() => downloadPDF(proceeding.invoice_pdf_url!, `${proceeding.customer_name}_fatura.pdf`)}
-                            className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800"
-                          >
-                            <Download className="w-3.5 h-3.5" /> Fatura
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex gap-1.5 shrink-0">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditDialog(proceeding)}>
-                        <Edit className="w-4 h-4 text-gray-500" />
-                      </Button>
-                      {userProfile?.role === 'admin' && (
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDelete(proceeding.id)}>
-                          <Trash2 className="w-4 h-4 text-red-400" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
+            filteredProceedings.map((proceeding) => {
+              const stage=legalStage(proceeding.status);
+              const statusLabel=statusOptions.find(o=>o.value===proceeding.status)?.label || proceeding.status;
+              const contract=proceeding.contract_pdf_url, invoice=proceeding.invoice_pdf_url;
+              return <article key={proceeding.id} className="pr-legal-row">
+                <span className="pr-avatar">{proceeding.customer_name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toLocaleUpperCase('tr-TR')}</span>
+                <div><div className="flex items-center gap-2 flex-wrap"><h3>{proceeding.customer_name}</h3><span className={`pr-badge ${stage===4 ? 'pr-mint' : stage===2 ? 'pr-peach' : 'pr-soft'}`}>{statusLabel}</span></div>{proceeding.notes && <p className="text-xs text-muted-foreground line-clamp-2 mt-2">{proceeding.notes}</p>}<div className="pr-legal-meta"><span>{new Date(proceeding.created_at).toLocaleDateString('tr-TR')}</span>{contract && <Button variant="link" onClick={()=>downloadPDF(contract,`${proceeding.customer_name}_sozlesme.pdf`)}><FileText size={12}/>Sözleşme</Button>}{invoice && <Button variant="link" onClick={()=>downloadPDF(invoice,`${proceeding.customer_name}_fatura.pdf`)}><Download size={12}/>Fatura</Button>}</div></div>
+                <div className="pr-stage" aria-label={`Süreç: ${statusLabel}`}><div>{[0,1,2,3,4].map(i=><i key={i} className={i<stage ? 'is-done' : i===stage ? 'is-current' : ''}/>)}</div><p>{['Talep','Takip','İtiraz / Arabuluculuk','Kesinleşti','Tahsil'][stage]}</p></div>
+                <div className="pr-legal-money"><strong>₺{formatCurrency(proceeding.proceeding_amount)}</strong><span className={`pr-badge ${stage===4 ? 'pr-mint' : 'pr-rose'}`}>{stage===4 ? 'Ödendi' : 'Ödenmemiş'}</span></div>
+                <div className="pr-actions"><Button variant="ghost" size="icon" className="pr-soft h-9 w-9" title="Düzenle" aria-label="Düzenle" onClick={()=>openEditDialog(proceeding)}><Edit size={15}/></Button>{userProfile?.role === 'admin' && <Button variant="ghost" size="icon" className="pr-rose h-9 w-9" title="Sil" aria-label="Sil" onClick={()=>handleDelete(proceeding.id)}><Trash2 size={15}/></Button>}</div>
+              </article>;
+            })
           )}
         </div>
       </div>

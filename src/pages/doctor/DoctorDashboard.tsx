@@ -1,3 +1,11 @@
+import "../admin/panel-pages.css";
+import "../panel-refresh.css";
+import "./doctor-panel.css";
+import { profileSections, paymentMethodLabel } from "@/lib/panelPresentation";
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import PanelKpi from "@/components/admin/PanelKpi";
 import { useState, useEffect } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import DoctorProfileEditor from "@/components/DoctorProfileEditor";
@@ -16,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { LogOut, Calendar, FileText, User, BarChart3, MessageSquare, Send, Plus, Clock, CheckCircle, FileSignature, Users, Bell, ChevronRight, TrendingUp, Activity, CreditCard, Package, Sparkles, Eye, PenLine, ClipboardList, Phone, UserPlus } from "lucide-react";
+import { LogOut, Calendar, FileText, User, BarChart3, MessageSquare, Send, Plus, Clock, CheckCircle, FileSignature, Users, Bell, ChevronRight, TrendingUp, Activity, CreditCard, Package, Sparkles, Eye, PenLine, ClipboardList, Phone, UserPlus, Menu, ExternalLink, Check, Search, Gift } from "lucide-react";
 import ContractDialog from "@/components/ContractDialog";
 import { PaymentMethodChangeDialog } from "@/components/PaymentMethodChangeDialog";
 import { ClientPortfolio } from "@/components/ClientPortfolio";
@@ -229,7 +237,8 @@ const AppointmentFormComponent = ({ doctorId, onSuccess }: { doctorId: string; o
 };
 
 // Test Results Panel Component
-const TestResultsPanel = ({ specialistId }: { specialistId: string }) => {
+const TestResultsPanel = ({ specialistId, onViewTests }: { specialistId: string; onViewTests: () => void }) => {
+  const [search, setSearch] = useState("");
   const [testResults, setTestResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -284,6 +293,7 @@ const TestResultsPanel = ({ specialistId }: { specialistId: string }) => {
         </div>
       </div>
 
+      <div className="pr-toolbar"><div className="pr-search"><Search/><Input placeholder="Danışan veya test ara..." value={search} onChange={e=>setSearch(e.target.value)}/></div></div>
       {loading ? (
         <div className="p-8 text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-3"></div>
@@ -293,14 +303,15 @@ const TestResultsPanel = ({ specialistId }: { specialistId: string }) => {
         <div className="text-center py-12 px-4">
           <ClipboardList className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-muted-foreground">Henüz test cevabı bulunmamaktadır.</p>
+          <Button variant="outline" className="mt-4" onClick={onViewTests}>Testlerimi Gör</Button>
         </div>
       ) : (
         <div className="divide-y">
-          {testResults.map((result) => (
+          {testResults.filter(result => `${result.patient_name} ${result.tests?.title || ""}`.toLocaleLowerCase("tr-TR").includes(search.toLocaleLowerCase("tr-TR"))).map((result) => (
             <div key={result.id} className="hover:bg-muted/20 transition-colors">
-              <button
+              <Button variant="ghost"
                 onClick={() => setExpandedId(expandedId === result.id ? null : result.id)}
-                className="w-full p-4 flex items-center gap-3 text-left"
+                className="w-full h-auto whitespace-normal p-4 flex items-center gap-3 text-left !rounded-none"
               >
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
                   <User className="w-4 h-4 text-primary" />
@@ -324,7 +335,7 @@ const TestResultsPanel = ({ specialistId }: { specialistId: string }) => {
                   )}
                   <ChevronRight className={`w-4 h-4 text-muted-foreground transition-transform ${expandedId === result.id ? 'rotate-90' : ''}`} />
                 </div>
-              </button>
+              </Button>
 
               {expandedId === result.id && (
                 <div className="px-4 pb-4 ml-12">
@@ -422,6 +433,12 @@ const DoctorDashboard = () => {
   const [blogNotifications, setBlogNotifications] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [isAppointmentOpen, setIsAppointmentOpen] = useState(false);
+  const [appointmentSearch, setAppointmentSearch] = useState("");
+  const [appointmentFilter, setAppointmentFilter] = useState("all");
+  const [supportFilter, setSupportFilter] = useState("all");
+  const [profileTab, setProfileTab] = useState("about");
   const [isCreateTicketOpen, setIsCreateTicketOpen] = useState(false);
   const [isContractDialogOpen, setIsContractDialogOpen] = useState(false);
   const [isPaymentChangeOpen, setIsPaymentChangeOpen] = useState(false);
@@ -840,10 +857,10 @@ const DoctorDashboard = () => {
   const getTicketStatusColor = (status: string) => {
     switch (status) {
       case 'open': return 'bg-blue-100 text-blue-800';
-      case 'in_progress': return 'bg-purple-100 text-purple-800';
-      case 'resolved': return 'bg-green-100 text-green-800';
-      case 'closed': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'in_progress': return 'bg-muted text-muted-foreground';
+      case 'resolved': return 'bg-muted text-primary';
+      case 'closed': return 'bg-muted text-muted-foreground';
+      default: return 'bg-muted text-muted-foreground';
     }
   };
 
@@ -859,11 +876,11 @@ const DoctorDashboard = () => {
 
   const getTicketPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'urgent': return 'bg-red-100 text-red-800';
-      case 'high': return 'bg-orange-100 text-orange-800';
-      case 'medium': return 'bg-yellow-100 text-yellow-800';
-      case 'low': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'urgent': return 'bg-muted text-muted-foreground';
+      case 'high': return 'bg-muted text-muted-foreground';
+      case 'medium': return 'bg-muted text-muted-foreground';
+      case 'low': return 'bg-muted text-primary';
+      default: return 'bg-muted text-muted-foreground';
     }
   };
 
@@ -908,7 +925,7 @@ const DoctorDashboard = () => {
             .from('specialists')
             .select('slug')
             .eq('id', doctor.id)
-            .single();
+            .maybeSingle();
           
           const doctorSlug = slugData?.slug || createDoctorSlug(doctor.name);
           const profileLink = `https://doktorumol.com.tr/${specialtySlug}/${doctorSlug}`;
@@ -971,10 +988,10 @@ const DoctorDashboard = () => {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'confirmed': return 'bg-green-100 text-green-800';
-      case 'cancelled': return 'bg-red-100 text-red-800';
+      case 'confirmed': return 'bg-muted text-primary';
+      case 'cancelled': return 'bg-muted text-muted-foreground';
       case 'completed': return 'bg-blue-100 text-blue-800';
-      default: return 'bg-yellow-100 text-yellow-800';
+      default: return 'bg-muted text-muted-foreground';
     }
   };
 
@@ -1013,390 +1030,38 @@ const DoctorDashboard = () => {
     return <Navigate to="/giris-yap" replace />;
   }
 
+  const sections=profileSections(doctor);
+  const strength=Math.round(sections.filter(section=>section.complete).length/sections.length*100);
+  const profileHref=`/${createSpecialtySlug(doctor.specialty)}/${doctor.slug || createDoctorSlug(doctor.name)}`;
+  const selectTab=(tab: string)=>{setActiveTab(tab);setMenuOpen(false);window.scrollTo({top:0});};
+  const openProfile=(tab: string)=>{setProfileTab(tab);selectTab('profile');};
+  const todayDate=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Istanbul'});
+  const upcoming=appointments.filter(a=>(a.status==='pending' || a.status==='confirmed') && a.appointment_date>=todayDate);
+  const filteredAppointments=appointments.filter(a=>(appointmentFilter==='all' || a.status===appointmentFilter) && `${a.patient_name} ${a.patient_phone} ${a.patient_email}`.toLocaleLowerCase('tr-TR').includes(appointmentSearch.toLocaleLowerCase('tr-TR')));
+  const sidebarNav=<nav className="dp-nav">{sidebarItems.map(item=><Button key={item.id} variant="ghost" className={activeTab===item.id ? 'is-active' : ''} aria-current={activeTab===item.id ? 'page' : undefined} onClick={()=>selectTab(item.id)}><item.icon size={17}/><span>{item.label}</span>{Boolean(item.badge && item.badge>0) && <span className="pr-badge">{item.badge}</span>}</Button>)}</nav>;
+
   return (
-    <div className="min-h-screen bg-muted/30">
-      <HorizontalNavigation />
-      
-      <div className="flex">
-        {/* Sidebar */}
-        <aside className="hidden lg:flex flex-col w-72 min-h-[calc(100vh-64px)] bg-background border-r sticky top-16">
-          {/* Doctor Profile Card */}
-          <div className="p-6 border-b">
-            <div className="flex items-center gap-4">
-              {doctor.profile_picture ? (
-                <img src={doctor.profile_picture} alt={doctor.name} className="w-12 h-12 rounded-full object-cover shadow-lg border-2 border-primary/20" />
-              ) : (
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-primary-foreground font-bold text-lg shadow-lg">
-                  {doctor.name?.charAt(0)?.toUpperCase() || 'D'}
-                </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-foreground truncate text-sm">{doctor.name}</h3>
-                <p className="text-xs text-muted-foreground truncate">{doctor.specialty}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Nav Items */}
-          <nav className="flex-1 p-3 space-y-1">
-            {sidebarItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
-                    isActive
-                      ? 'bg-primary text-primary-foreground shadow-md shadow-primary/25'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                  }`}
-                >
-                  <Icon className="w-5 h-5 flex-shrink-0" />
-                  <span className="flex-1 text-left">{item.label}</span>
-                  {item.badge && item.badge > 0 && (
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                      isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-primary/10 text-primary'
-                    }`}>
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Logout */}
-          <div className="p-3 border-t">
-            <button
-              onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all duration-200"
-            >
-              <LogOut className="w-5 h-5" />
-              <span>Çıkış Yap</span>
-            </button>
-          </div>
-        </aside>
-
-        {/* Main Content */}
-        <main className="flex-1 min-w-0">
-          {/* Top Bar */}
-          <div className="bg-background border-b px-6 lg:px-8 py-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl font-bold text-foreground">
-                  Hoş geldiniz, {doctor.name} 👋
-                </h1>
-                <p className="text-sm text-muted-foreground mt-1">{doctor.specialty} · Uzman Paneli</p>
-              </div>
-              <div className="flex items-center gap-3">
-                {unreadNotifications > 0 && (
-                  <button
-                    onClick={() => setActiveTab('blog')}
-                    className="relative p-2.5 rounded-xl bg-muted hover:bg-muted/80 transition-colors"
-                  >
-                    <Bell className="w-5 h-5 text-foreground" />
-                    <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-xs flex items-center justify-center font-bold">
-                      {unreadNotifications}
-                    </span>
-                  </button>
-                )}
-                <button
-                  onClick={handleLogout}
-                  className="lg:hidden p-2.5 rounded-xl bg-muted hover:bg-muted/80 transition-colors"
-                >
-                  <LogOut className="w-5 h-5 text-foreground" />
-                </button>
-              </div>
-            </div>
-
-            {/* Mobile Nav */}
-            <div className="lg:hidden mt-4 flex gap-2 overflow-x-auto pb-2 -mx-2 px-2">
-              {sidebarItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id)}
-                    className={`flex-shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium transition-all ${
-                      isActive
-                        ? 'bg-primary text-primary-foreground shadow-md'
-                        : 'bg-muted text-muted-foreground'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Content Area */}
-          <div className="p-6 lg:p-8">
-            {!doctor.is_active && <MembershipRequiredBanner />}
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              {/* Dashboard */}
-              <TabsContent value="dashboard" className="mt-0 space-y-6">
-                {/* Stats Row */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-background rounded-2xl border p-5 hover:shadow-lg transition-all duration-300 group cursor-pointer" onClick={() => setActiveTab('appointments')}>
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary transition-all duration-300">
-                        <Calendar className="w-5 h-5 text-primary group-hover:text-primary-foreground" />
-                      </div>
-                      <TrendingUp className="w-4 h-4 text-emerald-500" />
-                    </div>
-                    <p className="text-2xl font-bold text-foreground">{appointments.length}</p>
-                    <p className="text-sm text-muted-foreground mt-1">Toplam Randevu</p>
-                  </div>
-                  <div className="bg-background rounded-2xl border p-5 hover:shadow-lg transition-all duration-300 group">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="w-11 h-11 rounded-xl bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500 transition-all duration-300">
-                        <Clock className="w-5 h-5 text-amber-500 group-hover:text-white" />
-                      </div>
-                      {pendingAppointments > 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold">Bekliyor</span>
-                      )}
-                    </div>
-                    <p className="text-2xl font-bold text-foreground">{pendingAppointments}</p>
-                    <p className="text-sm text-muted-foreground mt-1">Bekleyen Randevular</p>
-                  </div>
-                  <div className="bg-background rounded-2xl border p-5 hover:shadow-lg transition-all duration-300 group">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="w-11 h-11 rounded-xl bg-emerald-500/10 flex items-center justify-center group-hover:bg-emerald-500 transition-all duration-300">
-                        <CheckCircle className="w-5 h-5 text-emerald-500 group-hover:text-white" />
-                      </div>
-                    </div>
-                    <p className="text-2xl font-bold text-foreground">{confirmedAppointments}</p>
-                    <p className="text-sm text-muted-foreground mt-1">Onaylanan Randevular</p>
-                  </div>
-                  <div className="bg-background rounded-2xl border p-5 hover:shadow-lg transition-all duration-300 group">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="w-11 h-11 rounded-xl bg-sky-500/10 flex items-center justify-center group-hover:bg-sky-500 transition-all duration-300">
-                        <Activity className="w-5 h-5 text-sky-500 group-hover:text-white" />
-                      </div>
-                    </div>
-                    <p className="text-2xl font-bold text-foreground">{completedAppointments}</p>
-                    <p className="text-sm text-muted-foreground mt-1">Tamamlanan Randevular</p>
-                  </div>
-                </div>
-
-                {/* Cards Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                  {/* Randevular Kartı */}
-                  <div className="bg-background rounded-2xl border p-6 hover:shadow-lg transition-all duration-300 cursor-pointer group" onClick={() => setActiveTab('appointments')}>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary transition-all duration-300">
-                          <Calendar className="w-6 h-6 text-primary group-hover:text-primary-foreground" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-foreground">Randevular</h3>
-                          <p className="text-xs text-muted-foreground">Yaklaşan randevularınız</p>
-                        </div>
-                      </div>
-                      <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
-                    </div>
-                    {appointments.filter(a => a.status === 'pending' || a.status === 'confirmed').length === 0 ? (
-                      <p className="text-sm text-muted-foreground">Yaklaşan randevunuz yok.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {appointments
-                          .filter(a => a.status === 'pending' || a.status === 'confirmed')
-                          .slice(0, 3)
-                          .map((apt) => (
-                            <div key={apt.id} className="flex items-center gap-3 p-2.5 rounded-xl bg-muted/50">
-                              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                                <User className="w-4 h-4 text-primary" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium text-foreground truncate">{apt.patient_name}</p>
-                                <p className="text-xs text-muted-foreground">{new Date(apt.appointment_date).toLocaleDateString('tr-TR')} · {apt.appointment_time}</p>
-                              </div>
-                              <Badge className={`text-[10px] ${apt.status === 'confirmed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-                                {getStatusText(apt.status)}
-                              </Badge>
-                            </div>
-                          ))}
-                        {appointments.filter(a => a.status === 'pending' || a.status === 'confirmed').length > 3 && (
-                          <p className="text-xs text-primary font-medium text-center pt-1">+{appointments.filter(a => a.status === 'pending' || a.status === 'confirmed').length - 3} daha</p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Blog Yönetimi Kartı */}
-                  <div className="bg-background rounded-2xl border p-6 hover:shadow-lg transition-all duration-300 cursor-pointer group" onClick={() => setActiveTab('blog')}>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-xl bg-violet-500/10 flex items-center justify-center group-hover:bg-violet-500 transition-all duration-300">
-                          <PenLine className="w-6 h-6 text-violet-500 group-hover:text-white" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-foreground">Blog Yazıları</h3>
-                          <p className="text-xs text-muted-foreground">Yayınlarınızı yönetin</p>
-                        </div>
-                      </div>
-                      <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-violet-500 transition-colors" />
-                    </div>
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className="flex-1 bg-muted/50 rounded-xl p-3 text-center">
-                        <p className="text-xl font-bold text-foreground">{blogPosts.length}</p>
-                        <p className="text-[10px] text-muted-foreground">Toplam Yazı</p>
-                      </div>
-                      <div className="flex-1 bg-muted/50 rounded-xl p-3 text-center">
-                        <p className="text-xl font-bold text-emerald-600">{blogPosts.filter(b => b.status === 'published').length}</p>
-                        <p className="text-[10px] text-muted-foreground">Yayında</p>
-                      </div>
-                      <div className="flex-1 bg-muted/50 rounded-xl p-3 text-center">
-                        <p className="text-xl font-bold text-amber-600">{blogPosts.filter(b => b.status === 'pending' || b.status === 'draft').length}</p>
-                        <p className="text-[10px] text-muted-foreground">Bekleyen</p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setActiveTab('blog'); }}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 text-white text-sm font-medium hover:from-violet-600 hover:to-purple-700 transition-all shadow-md shadow-violet-500/20"
-                    >
-                      <Sparkles className="w-4 h-4" />
-                      Yapay Zeka ile Blog Oluştur
-                    </button>
-                  </div>
-
-                  {/* Aboneliğim Kartı */}
-                  <div className="bg-background rounded-2xl border p-6 hover:shadow-lg transition-all duration-300 cursor-pointer group" onClick={() => setActiveTab('subscription')}>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center group-hover:bg-emerald-500 transition-all duration-300">
-                          <CreditCard className="w-6 h-6 text-emerald-500 group-hover:text-white" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-foreground">Aboneliğim</h3>
-                          <p className="text-xs text-muted-foreground">Ödeme durumunuz</p>
-                        </div>
-                      </div>
-                      <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-emerald-500 transition-colors" />
-                    </div>
-                    {contracts.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">Aktif aboneliğiniz yok.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-4 mb-3">
-                          <div className="flex-1 bg-muted/50 rounded-xl p-3 text-center">
-                            <p className="text-xl font-bold text-foreground">{contracts.length}</p>
-                            <p className="text-[10px] text-muted-foreground">Toplam</p>
-                          </div>
-                          <div className="flex-1 bg-muted/50 rounded-xl p-3 text-center">
-                            <p className="text-xl font-bold text-amber-600">{contracts.filter(c => c.status === 'pending').length}</p>
-                            <p className="text-[10px] text-muted-foreground">Bekleyen</p>
-                          </div>
-                          <div className="flex-1 bg-muted/50 rounded-xl p-3 text-center">
-                            <p className="text-xl font-bold text-emerald-600">{contracts.filter(c => c.status === 'approved').length}</p>
-                            <p className="text-[10px] text-muted-foreground">Onaylı</p>
-                          </div>
-                        </div>
-                        {contracts.slice(0, 2).map((order: any) => (
-                          <div key={order.id} className="flex items-center justify-between p-2.5 rounded-xl bg-muted/50">
-                            <div className="flex items-center gap-2">
-                              <Package className="w-4 h-4 text-muted-foreground" />
-                              <span className="text-sm font-medium text-foreground truncate">{order.package_name}</span>
-                            </div>
-                            <Badge className={`text-[10px] ${
-                              order.status === 'approved' ? 'bg-emerald-100 text-emerald-700' :
-                              order.status === 'pending' ? 'bg-amber-100 text-amber-700' :
-                              'bg-sky-100 text-sky-700'
-                            }`}>
-                              {order.status === 'approved' ? 'Onaylandı' : order.status === 'pending' ? 'Bekleyen' : 'Tamamlandı'}
-                            </Badge>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Danışan Portföyü Kartı */}
-                  <div className="bg-background rounded-2xl border p-6 hover:shadow-lg transition-all duration-300 cursor-pointer group" onClick={() => setActiveTab('portfolio')}>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-xl bg-sky-500/10 flex items-center justify-center group-hover:bg-sky-500 transition-all duration-300">
-                          <Users className="w-6 h-6 text-sky-500 group-hover:text-white" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-foreground">Danışan Portföyü</h3>
-                          <p className="text-xs text-muted-foreground">Danışanlarınızı yönetin</p>
-                        </div>
-                      </div>
-                      <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-sky-500 transition-colors" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">Danışan portföyünüze erişmek için tıklayın.</p>
-                  </div>
-
-                  {/* Hızlı Erişim Kartı */}
-                  <div className="bg-background rounded-2xl border p-6 hover:shadow-lg transition-all duration-300">
-                    <h3 className="font-semibold text-foreground mb-4">Hızlı Erişim</h3>
-                    <div className="space-y-2">
-                      {[
-                        { label: 'Randevu Ekle', icon: Plus, tab: 'appointments', color: 'text-primary bg-primary/10' },
-                        { label: 'Destek Talebi', icon: MessageSquare, tab: 'support', color: 'text-orange-500 bg-orange-500/10' },
-                        { label: 'Profil Düzenle', icon: User, tab: 'profile', color: 'text-sky-500 bg-sky-500/10' },
-                      ].map((link) => (
-                        <button
-                          key={link.tab}
-                          onClick={() => setActiveTab(link.tab)}
-                          className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-muted transition-colors text-left"
-                        >
-                          <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${link.color}`}>
-                            <link.icon className="w-4 h-4" />
-                          </div>
-                          <span className="text-sm font-medium text-foreground">{link.label}</span>
-                          <ChevronRight className="w-4 h-4 text-muted-foreground ml-auto" />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Bildirimler Kartı */}
-                  {blogNotifications.length > 0 && (
-                    <div className="bg-background rounded-2xl border p-6 hover:shadow-lg transition-all duration-300">
-                      <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
-                        <Bell className="w-5 h-5 text-primary" />
-                        Bildirimler
-                        {unreadNotifications > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-destructive text-destructive-foreground text-xs font-bold">{unreadNotifications}</span>
-                        )}
-                      </h3>
-                      <div className="space-y-2">
-                        {blogNotifications.slice(0, 3).map((notification) => (
-                          <div
-                            key={notification.id}
-                            className={`p-3 rounded-xl border transition-all cursor-pointer ${
-                              notification.read ? 'bg-muted/50 border-transparent' : 'bg-primary/5 border-primary/20'
-                            }`}
-                            onClick={() => {
-                              window.open(`/blog/${notification.slug}`, '_blank');
-                              if (!notification.read) markBlogNotificationAsRead(notification.id);
-                            }}
-                          >
-                            <div className="flex items-start gap-2">
-                              {!notification.read && <span className="w-2 h-2 rounded-full bg-primary mt-1.5 flex-shrink-0" />}
-                              <div className="min-w-0">
-                                <p className="text-sm font-medium text-foreground truncate">{notification.title}</p>
-                                <p className="text-xs text-muted-foreground mt-1">
-                                  {new Date(notification.created_at).toLocaleDateString('tr-TR')}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
+    <div className="pr-page dp-page">
+      <div className="dp-layout">
+        <aside className="dp-sidebar"><a href="/"><img src="/logo.webp" alt="Doktorum Ol" className="dp-logo"/></a><div className="dp-user"><span className="pr-avatar">{doctor.profile_picture ? <img src={doctor.profile_picture} alt={doctor.name}/> : doctor.name?.split(/\s+/).slice(0,2).map((w:string)=>w[0]).join('')}</span><div><h3>{doctor.name}</h3><p>{doctor.specialty}</p></div></div><div className="dp-strength"><div><span>Profil gücü</span><strong>%{strength}</strong></div><progress className="pr-payment-progress" max={100} value={strength}/></div>{sidebarNav}<div className="dp-sidebar-bottom"><Button variant="ghost" asChild><a href={profileHref} target="_blank" rel="noopener noreferrer"><ExternalLink size={16}/>Profilimi görüntüle</a></Button><Button variant="ghost" className="text-destructive" onClick={handleLogout}><LogOut size={16}/>Çıkış Yap</Button></div></aside>
+        <main className="dp-main">
+          <header className="dp-topbar"><Button variant="ghost" size="icon" className="dp-hamburger" title="Menü" aria-label="Menü" onClick={()=>setMenuOpen(true)}><Menu size={20}/></Button><img src="/logo.webp" alt="Doktorum Ol" className="dp-mobile-logo"/><div className="dp-greeting"><h2>Hoş geldiniz, {doctor.name?.split(' ')[0]}</h2><p>{doctor.specialty} · Uzman Paneli</p></div><nav className="dp-site-nav">{[['/','Anasayfa'],['/uzmanlar','Uzmanlar'],['/kayit-linki','Fiyatlandırma'],['/blog','Blog'],['/iletisim','İletişim']].map(([href,label])=><a key={href} href={href}>{label}</a>)}</nav><div className="pr-actions"><Button variant="outline" size="icon" title="Bildirimler" aria-label="Bildirimler" onClick={()=>selectTab('blog')} className="relative h-9 w-9"><Bell size={17}/>{unreadNotifications>0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive"/>}</Button><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="dp-avatar-menu"><span className="pr-avatar">{doctor.profile_picture ? <img src={doctor.profile_picture} alt=""/> : doctor.name?.[0]}</span><span>{doctor.name}</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={()=>selectTab('profile')}>Profil Düzenle</DropdownMenuItem><DropdownMenuItem onSelect={()=>selectTab('subscription')}>Aboneliğim</DropdownMenuItem><DropdownMenuItem onSelect={handleLogout}>Çıkış Yap</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div></header>
+          <div className="dp-content">
+            {!doctor.is_active && <MembershipRequiredBanner/>}
+            <Tabs value={activeTab} onValueChange={selectTab}>
+              <TabsContent value="dashboard" className="mt-0">
+                <div className="dp-page-title"><div><h1>Gösterge Paneli</h1><p>Bugün {appointments.filter(a=>a.appointment_date===todayDate && a.status!=='cancelled').length} randevunuz var, profiliniz %{strength} tamamlandı.</p></div><div className="pr-actions"><Button variant="outline" onClick={()=>selectTab('blog')}><PenLine size={16}/>Blog Yaz</Button><Button className="pr-primary" onClick={()=>setIsAppointmentOpen(true)}><Plus size={16}/>Randevu Ekle</Button></div></div>
+                <div className="pr-kpis"><PanelKpi label="Toplam Randevu" value={appointments.length} detail="Tüm randevular" icon={Calendar}/><PanelKpi label="Bekleyen" value={pendingAppointments} detail="Onay bekliyor" icon={Clock} tone="peach"/><PanelKpi label="Onaylanan" value={confirmedAppointments} detail="Onaylanan randevular" icon={CheckCircle} tone="mint"/><PanelKpi label="Tamamlanan" value={completedAppointments} detail="Tüm zamanlar" icon={Activity} tone="lavender"/></div>
+                <div className="dp-dashboard-top"><section className="pr-card"><div className="pr-card-head"><div className="flex items-center gap-10"><span className="pr-icon"><Calendar size={18}/></span><div><h3>Yaklaşan Randevular</h3><p>{new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long',timeZone:'Europe/Istanbul'})}</p></div></div><Button variant="link" size="sm" onClick={()=>selectTab('appointments')}>Tümü<ChevronRight size={14}/></Button></div><div className="dp-card-body">{upcoming.length===0 ? <div className="pr-empty"><Calendar/><p>Yaklaşan randevunuz yok</p></div> : upcoming.slice(0,3).map(a=><div key={a.id} className="dp-appointment-row"><span className="dp-appointment-time">{a.appointment_time?.slice(0,5)}</span><span className="pr-avatar">{a.patient_name?.split(' ').map((w:string)=>w[0]).slice(0,2).join('')}</span><div className="flex-1"><h4>{a.patient_name}</h4><p>{new Date(a.appointment_date).toLocaleDateString('tr-TR')} · {a.appointment_type==='online' ? 'Online' : 'Yüz yüze'}</p></div><span className={`pr-badge ${a.status==='confirmed' ? 'pr-mint' : 'pr-peach'}`}>{getStatusText(a.status)}</span></div>)}</div></section><section className="pr-card"><div className="pr-card-head"><div><h3>Profil Gücü</h3><p>Profilinizdeki bilgilerin tamamlanma durumu</p></div><User size={18}/></div><div className="dp-card-body"><svg viewBox="0 0 120 120" className="dp-ring" aria-label={`Profil gücü yüzde ${strength}`}><circle cx="60" cy="60" r="48"/><circle cx="60" cy="60" r="48" strokeDasharray={`${strength*3.016} 301.6`}/><text x="60" y="67" textAnchor="middle">%{strength}</text></svg><div className="dp-checklist">{sections.map(section=><Button key={section.label} variant="ghost" className={section.complete ? 'is-complete' : ''} onClick={()=>openProfile(section.tab)}>{section.complete ? <Check/> : <Plus/>}{section.label}</Button>)}</div></div></section></div>
+                <div className="dp-dashboard-three"><section className="pr-card"><div className="pr-card-head"><div className="flex items-center gap-3"><span className="pr-icon"><PenLine size={18}/></span><div><h3>Blog Yazıları</h3><p>Yayınlarınızı yönetin</p></div></div><Button variant="ghost" size="icon" onClick={()=>selectTab('blog')} aria-label="Blog Yönetimi"><ChevronRight size={16}/></Button></div><div className="dp-card-body"><div className="dp-mini-stats"><div><strong>{blogPosts.length}</strong><small>Toplam</small></div><div><strong className="pr-value-mint">{blogPosts.filter(b=>b.status==='published').length}</strong><small>Yayında</small></div><div><strong className="pr-value-peach">{blogPosts.filter(b=>b.status==='pending' || b.status==='draft').length}</strong><small>Bekleyen</small></div></div><Button className="pr-ai w-full text-xs" onClick={()=>selectTab('blog')}><Sparkles size={15}/>Yapay Zeka ile Blog Oluştur</Button></div></section>
+                <section className="pr-card"><div className="pr-card-head"><div className="flex items-center gap-3"><span className="pr-icon pr-mint"><Users size={18}/></span><div><h3>Danışan Portföyü</h3><p>{new Date().getFullYear()} yönlendirmeleri</p></div></div><Button variant="ghost" size="icon" onClick={()=>selectTab('portfolio')} aria-label="Danışan Portföyü"><ChevronRight size={16}/></Button></div><div className="dp-card-body"><ClientPortfolio specialistId={doctor.id} compact/></div></section>
+                <section className="pr-card"><div className="pr-card-head"><div className="flex items-center gap-3"><span className="pr-icon pr-peach"><CreditCard size={18}/></span><div><h3>Aboneliğim</h3><p>Ödeme durumunuz</p></div></div><Button variant="ghost" size="icon" onClick={()=>selectTab('subscription')} aria-label="Aboneliğim"><ChevronRight size={16}/></Button></div><div className="dp-card-body">{contracts[0] && <div className="pr-soft rounded-xl p-3 mb-3 text-xs font-semibold">{orderPackageDisplayName(contracts[0].package_name,contracts[0].amount)}<p className="mt-1 text-muted-foreground">₺{contracts[0].amount?.toLocaleString('tr-TR')}</p></div>}<div className="dp-mini-stats"><div><strong>{contracts.length}</strong><small>Toplam</small></div><div><strong className="pr-value-peach">{contracts.filter(c=>c.status==='pending').length}</strong><small>Bekleyen</small></div><div><strong className="pr-value-mint">{contracts.filter(c=>c.status==='approved' || c.status==='completed').length}</strong><small>Onaylı</small></div></div>{contracts.length===0 && <p className="text-xs text-muted-foreground">Aktif aboneliğiniz yok</p>}</div></section></div>
+                <section className="pr-card"><div className="pr-card-head"><h3>Hızlı Erişim</h3></div><div className="dp-quick">{[{label:'Randevu Ekle',icon:Calendar,action:()=>setIsAppointmentOpen(true)},{label:'AI ile Blog',icon:Sparkles,action:()=>selectTab('blog')},{label:'Destek Talebi',icon:MessageSquare,action:()=>{selectTab('support');setIsCreateTicketOpen(true);}},{label:'Profil Düzenle',icon:User,action:()=>selectTab('profile')},{label:'Uzman Davet Et',icon:Gift,action:()=>selectTab('referrals')}].map(item=><Button key={item.label} variant="outline" onClick={item.action}><item.icon size={18}/><span>{item.label}</span><ChevronRight size={14} className="ml-auto"/></Button>)}</div></section>
+                {blogNotifications.length>0 && <section className="pr-card mt-5"><div className="pr-card-head"><h3>Bildirimler</h3><span className="pr-badge pr-soft">{unreadNotifications} yeni</span></div><div className="dp-card-body">{blogNotifications.slice(0,3).map(notification=><Button key={notification.id} variant="ghost" className="w-full justify-start h-auto whitespace-normal py-3" onClick={()=>{window.open(`/blog/${notification.slug}`,'_blank');if(!notification.read)markBlogNotificationAsRead(notification.id);}}><Bell size={15}/>{notification.title}</Button>)}</div></section>}
               </TabsContent>
 
               {/* Appointments */}
-              <TabsContent value="appointments" className="mt-0">
+              <TabsContent value="appointments" className="mt-0 dp-section">
                 <div className="space-y-4">
                   {/* Header */}
                   <div className="bg-background rounded-2xl border p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -1406,12 +1071,12 @@ const DoctorDashboard = () => {
                     </div>
                     <Dialog>
                       <DialogTrigger asChild>
-                        <Button size="sm" className="rounded-xl">
+                        <Button size="sm" className="rounded-xl pr-primary">
                           <Plus className="w-4 h-4 mr-1.5" />
                           Randevu Ekle
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="max-w-2xl">
+                      <DialogContent className="pr-modal max-w-[600px]">
                         <DialogHeader>
                           <DialogTitle>Yeni Randevu Ekle</DialogTitle>
                           <DialogDescription>Profilinize yeni bir randevu ekleyin.</DialogDescription>
@@ -1424,8 +1089,8 @@ const DoctorDashboard = () => {
                   {/* Stats Row */}
                   <div className="grid grid-cols-3 gap-3">
                     {[
-                      { label: 'Bekleyen', count: appointments.filter(a => a.status === 'pending').length, color: 'bg-amber-500/10 text-amber-600' },
-                      { label: 'Onaylı', count: appointments.filter(a => a.status === 'confirmed').length, color: 'bg-emerald-500/10 text-emerald-600' },
+                      { label: 'Bekleyen', count: appointments.filter(a => a.status === 'pending').length, color: 'bg-muted0/10 text-muted-foreground' },
+                      { label: 'Onaylı', count: appointments.filter(a => a.status === 'confirmed').length, color: 'bg-muted0/10 text-primary' },
                       { label: 'Tamamlanan', count: appointments.filter(a => a.status === 'completed').length, color: 'bg-primary/10 text-primary' },
                     ].map((stat) => (
                       <div key={stat.label} className="bg-background rounded-xl border p-3 text-center">
@@ -1450,7 +1115,7 @@ const DoctorDashboard = () => {
                             .from('specialists')
                             .select('*')
                             .eq('id', doctor.id)
-                            .single();
+                            .maybeSingle();
                           if (updatedDoctor) setDoctor(updatedDoctor);
                         }}
                       />
@@ -1462,14 +1127,15 @@ const DoctorDashboard = () => {
                     <div className="p-4 border-b">
                       <h3 className="text-sm font-semibold text-foreground">Randevular</h3>
                     </div>
-                    {appointments.length === 0 ? (
+                    <div className="dp-appointment-filters"><Input placeholder="Danışan ara..." value={appointmentSearch} onChange={e=>setAppointmentSearch(e.target.value)}/><Select value={appointmentFilter} onValueChange={setAppointmentFilter}><SelectTrigger className="w-44"><SelectValue/></SelectTrigger><SelectContent>{[["all","Tümü"],["pending","Bekleyen"],["confirmed","Onaylı"],["completed","Tamamlanan"],["cancelled","İptal"]].map(([value,label])=><SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
+                    {filteredAppointments.length === 0 ? (
                       <div className="text-center py-10 px-4">
                         <Calendar className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
                         <p className="text-sm text-muted-foreground">Henüz randevunuz bulunmamaktadır.</p>
                       </div>
                     ) : (
-                      <div className="divide-y">
-                        {appointments.map((appointment) => (
+                      <div className="divide-y dp-appointments-list">
+                        {filteredAppointments.map((appointment) => (
                           <div key={appointment.id} className="p-4 hover:bg-muted/20 transition-colors">
                             <div className="flex items-center gap-3">
                               <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -1492,7 +1158,7 @@ const DoctorDashboard = () => {
                               <div className="flex items-center gap-1.5 flex-shrink-0">
                                 {appointment.status === 'pending' && (
                                   <>
-                                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700" onClick={() => updateAppointmentStatus(appointment.id, 'confirmed')}>
+                                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-primary hover:bg-muted hover:text-primary" onClick={() => updateAppointmentStatus(appointment.id, 'confirmed')}>
                                       <CheckCircle className="w-3.5 h-3.5 mr-1" />
                                       Onayla
                                     </Button>
@@ -1518,7 +1184,7 @@ const DoctorDashboard = () => {
               </TabsContent>
 
               {/* Contracts */}
-              <TabsContent value="contracts" className="mt-0">
+              <TabsContent value="contracts" className="mt-0 dp-section">
                 <div className="bg-background rounded-2xl border">
                   <div className="p-6 border-b">
                     <h2 className="text-xl font-bold text-foreground">Sözleşmeler</h2>
@@ -1553,19 +1219,19 @@ const DoctorDashboard = () => {
                       return (
                         <div className="rounded-xl border p-5 hover:shadow-md transition-all">
                           <div className="flex items-start gap-4">
-                            <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
-                              <FileSignature className="w-5 h-5 text-emerald-500" />
+                            <div className="w-10 h-10 rounded-full bg-muted0/10 flex items-center justify-center flex-shrink-0">
+                              <FileSignature className="w-5 h-5 text-primary" />
                             </div>
                             <div className="flex-1">
                               <div className="flex items-center gap-3 mb-2">
                                 <h3 className="font-semibold text-foreground">{firstContract.customer_name}</h3>
-                                <Badge className="bg-emerald-100 text-emerald-700 text-xs">Geçerli Sözleşme</Badge>
+                                <Badge className="bg-muted text-primary text-xs">Geçerli Sözleşme</Badge>
                               </div>
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm text-muted-foreground">
-                                <p>📦 {firstContract.package_name} · ₺{firstContract.amount}</p>
-                                <p>💳 {firstContract.payment_method}</p>
-                                <p>📧 {firstContract.customer_email}</p>
-                                <p>📅 Sözleşme Tarihi: {new Date(firstContract.created_at).toLocaleDateString('tr-TR')}</p>
+                                <p>{orderPackageDisplayName(firstContract.package_name,firstContract.amount)} · ₺{firstContract.amount}</p>
+                                <p>{paymentMethodLabel(firstContract.payment_method)}</p>
+                                <p>{firstContract.customer_email}</p>
+                                <p>Sözleşme Tarihi: {new Date(firstContract.created_at).toLocaleDateString('tr-TR')}</p>
                               </div>
                               <div className="flex gap-2 mt-4">
                                 <Button size="sm" variant="outline" className="rounded-lg" onClick={() => openContractDialog(firstContract, 'preInfo')}>
@@ -1587,7 +1253,7 @@ const DoctorDashboard = () => {
               </TabsContent>
 
               {/* Referrals */}
-              <TabsContent value="referrals" className="mt-0">
+              <TabsContent value="referrals" className="mt-0 dp-section">
                 <div className="bg-background rounded-2xl border">
                   <div className="p-6 border-b">
                     <h2 className="text-xl font-bold text-foreground">Davetlerim</h2>
@@ -1600,7 +1266,7 @@ const DoctorDashboard = () => {
               </TabsContent>
 
               {/* Support */}
-              <TabsContent value="support" className="mt-0">
+              <TabsContent value="support" className="mt-0 dp-section">
                 <div className="bg-background rounded-2xl border">
                   <div className="p-6 border-b flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
@@ -1609,12 +1275,12 @@ const DoctorDashboard = () => {
                     </div>
                     <Dialog open={isCreateTicketOpen} onOpenChange={setIsCreateTicketOpen}>
                       <DialogTrigger asChild>
-                        <Button className="rounded-xl">
+                        <Button className="rounded-xl pr-primary">
                           <Plus className="w-4 h-4 mr-2" />
                           Yeni Talep
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="max-w-2xl">
+                      <DialogContent className="pr-modal max-w-[600px]">
                         <DialogHeader>
                           <DialogTitle>Yeni Destek Talebi</DialogTitle>
                           <DialogDescription>Destek ekibimize ulaşın. En kısa sürede yanıtlanacaktır.</DialogDescription>
@@ -1666,7 +1332,8 @@ const DoctorDashboard = () => {
                     </Dialog>
                   </div>
                   <div className="p-6">
-                    {supportTickets.length === 0 ? (
+                    <div className="pr-actions mb-5">{[["all","Tümü"],["open","Açık"],["in_progress","İşlemde"],["resolved","Çözüldü"],["closed","Kapalı"]].map(([value,label])=><Button key={value} variant={supportFilter===value ? "default" : "outline"} size="sm" onClick={()=>setSupportFilter(value)}>{label}</Button>)}</div>
+                    {supportTickets.filter(ticket=>supportFilter==="all" || ticket.status===supportFilter).length === 0 ? (
                       <div className="text-center py-12">
                         <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
                           <MessageSquare className="w-8 h-8 text-muted-foreground" />
@@ -1676,7 +1343,7 @@ const DoctorDashboard = () => {
                       </div>
                     ) : (
                       <div className="space-y-3">
-                        {supportTickets.map((ticket) => (
+                        {supportTickets.filter(ticket=>supportFilter==="all" || ticket.status===supportFilter).map((ticket) => (
                           <div key={ticket.id} className="rounded-xl border p-5 hover:shadow-md transition-all">
                             <div className="flex items-center gap-3 mb-3">
                               <h3 className="font-semibold text-foreground">{ticket.title}</h3>
@@ -1700,14 +1367,14 @@ const DoctorDashboard = () => {
               </TabsContent>
 
               {/* Blog */}
-              <TabsContent value="blog" className="mt-0">
+              <TabsContent value="blog" className="mt-0 dp-section">
                 <div className="bg-background rounded-2xl border">
                   <DoctorBlogManagement doctorId={doctor.id} doctorName={doctor.name} doctorSpecialty={doctor.specialty} />
                 </div>
               </TabsContent>
 
               {/* Subscription / Aboneliğim */}
-              <TabsContent value="subscription" className="mt-0">
+              <TabsContent value="subscription" className="mt-0 dp-section">
                 <div className="bg-background rounded-2xl border">
                   <div className="p-6 border-b">
                     <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -1736,6 +1403,7 @@ const DoctorDashboard = () => {
                     </div>
                   </div>
                   <div className="p-6">
+                    {contracts[0] && <div className="dp-subscription-hero"><div><span className="pr-badge">{contracts[0].status === "pending" ? "Bekleyen" : "Onaylandı"}</span><h3>{orderPackageDisplayName(contracts[0].package_name,contracts[0].amount)}</h3><strong>₺{contracts[0].amount?.toLocaleString("tr-TR")}</strong><p>{paymentMethodLabel(contracts[0].payment_method)} · {new Date(contracts[0].created_at).toLocaleDateString("tr-TR")}</p></div>{contracts[0].package_features?.length > 0 && <ul>{contracts[0].package_features.map((feature:string)=><li key={feature} className="flex gap-2"><Check size={14}/>{feature}</li>)}</ul>}</div>}
                     {contracts.length === 0 ? (
                       <div className="text-center py-12">
                         <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
@@ -1744,7 +1412,7 @@ const DoctorDashboard = () => {
                         <p className="text-muted-foreground">Henüz abonelik siparişiniz bulunmamaktadır.</p>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                      <div className="dp-subscription-history">
                         {(() => {
                           // Aynı ay için onaylı/tamamlanmış sipariş varsa, o ayın bekleyen siparişlerini gizle
                           const paidMonths = new Set(
@@ -1760,10 +1428,10 @@ const DoctorDashboard = () => {
                           });
                         })().map((order: any) => {
                           const statusConfig: Record<string, { label: string; className: string }> = {
-                            pending: { label: 'Bekleyen', className: 'bg-amber-100 text-amber-700 border-amber-200' },
-                            approved: { label: 'Onaylandı', className: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-                            completed: { label: 'Tamamlandı', className: 'bg-sky-100 text-sky-700 border-sky-200' },
-                            cancelled: { label: 'İptal', className: 'bg-red-100 text-red-700 border-red-200' },
+                            pending: { label: 'Bekleyen', className: 'bg-muted text-muted-foreground border-amber-200' },
+                            approved: { label: 'Onaylandı', className: 'bg-muted text-primary border-emerald-200' },
+                            completed: { label: 'Tamamlandı', className: 'bg-muted text-muted-foreground border-sky-200' },
+                            cancelled: { label: 'İptal', className: 'bg-muted text-muted-foreground border-red-200' },
                           };
                           const status = statusConfig[order.status] || statusConfig.pending;
 
@@ -1780,7 +1448,7 @@ const DoctorDashboard = () => {
                               </div>
 
                               {/* Package Info */}
-                              <h3 className="font-semibold text-foreground mb-1">{order.package_name}</h3>
+                              <h3 className="font-semibold text-foreground mb-1">{orderPackageDisplayName(order.package_name,order.amount)}</h3>
                               <p className="text-xs text-muted-foreground mb-3">{order.package_type}</p>
 
                               {/* Price */}
@@ -1807,19 +1475,19 @@ const DoctorDashboard = () => {
               </TabsContent>
 
               {/* Test Results */}
-              <TabsContent value="test-results" className="mt-0">
-                <TestResultsPanel specialistId={doctor.id} />
+              <TabsContent value="test-results" className="mt-0 dp-section">
+                <TestResultsPanel specialistId={doctor.id} onViewTests={()=>openProfile("tests")} />
               </TabsContent>
 
               {/* Portfolio */}
-              <TabsContent value="portfolio" className="mt-0">
+              <TabsContent value="portfolio" className="mt-0 dp-section">
                 <div className="bg-background rounded-2xl border p-6">
                   <ClientPortfolio specialistId={doctor.id} />
                 </div>
               </TabsContent>
 
               {/* Profile */}
-              <TabsContent value="profile" className="mt-0">
+              <TabsContent value="profile" className="mt-0 dp-section">
                 <div className="bg-background rounded-2xl border">
                   <ErrorBoundary
                     fallback={
@@ -1827,16 +1495,16 @@ const DoctorDashboard = () => {
                         <p className="text-sm text-muted-foreground">
                           Profil düzenleyici yüklenirken bir sorun oluştu. Lütfen sayfayı yenileyin.
                         </p>
-                        <button
+                        <Button variant="ghost"
                           className="inline-flex items-center rounded-md bg-primary text-primary-foreground px-4 py-2 text-sm font-medium shadow hover:opacity-90"
                           onClick={() => window.location.reload()}
                         >
                           Sayfayı Yenile
-                        </button>
+                        </Button>
                       </div>
                     }
                   >
-                    <DoctorProfileEditor />
+                    <DoctorProfileEditor initialTab={profileTab} onNavigate={selectTab} />
                   </ErrorBoundary>
                 </div>
               </TabsContent>
@@ -1845,6 +1513,9 @@ const DoctorDashboard = () => {
         </main>
       </div>
 
+      <nav className="dp-bottom-nav">{[{id:"dashboard",label:"Panel",icon:BarChart3},{id:"appointments",label:"Randevular",icon:Calendar},{id:"blog",label:"Blog",icon:PenLine},{id:"profile",label:"Profil",icon:User},{id:"menu",label:"Menü",icon:Menu}].map(item=><Button key={item.id} variant="ghost" className={activeTab===item.id ? "is-active" : ""} onClick={()=>item.id==="menu" ? setMenuOpen(true) : selectTab(item.id)}><item.icon size={18}/>{item.label}</Button>)}</nav>
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}><SheetContent side="left" className="dp-mobile-drawer"><SheetHeader><SheetTitle>Uzman Paneli</SheetTitle></SheetHeader>{sidebarNav}<div className="dp-sidebar-bottom"><Button variant="ghost" asChild><a href={profileHref} target="_blank" rel="noopener noreferrer"><ExternalLink size={16}/>Profilimi görüntüle</a></Button><Button variant="ghost" onClick={handleLogout}><LogOut size={16}/>Çıkış Yap</Button></div></SheetContent></Sheet>
+      <Dialog open={isAppointmentOpen} onOpenChange={setIsAppointmentOpen}><DialogContent className="pr-modal max-w-[600px]"><DialogHeader><DialogTitle>Yeni Randevu Ekle</DialogTitle><DialogDescription>Profilinize yeni bir randevu ekleyin.</DialogDescription></DialogHeader><AppointmentFormComponent doctorId={doctor.id} onSuccess={()=>{setIsAppointmentOpen(false);fetchAppointments(doctor.id);}}/></DialogContent></Dialog>
       <PaymentMethodChangeDialog
         open={isPaymentChangeOpen}
         onClose={() => setIsPaymentChangeOpen(false)}

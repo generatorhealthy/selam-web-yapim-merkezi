@@ -6,3 +6,4 @@
 - SpecialistManagement, ClientReferrals, ClientCalendar and MetaLeads share panel-pages.css and PanelKpi; preserve existing query, notification and role gates when changing their presentation — visual updates must not change business behavior.
 
 - LoginPage: login-page.css owns presentation; preserve email/SMS/reset handlers and session routing, with InputOTP for six-digit entry — redesigns must not change authentication behavior.
+- CustomerManagement, LegalProceedings, UzmanApplications and the web specialist panel use scoped panel-refresh.css; keep existing storage, notification and role gates unchanged so visual refreshes cannot alter billing or access.

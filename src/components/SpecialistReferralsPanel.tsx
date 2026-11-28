@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Copy, Users, CheckCircle2, Gift, Share2, UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
 interface Referred {
@@ -251,7 +252,7 @@ export default function SpecialistReferralsPanel({ variant = "web" }: Props) {
   return (
     <div className="space-y-6">
       {/* Davet Kodu Kartı */}
-      <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-6 text-white">
+      <div className="dp-referral-hero">
         <div className="flex items-center gap-2 mb-4">
           <Gift className="w-5 h-5" />
           <span className="text-sm font-bold uppercase tracking-wider opacity-90">Davet Kodun</span>
@@ -262,27 +263,27 @@ export default function SpecialistReferralsPanel({ variant = "web" }: Props) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex-1">
               <div className="text-4xl font-extrabold tracking-wider">{code}</div>
-              <p className="text-sm opacity-80 mt-2 break-all">{inviteUrl}</p>
+              <p className="dp-invite-link">{inviteUrl}</p>
             </div>
             <div className="flex gap-2 shrink-0">
-              <button
+              <Button variant="ghost"
                 onClick={copyCode}
                 className="px-4 h-11 rounded-xl text-sm font-semibold flex items-center gap-2 bg-white/20 hover:bg-white/30 transition"
               >
                 <Copy className="w-4 h-4" /> Kod
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost"
                 onClick={copyLink}
                 className="px-4 h-11 rounded-xl text-sm font-semibold flex items-center gap-2 bg-white/20 hover:bg-white/30 transition"
               >
                 <Copy className="w-4 h-4" /> Bağlantı
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost"
                 onClick={share}
                 className="px-4 h-11 rounded-xl text-sm font-semibold flex items-center gap-2 bg-white text-blue-700 hover:bg-blue-50 transition"
               >
                 <Share2 className="w-4 h-4" /> Paylaş
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -308,6 +309,7 @@ export default function SpecialistReferralsPanel({ variant = "web" }: Props) {
         </div>
       </div>
 
+      <div className="dp-referral-how">{[{title:'Kodunu paylaş',text:'Davet bağlantını uzman yakınlarınla paylaş.'},{title:'Uzman kayıt olsun',text:'Davet kodunla yapılan kayıtlar burada listelenir.'},{title:'Davetlerini takip et',text:'Kayıt ve ödeme durumunu panelinden izle.'}].map((step,i)=><div key={step.title}><span className="pr-badge pr-soft mr-2">{i+1}</span><strong>{step.title}</strong><p>{step.text}</p></div>)}</div>
       {/* Liste */}
       <div className="bg-background border rounded-2xl overflow-hidden">
         <div className="p-5 border-b">
