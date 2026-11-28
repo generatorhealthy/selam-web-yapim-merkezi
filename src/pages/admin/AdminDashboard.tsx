@@ -1,61 +1,107 @@
-import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { HorizontalNavigation } from "@/components/HorizontalNavigation";
-import Footer from "@/components/Footer";
-import DokiIcon from "@/components/DokiIcon";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useAdminActivityTracker } from "@/hooks/useAdminActivityTracker";
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
-import { 
-  Users, 
-  UserPlus, 
-  Calendar, 
-  FileText, 
-  MessageSquare, 
-  ShoppingCart, 
-  BarChart3, 
-  Trophy, 
-  Scale,
-  DollarSign,
-  UserCheck,
-  ArrowRight,
-  Sparkles,
-  Zap,
-  ClipboardCheck,
-  Settings,
-  Activity,
-  Clock,
-  MessageCircle,
-  Phone,
-  Database,
-  Map,
-  Image,
-  Share2,
-  HardDrive,
-  CreditCard,
-  Shield,
-  Gauge,
-  Mail,
-  ShieldCheck,
-  Smartphone,
-  Server,
-  Briefcase,
-  Handshake,
-  TrendingUp
+import {
+  Users, UserPlus, Calendar, FileText, MessageSquare, ShoppingCart, BarChart3, Trophy, Scale, DollarSign,
+  UserCheck, ArrowRight, ArrowUpRight, Sparkles, Zap, ClipboardCheck, Activity, Clock, MessageCircle, Phone,
+  Database, Map, Image, Share2, HardDrive, CreditCard, Shield, Mail, ShieldCheck, Smartphone, Server,
+  Briefcase, Handshake, TrendingUp, Search, Bell, ChevronDown, ChevronRight, Star, LayoutGrid, List,
+  LogOut, ExternalLink, Home, Menu, X, Megaphone, Settings, Wallet, Globe,
 } from "lucide-react";
+import "./admin-dashboard.css";
+
+type CategoryKey = "uzman" | "danisan" | "satis" | "iletisim" | "icerik" | "hukuk" | "ekip" | "sistem";
+
+const CATEGORIES: { key: CategoryKey; name: string; nav: string; bg: string; fg: string; icon: typeof Users }[] = [
+  { key: "uzman", name: "Uzmanlar", nav: "Uzmanlar", bg: "#eef3ff", fg: "#1a3ee9", icon: Users },
+  { key: "danisan", name: "Danışanlar & Randevu", nav: "Danışanlar", bg: "#e6f5ff", fg: "#0b84c6", icon: Calendar },
+  { key: "satis", name: "Satış & Ödemeler", nav: "Satış", bg: "#e9f8ee", fg: "#178a46", icon: Wallet },
+  { key: "iletisim", name: "İletişim", nav: "İletişim", bg: "#e4f9ec", fg: "#12a150", icon: MessageCircle },
+  { key: "icerik", name: "İçerik, SEO & Pazarlama", nav: "İçerik", bg: "#f2eeff", fg: "#6d4ae0", icon: Megaphone },
+  { key: "hukuk", name: "Hukuk & Sözleşmeler", nav: "Hukuk", bg: "#fff0f4", fg: "#d93d6a", icon: Scale },
+  { key: "ekip", name: "Ekip & Kullanıcılar", nav: "Ekip", bg: "#fff3ec", fg: "#d4602a", icon: Briefcase },
+  { key: "sistem", name: "Sistem & Loglar", nav: "Sistem", bg: "#f0f2f7", fg: "#4b5068", icon: Settings },
+];
+
+// Route → category. Anything unmapped falls back to "sistem" so no module is ever dropped.
+const ROUTE_CATEGORY: Record<string, CategoryKey> = {
+  specialists: "uzman", "specialists/add": "uzman", "quick-register": "uzman", "uzman-basvurulari": "uzman",
+  "specialist-applications": "uzman", "incomplete-registrations": "uzman", tests: "uzman", "success-statistics": "uzman", partners: "uzman",
+  "meta-leads": "danisan", "client-referrals": "danisan", "client-calendar": "danisan", appointments: "danisan",
+  customers: "danisan", reviews: "danisan", "call-reports": "danisan",
+  orders: "satis", "orders/new": "satis", packages: "satis", "registration-analytics": "satis", "banka-havalesi-bildirimleri": "satis",
+  "kart-abonelikleri": "satis", "garanti-odemeleri": "satis", "cancellation-fees": "satis", accounting: "satis",
+  whatsapp: "iletisim", "whatsapp-bulk": "iletisim", "whatsapp-bot": "iletisim", "sms-management": "iletisim",
+  "pbx-management": "iletisim", "bulk-email": "iletisim", "support-tickets": "iletisim",
+  blog: "icerik", "seo-content": "icerik", "kelime-siralayici": "icerik", sitemap: "icerik", "instagram-posts": "icerik",
+  "social-media": "icerik", "lead-intelligence": "icerik", "image-converter": "icerik", "ai-assistant": "icerik",
+  "legal-proceedings": "hukuk", "legal-evidence": "hukuk", contracts: "hukuk", "pre-info-form": "hukuk", "consent-logs": "hukuk",
+  users: "ekip", "users/create": "ekip", "employee-salaries": "ekip", "staff-attendance": "ekip", "career-applications": "ekip",
+  "log-management": "sistem", "admin-activity-logs": "sistem", "mobile-activity-logs": "sistem", "email-logs": "sistem",
+  "database-backup": "sistem", "panel-guvenligi": "sistem",
+};
+const categoryOf = (route: string): CategoryKey => ROUTE_CATEGORY[route.replace("/divan_paneli/", "")] ?? "sistem";
+const catMeta = (k: CategoryKey) => CATEGORIES.find((c) => c.key === k)!;
+
+const QUICK = [
+  { title: "Siparişler", route: "/divan_paneli/orders" },
+  { title: "Müşteri Yönetimi", route: "/divan_paneli/customers" },
+  { title: "Hukuki İşlemler", route: "/divan_paneli/legal-proceedings" },
+  { title: "Hoppa Ödemeleri", route: "/divan_paneli/kart-abonelikleri" },
+  { title: "Garanti BBVA Ödemeleri", route: "/divan_paneli/garanti-odemeleri" },
+  { title: "Panel Güvenliği", route: "/divan_paneli/panel-guvenligi" },
+  { title: "Görüşme Raporları", route: "/divan_paneli/call-reports" },
+  { title: "Sözleşmeler", route: "/divan_paneli/contracts" },
+  { title: "Danışan Takvimi", route: "/divan_paneli/client-calendar" },
+  { title: "Uzman Başvuruları", route: "/divan_paneli/specialist-applications" },
+  { title: "E-posta Logları", route: "/divan_paneli/email-logs" },
+  { title: "Santral Hizmeti", route: "/divan_paneli/pbx-management" },
+];
+
+const FAVORITES = ["/divan_paneli/specialists", "/divan_paneli/appointments", "/divan_paneli/orders", "/divan_paneli/seo-content"];
+
+const istanbulDate = (offsetDays = 0) => {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(d);
+};
+const last7 = () => Array.from({ length: 7 }, (_, i) => istanbulDate(i - 6));
+const dayOf = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date(iso));
+const series = (dates: string[]) => { const days = last7(); return days.map((d) => dates.filter((x) => x === d).length); };
+const ago = (iso: string) => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 60) return `${m} dk`;
+  if (m < 1440) return `${Math.round(m / 60)} sa`;
+  return `${Math.round(m / 1440)} gün`;
+};
+const countOf = async (q: PromiseLike<{ count: number | null; error: unknown }>) => { const r = await q; return r.error ? null : r.count ?? 0; };
+
+const Spark = ({ values }: { values: number[] }) => {
+  const max = Math.max(1, ...values);
+  return (
+    <div className="adb-spark" aria-hidden>
+      {values.map((v, i) => <span key={i} className={i === values.length - 1 ? "is-last" : ""} style={{ height: `${Math.max(12, (v / max) * 100)}%` }} />)}
+    </div>
+  );
+};
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const { userProfile, user, loading } = useUserRole();
   useAdminActivityTracker(userProfile);
-  const [newOrderCount, setNewOrderCount] = useState(0);
   const [newApplicationCount, setNewApplicationCount] = useState(0);
   const [pendingAppointmentCount, setPendingAppointmentCount] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const query = params.get("q") ?? "";
+  const view = params.get("gorunum") === "kart" ? "kart" : "liste";
+  const setParam = (k: string, v: string) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
 
   useEffect(() => {
     if (!userProfile || !['admin', 'staff'].includes(userProfile.role)) return;
@@ -72,87 +118,137 @@ const AdminDashboard = () => {
       .subscribe(() => { void refresh(); });
     const onFocus = () => { void refresh(); };
     window.addEventListener('focus', onFocus);
-    return () => {
-      disposed = true;
-      window.removeEventListener('focus', onFocus);
-      void supabase.removeChannel(channel);
-    };
+    return () => { disposed = true; window.removeEventListener('focus', onFocus); void supabase.removeChannel(channel); };
   }, [user?.id, userProfile?.role]);
 
   const openPanelPage = (route: string, openInNewTab = false) => {
-    if (openInNewTab) {
-      window.open(route, '_blank', 'noopener,noreferrer');
-      return;
-    }
+    if (openInNewTab) { window.open(route, '_blank', 'noopener,noreferrer'); return; }
     navigate(route);
   };
 
-  // Fetch new specialist application count
   useEffect(() => {
     if (!userProfile || (userProfile.role !== 'admin' && userProfile.role !== 'staff')) return;
-
     const fetchNewApplications = async () => {
-      const { count, error } = await supabase
-        .from('specialist_applications')
-        .select('*', { count: 'exact', head: true })
-        .eq('status', 'yeni');
+      const { count, error } = await supabase.from('specialist_applications').select('*', { count: 'exact', head: true }).eq('status', 'yeni');
       if (!error && count !== null) setNewApplicationCount(count);
     };
     fetchNewApplications();
-
-    const channel = supabase
-      .channel('admin-application-notifications')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'specialist_applications' }, () => {
-        setNewApplicationCount(prev => prev + 1);
-      })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'specialist_applications' }, () => {
-        fetchNewApplications();
-      })
+    const channel = supabase.channel('admin-application-notifications')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'specialist_applications' }, () => setNewApplicationCount((p) => p + 1))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'specialist_applications' }, () => fetchNewApplications())
       .subscribe();
-
     return () => { supabase.removeChannel(channel); };
-  }, [userProfile, navigate]);
-
-  // Listen for new orders
-  useEffect(() => {
-    if (!userProfile || userProfile.role !== 'admin') return;
-
-    const channel = supabase
-      .channel('admin-order-notifications')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'orders'
-        },
-        (payload) => {
-          console.log('Yeni sipariş alındı:', payload);
-          setNewOrderCount(prev => prev + 1);
-          
-          // Show notification
-          toast.success("Yeni Sipariş Alındı!", {
-            description: `${payload.new.customer_name} tarafından ${payload.new.package_name} siparişi verildi.`,
-            duration: 10000,
-            action: {
-              label: "Siparişleri Görüntüle",
-              onClick: () => openPanelPage("/divan_paneli/orders")
-            }
-          });
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
   }, [userProfile]);
 
-  // Always call all hooks first, then handle conditional rendering
+  useEffect(() => {
+    if (!userProfile || userProfile.role !== 'admin') return;
+    const channel = supabase.channel('admin-order-notifications')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => {
+        toast.success("Yeni Sipariş Alındı!", {
+          description: `${payload.new.customer_name} tarafından ${payload.new.package_name} siparişi verildi.`,
+          duration: 10000,
+          action: { label: "Siparişleri Görüntüle", onClick: () => openPanelPage("/divan_paneli/orders") },
+        });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [userProfile]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); searchRef.current?.focus(); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const isAdmin = userProfile?.role === 'admin';
   const isStaff = userProfile?.role === 'staff';
   const isLegal = userProfile?.role === 'legal';
   const isMuhasebe = userProfile?.role === 'muhasebe';
+
+  // Live summaries: admin only (same data visibility as before — other roles never saw these counts).
+  const kpis = useQuery({
+    queryKey: ["adb-kpis", user?.id],
+    enabled: isAdmin,
+    refetchInterval: 60000,
+    queryFn: async () => {
+      const from = istanbulDate(-6);
+      const fromIso = new Date(Date.now() - 7 * 86400000).toISOString();
+      const [appt, apps, bank, tickets] = await Promise.all([
+        supabase.from("appointments").select("appointment_date").gte("appointment_date", from).lte("appointment_date", istanbulDate()).limit(2000),
+        supabase.from("specialist_applications").select("created_at").gte("created_at", fromIso).limit(2000),
+        supabase.from("bank_transfer_notifications").select("created_at,status").gte("created_at", fromIso).limit(2000),
+        supabase.from("support_tickets").select("created_at").gte("created_at", fromIso).limit(2000),
+      ]);
+      const [bankOpen, ticketsOpen] = await Promise.all([
+        countOf(supabase.from("bank_transfer_notifications").select("id", { count: "exact", head: true }).eq("status", "unmatched")),
+        countOf(supabase.from("support_tickets").select("id", { count: "exact", head: true }).eq("status", "open")),
+      ]);
+      const apptSeries = appt.error ? null : series((appt.data ?? []).map((r: any) => r.appointment_date));
+      return {
+        appt: apptSeries, apptToday: apptSeries ? apptSeries[6] : null,
+        apps: apps.error ? null : series((apps.data ?? []).map((r: any) => dayOf(r.created_at))),
+        bank: bank.error ? null : series((bank.data ?? []).filter((r: any) => r.status === "unmatched").map((r: any) => dayOf(r.created_at))),
+        bankOpen,
+        tickets: tickets.error ? null : series((tickets.data ?? []).map((r: any) => dayOf(r.created_at))),
+        ticketsOpen,
+      };
+    },
+  });
+
+  const pending = useQuery({
+    queryKey: ["adb-pending", user?.id],
+    enabled: isAdmin,
+    refetchInterval: 60000,
+    queryFn: async () => {
+      const [tests, bank, reviews, incomplete] = await Promise.all([
+        countOf(supabase.from("tests").select("id", { count: "exact", head: true }).eq("status", "pending")),
+        countOf(supabase.from("bank_transfer_notifications").select("id", { count: "exact", head: true }).eq("status", "unmatched")),
+        countOf(supabase.from("reviews").select("id", { count: "exact", head: true }).eq("status", "pending")),
+        supabase.rpc("get_incomplete_registrations" as any, { p_days: 30 }).then((r) => (r.error ? null : ((r.data as unknown[]) ?? []).length)),
+      ]);
+      return { tests, bank, reviews, incomplete };
+    },
+  });
+
+  const activity = useQuery({
+    queryKey: ["adb-activity", user?.id],
+    enabled: isAdmin,
+    refetchInterval: 60000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("admin_activity_logs")
+        .select("id,action_type,user_name,user_email,page_title,details,created_at")
+        .order("created_at", { ascending: false }).limit(5);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const system = useQuery({
+    queryKey: ["adb-system", user?.id],
+    enabled: isAdmin,
+    refetchInterval: 300000,
+    queryFn: async () => {
+      const [backup, mail, gate, sitemap] = await Promise.all([
+        supabase.from("database_backups").select("backup_timestamp,backup_status").order("backup_timestamp", { ascending: false }).limit(1).maybeSingle(),
+        supabase.from("brevo_email_logs").select("created_at").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+        supabase.functions.invoke("panel-gate-admin", { body: { action: "status" } }).catch(() => ({ data: null, error: true })),
+        fetch("/sitemap.xml", { method: "HEAD", cache: "no-store" }).then((r) => r.ok).catch(() => false),
+      ]);
+      const b = (backup as any).data as { backup_timestamp: string; backup_status: string } | null;
+      const m = (mail as any).data as { created_at: string } | null;
+      const backupOk = !!b && Date.now() - new Date(b.backup_timestamp).getTime() < 36 * 3600000 && b.backup_status !== "failed";
+      const mailOk = !!m && Date.now() - new Date(m.created_at).getTime() < 3 * 86400000;
+      const gateOn = (gate as any)?.data?.enabled === true;
+      return {
+        items: [
+          { label: "Veritabanı yedeği", value: b ? new Date(b.backup_timestamp).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "Kayıt yok", ok: backupOk },
+          { label: "Sitemap", value: sitemap ? "Erişilebilir" : "Ulaşılamıyor", ok: !!sitemap },
+          { label: "Brevo e-posta", value: mailOk ? "Aktif" : "Son 3 gün gönderim yok", ok: mailOk },
+          { label: "Panel güvenliği", value: gateOn ? "2FA açık" : "2FA kapalı", ok: gateOn },
+        ],
+      };
+    },
+  });
 
   const adminCards = [
     {
@@ -693,6 +789,7 @@ const AdminDashboard = () => {
       adminOnly: true
     },
     {
+      title: "Rıza Logları",
       description: "Aydınlatma, açık rıza ve ticari ileti onaylarının hukuki delil kayıtları",
       icon: ShieldCheck,
       gradient: "from-emerald-500 via-teal-500 to-cyan-600",
@@ -780,68 +877,107 @@ const AdminDashboard = () => {
       buttonText: "Sıralamaları Aç",
       adminOnly: true
     },
+    {
+      title: "Garanti BBVA Ödemeleri",
+      description: "Garanti sanal POS ödemeleri, sorgu ve iade işlemleri",
+      icon: CreditCard,
+      route: "/divan_paneli/garanti-odemeleri",
+      buttonText: "Ödemeleri Görüntüle",
+      adminOnly: true
+    },
+    {
+      title: "Panel Güvenliği",
+      description: "Panel girişindeki doğrulama kodu ve yedek kodlar",
+      icon: Shield,
+      route: "/divan_paneli/panel-guvenligi",
+      buttonText: "Güvenliği Yönet",
+      adminOnly: true
+    },
   ];
-
   const visibleCards = adminCards.filter(card => {
-    if(userProfile?.role==='social_media')return false;
-    if (isMuhasebe) {
-      return (card as any).muhasebeOnly;
-    }
-    
-    if (isLegal) {
-      return card.legalAccess;
-    }
-    
-    if (isAdmin) {
-      return true;
-    }
-    
-    if (isStaff) {
-      return !card.adminOnly;
-    }
-    
+    if (userProfile?.role === 'social_media') return false;
+    if (isMuhasebe) return (card as any).muhasebeOnly;
+    if (isLegal) return card.legalAccess;
+    if (isAdmin) return true;
+    if (isStaff) return !card.adminOnly;
     return false;
   });
 
-  const getRoleDisplayName = () => {
-    if (isAdmin) return 'Admin';
-    if (isStaff) return 'Staff';
-    if (isLegal) return 'Hukuk Birimi';
-    if (isMuhasebe) return 'Muhasebe Birimi';
-    if(userProfile?.role==='social_media')return 'Sosyal Medya Ekibi';
-    return 'Kullanıcı';
+  const roleName = isAdmin ? 'Admin' : isStaff ? 'Staff' : isLegal ? 'Hukuk Birimi' : isMuhasebe ? 'Muhasebe Birimi' : userProfile?.role === 'social_media' ? 'Sosyal Medya Ekibi' : 'Kullanıcı';
+  const visibleRoutes = useMemo(() => new Set(visibleCards.map((c) => c.route)), [visibleCards]);
+
+  const q = query.trim().toLocaleLowerCase("tr-TR");
+  const filtered = q ? visibleCards.filter((c) => `${c.title} ${c.description ?? ""}`.toLocaleLowerCase("tr-TR").includes(q)) : visibleCards;
+  const grouped = CATEGORIES.map((cat) => ({ cat, items: filtered.filter((c) => categoryOf(c.route) === cat.key) })).filter((g) => g.items.length > 0);
+  const navCats = CATEGORIES.filter((cat) => visibleCards.some((c) => categoryOf(c.route) === cat.key));
+  const favorites = FAVORITES.map((r) => visibleCards.find((c) => c.route === r)).filter(Boolean) as typeof visibleCards;
+
+  const scrollToCat = (k: CategoryKey) => {
+    setDrawerOpen(false);
+    document.getElementById(`adb-cat-${k}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // Conditional rendering after all hooks
   if (loading) {
+    return <div className="adb-page adb-center"><div className="adb-card adb-loading animate-pulse">Panel bilgileri alınıyor…</div></div>;
+  }
+
+  if (!userProfile || !['admin', 'staff', 'legal', 'muhasebe', 'social_media'].includes(userProfile.role)) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
-        <div className="bg-white/95 backdrop-blur-lg p-10 rounded-3xl shadow-2xl text-center border border-blue-100/50">
-          <div className="w-20 h-20 bg-gradient-to-br from-blue-100 to-indigo-100 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
-            <Sparkles className="w-10 h-10 text-blue-600" />
-          </div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">Yükleniyor...</h2>
-          <p className="text-gray-600">Panel bilgileri alınıyor</p>
-        </div>
+      <div className="adb-page adb-center">
+        <div className="adb-card adb-loading"><Scale className="mx-auto mb-3 h-8 w-8" style={{ color: "#d93d6a" }} /><h2>Erişim Reddedildi</h2><p>Bu sayfaya erişim yetkiniz bulunmamaktadır.</p></div>
       </div>
     );
   }
 
-  if (!userProfile || !['admin', 'staff', 'legal', 'muhasebe','social_media'].includes(userProfile.role)) {
+  const name = (userProfile.name || userProfile.email || "").split(/[\s@]/)[0] || "";
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Istanbul", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+  const greeting = hour >= 5 && hour < 12 ? "Günaydın" : hour >= 12 && hour < 18 ? "İyi günler" : "İyi akşamlar";
+  const today = new Date().toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", weekday: "long" });
+  const initials = (userProfile.name || userProfile.email || "?").split(" ").map((s) => s[0]).slice(0, 2).join("").toLocaleUpperCase("tr-TR");
+
+  const k = kpis.data;
+  const fmt = (v: number | null | undefined) => (v === null || v === undefined ? "—" : String(v));
+  const kpiCards = [
+    { label: "Bugünkü randevular", value: k?.apptToday, values: k?.appt, note: "Bugün planlanan", icon: Calendar, route: "/divan_paneli/appointments" },
+    { label: "Yeni uzman başvurusu", value: newApplicationCount, values: k?.apps, note: "Yanıt bekliyor", icon: UserPlus, route: "/divan_paneli/specialist-applications" },
+    { label: "Bekleyen havale", value: k?.bankOpen, values: k?.bank, note: "Eşleşme bekliyor", icon: Wallet, route: "/divan_paneli/banka-havalesi-bildirimleri" },
+    { label: "Açık destek talebi", value: k?.ticketsOpen, values: k?.tickets, note: "Açık durumda", icon: MessageSquare, route: "/divan_paneli/support-tickets" },
+  ];
+
+  const p = pending.data;
+  const pendingRows = [
+    { label: "Onay bekleyen uzman testleri", module: "Test Yönetimi", value: p?.tests, route: "/divan_paneli/tests", color: "#1a3ee9" },
+    { label: "Eşleşmeyen banka havalesi", module: "Banka Havalesi", value: p?.bank, route: "/divan_paneli/banka-havalesi-bildirimleri", color: "#178a46" },
+    { label: "Kaydı yarım kalan uzman", module: "Kaydı Yarım Kalanlar", value: p?.incomplete, route: "/divan_paneli/incomplete-registrations", color: "#d4602a" },
+    { label: "Yanıtlanmamış yorum", module: "Yorum Yönetimi", value: p?.reviews, route: "/divan_paneli/reviews", color: "#6d4ae0" },
+  ];
+  const pendingTotal = pendingRows.reduce((s, r) => s + (r.value ?? 0), 0) + pendingAppointmentCount;
+
+  const tabs = [
+    { label: "Panel", icon: Home, onClick: () => window.scrollTo({ top: 0, behavior: "smooth" }), active: true },
+    { label: "Uzmanlar", icon: Users, route: "/divan_paneli/specialists" },
+    { label: "Siparişler", icon: ShoppingCart, route: "/divan_paneli/orders" },
+    { label: "Mesajlar", icon: MessageCircle, route: "/divan_paneli/whatsapp" },
+  ].filter((t) => !t.route || visibleRoutes.has(t.route));
+
+  const renderRow = (card: (typeof visibleCards)[number], i: number) => {
+    const meta = catMeta(categoryOf(card.route));
+    const Icon = card.icon;
+    const alert = card.route === '/divan_paneli/appointments' && pendingAppointmentCount > 0;
+    const badge = card.route === '/divan_paneli/specialist-applications' && newApplicationCount > 0 ? newApplicationCount : alert ? pendingAppointmentCount : 0;
     return (
-      <div className="min-h-screen bg-gradient-to-br from-red-50 via-pink-50 to-rose-50 flex items-center justify-center">
-        <div className="bg-white/95 backdrop-blur-lg p-10 rounded-3xl shadow-2xl text-center border border-red-100/50">
-          <div className="w-20 h-20 bg-gradient-to-br from-red-100 to-pink-100 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Scale className="w-10 h-10 text-red-600" />
-          </div>
-          <h2 className="text-3xl font-bold bg-gradient-to-r from-red-600 to-pink-600 bg-clip-text text-transparent mb-4">
-            Erişim Reddedildi
-          </h2>
-          <p className="text-gray-600 text-lg">Bu sayfaya erişim yetkiniz bulunmamaktadır.</p>
-        </div>
-      </div>
+      <button key={card.route} type="button" className={`adb-row ${i % 2 === 0 ? "is-alt" : ""} ${alert ? "appointment-review-alert" : ""}`}
+        onClick={(e) => openPanelPage(card.route, e.ctrlKey || e.metaKey)}>
+        <span className="adb-row-icon" style={{ background: meta.bg, color: meta.fg }}><Icon className="h-4 w-4" /></span>
+        <span className="adb-row-text">
+          <span className="adb-row-title">{card.title}</span>
+          {card.description && <span className="adb-row-desc">{card.description}</span>}
+        </span>
+        {badge > 0 && <span className="adb-badge" aria-label={`${badge} bekleyen`}>+{badge}</span>}
+        <ChevronRight className="adb-row-arrow h-4 w-4" />
+      </button>
     );
-  }
+  };
 
   return (
     <>
@@ -850,204 +986,202 @@ const AdminDashboard = () => {
         <meta name="googlebot" content="noindex, nofollow" />
         <title>Divan Paneli - Doktorum Ol</title>
       </Helmet>
-      
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/50 to-purple-50/30 relative overflow-hidden">
-        {/* Animated background pattern */}
-        <div className="absolute inset-0 opacity-30">
-          <div className="absolute top-0 left-0 w-full h-full">
-            <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-gradient-to-br from-blue-400/20 to-purple-400/20 rounded-full blur-3xl animate-pulse"></div>
-            <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-gradient-to-br from-indigo-400/20 to-pink-400/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
-            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-gradient-to-br from-cyan-400/20 to-violet-400/20 rounded-full blur-3xl animate-pulse delay-500"></div>
+
+      <div className="adb-page">
+        <header className="adb-hero">
+          <span className="adb-orb adb-orb-1" /><span className="adb-orb adb-orb-2" />
+          <img src="/doktorumol-3d-icon.webp" alt="" className="adb-hero-mark" aria-hidden />
+          <div className="adb-wrap">
+            <div className="adb-topbar">
+              <a href="/" className="adb-logo" aria-label="Doktorum Ol"><img src="/logo.webp" alt="Doktorum Ol" /></a>
+              <nav className="adb-capsule" aria-label="Kategoriler">
+                <button type="button" className="is-active" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>Genel Bakış</button>
+                {navCats.map((c) => <button type="button" key={c.key} onClick={() => scrollToCat(c.key)}>{c.nav}</button>)}
+              </nav>
+              <div className="adb-top-actions">
+                <button type="button" className="adb-bell" aria-label="Bildirimler" onClick={() => document.getElementById("adb-pending")?.scrollIntoView({ behavior: "smooth" })}>
+                  <Bell className="h-5 w-5" />{(pendingTotal > 0 || newApplicationCount > 0) && <span className="adb-dot" />}
+                </button>
+                <div className="adb-user">
+                  <button type="button" className="adb-user-btn" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen}>
+                    <span className="adb-avatar">{initials}</span>
+                    <span className="adb-user-meta"><b>{userProfile.name || userProfile.email}</b><small>{roleName}</small></span>
+                    <ChevronDown className="h-4 w-4" />
+                  </button>
+                  {menuOpen && (
+                    <div className="adb-user-menu">
+                      <a href="/" target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" /> Siteyi görüntüle</a>
+                      <button type="button" onClick={async () => { await supabase.auth.signOut(); navigate("/divan_paneli"); }}><LogOut className="h-4 w-4" /> Çıkış yap</button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="adb-hero-center">
+              <span className="adb-pill"><i /> Panel aktif · {today}</span>
+              <h1>{greeting}{name ? ` ${name}` : ""}, bugün <em>ne yapmak</em> istersiniz?</h1>
+              <form className="adb-search" onSubmit={(e) => { e.preventDefault(); document.getElementById("adb-modules")?.scrollIntoView({ behavior: "smooth" }); }}>
+                <Search className="h-5 w-5 adb-search-icon" />
+                <input ref={searchRef} value={query} onChange={(e) => setParam("q", e.target.value)} placeholder="Modül, uzman, sipariş veya danışan ara..." aria-label="Modül ara" />
+                {query && <button type="button" className="adb-clear" aria-label="Aramayı temizle" onClick={() => setParam("q", "")}><X className="h-4 w-4" /></button>}
+                <kbd>⌘K</kbd>
+                <button type="submit" className="adb-search-btn">Ara</button>
+              </form>
+              {isAdmin && (
+                <div className="adb-quick">
+                  {QUICK.map((item) => {
+                    const badge = item.route === "/divan_paneli/specialist-applications" ? newApplicationCount : 0;
+                    return (
+                      <button type="button" key={item.route} onClick={(e) => openPanelPage(item.route, e.ctrlKey || e.metaKey)} className={badge > 0 ? "animate-[shake_0.8s_ease-in-out_infinite]" : ""}>
+                        {item.title}{badge > 0 && <span className="adb-badge">+{badge}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-        
-        <HorizontalNavigation />
-        
-        <div className="relative z-10">
-          {/* Quick Menu - Admin Only */}
+        </header>
+
+        {isAdmin && (
+          <section className="adb-wrap adb-kpis" aria-label="Özet">
+            {kpiCards.map((c, i) => {
+              const Icon = c.icon;
+              return (
+                <button type="button" key={c.label} className={`adb-kpi ${i === 0 ? "is-featured" : ""}`} onClick={() => navigate(c.route)}>
+                  <span className="adb-kpi-head"><span className="adb-kpi-icon"><Icon className="h-4 w-4" /></span>{c.label}</span>
+                  <span className="adb-kpi-body"><b>{kpis.isLoading ? "…" : fmt(c.value)}</b><Spark values={c.values ?? [0, 0, 0, 0, 0, 0, 0]} /></span>
+                  <small>{c.note} · son 7 gün</small>
+                </button>
+              );
+            })}
+          </section>
+        )}
+
+        <main className={`adb-wrap adb-content ${isAdmin ? "" : "no-side"}`}>
+          <div id="adb-modules" className="adb-main">
+            <div className="adb-section-head">
+              <div><h2>Modüller</h2><p>{filtered.length} modül · {grouped.length} kategori</p></div>
+              <div className="adb-toggle" role="group" aria-label="Görünüm">
+                <button type="button" className={view === "kart" ? "is-on" : ""} onClick={() => setParam("gorunum", "kart")}><LayoutGrid className="h-4 w-4" /> Kart</button>
+                <button type="button" className={view === "liste" ? "is-on" : ""} onClick={() => setParam("gorunum", "")}><List className="h-4 w-4" /> Liste</button>
+              </div>
+            </div>
+
+            {!q && favorites.length > 0 && (
+              <div className="adb-card adb-fav">
+                <h3><Star className="h-4 w-4" style={{ color: "#f5b301", fill: "#f5b301" }} /> Sık kullanılanlar</h3>
+                <div className="adb-fav-grid">
+                  {favorites.map((c) => {
+                    const meta = catMeta(categoryOf(c.route));
+                    const Icon = c.icon;
+                    return (
+                      <button type="button" key={c.route} className="adb-fav-item" style={{ background: meta.bg }} onClick={(e) => openPanelPage(c.route, e.ctrlKey || e.metaKey)}>
+                        <span className="adb-fav-icon" style={{ color: meta.fg }}><Icon className="h-5 w-5" /></span>
+                        <b>{c.title}</b><small style={{ color: meta.fg }}>{c.buttonText}</small>
+                        <ArrowUpRight className="adb-fav-arrow h-4 w-4" style={{ color: meta.fg }} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {grouped.length === 0 && <div className="adb-card adb-empty">“{query}” ile eşleşen modül bulunamadı.</div>}
+
+            <div className={view === "kart" ? "adb-cards-grid" : "adb-masonry"}>
+              {grouped.map(({ cat, items }) => {
+                const CatIcon = cat.icon;
+                return (
+                  <section key={cat.key} id={`adb-cat-${cat.key}`} className="adb-card adb-cat">
+                    <div className="adb-cat-head">
+                      <span className="adb-cat-icon" style={{ background: cat.bg, color: cat.fg }}><CatIcon className="h-5 w-5" /></span>
+                      <div><h3>{cat.name}</h3><small>{items.length} modül</small></div>
+                      <button type="button" className="adb-all" style={{ background: cat.bg, color: cat.fg }} onClick={() => scrollToCat(cat.key)}>Tümü <ChevronRight className="h-3.5 w-3.5" /></button>
+                    </div>
+                    <div className={view === "kart" ? "adb-tiles" : "adb-rows"}>{items.map(renderRow)}</div>
+                  </section>
+                );
+              })}
+            </div>
+          </div>
+
           {isAdmin && (
-            <div className="px-6 pt-8 pb-4">
-              <div className="mx-auto max-w-7xl">
-                <div className="bg-white/80 backdrop-blur-xl rounded-2xl shadow-xl border border-white/30 p-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-2 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600">
-                      <Gauge className="w-5 h-5 text-white" />
-                    </div>
-                    <h3 className="text-lg font-bold text-slate-800">Hızlı Menü</h3>
-                  </div>
-                  <div className="flex flex-wrap gap-3">
-                    {[
-                      { title: "Siparişler", route: "/divan_paneli/orders", icon: ShoppingCart, gradient: "from-pink-500 to-rose-600" },
-                      { title: "Müşteri Yönetimi", route: "/divan_paneli/customers", icon: Users, gradient: "from-teal-500 to-cyan-600" },
-                      { title: "Hukuki İşlemler", route: "/divan_paneli/legal-proceedings", icon: Scale, gradient: "from-rose-500 to-red-600" },
-                      { title: "Hoppa Ödemeleri", route: "/divan_paneli/kart-abonelikleri", icon: CreditCard, gradient: "from-violet-500 to-indigo-600" },
-                      { title: "Garanti BBVA Ödemeleri", route: "/divan_paneli/garanti-odemeleri", icon: CreditCard, gradient: "from-emerald-500 to-teal-600" },
-                      { title: "Panel Güvenliği", route: "/divan_paneli/panel-guvenligi", icon: Shield, gradient: "from-slate-600 to-slate-800" },
-                      { title: "Görüşme Raporları", route: "/divan_paneli/call-reports", icon: Phone, gradient: "from-rose-500 to-purple-600" },
-                      { title: "Sözleşmeler", route: "/divan_paneli/contracts", icon: FileText, gradient: "from-emerald-500 to-teal-600" },
-                      { title: "Danışan Takvimi", route: "/divan_paneli/client-calendar", icon: Calendar, gradient: "from-purple-500 to-blue-600" },
-                      { title: "Uzman Başvuruları", route: "/divan_paneli/specialist-applications", icon: UserPlus, gradient: "from-lime-500 to-emerald-600", badge: newApplicationCount },
-                      { title: "E-posta Logları", route: "/divan_paneli/email-logs", icon: Mail, gradient: "from-blue-500 to-indigo-600" },
-                      { title: "Santral Hizmeti", route: "/divan_paneli/pbx-management", icon: Server, gradient: "from-sky-500 to-blue-600" },
-
-                      
-                    ].map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <button
-                          key={item.route}
-                          onClick={(e) => {
-                            openPanelPage(item.route, e.ctrlKey || e.metaKey);
-                          }}
-                          className={`relative inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r ${item.gradient} text-white font-medium text-sm shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 ${(item as any).badge > 0 ? 'animate-[shake_0.8s_ease-in-out_infinite]' : ''}`}
-                        >
-                          <Icon className="w-4 h-4" />
-                          {item.title}
-                          {(item as any).badge > 0 && (
-                            <span className="absolute -top-2 -right-2 min-w-[22px] h-[22px] flex items-center justify-center rounded-full bg-red-600 text-white text-[11px] font-bold px-1.5 shadow-lg ring-2 ring-white">
-                              +{(item as any).badge}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+            <aside className="adb-side">
+              <div id="adb-pending" className="adb-card adb-side-box">
+                <div className="adb-side-head"><h3>Bekleyen işler</h3><span className="adb-total">{pending.isLoading ? "…" : pendingTotal}</span></div>
+                {pendingAppointmentCount > 0 && (
+                  <button type="button" className="adb-pend" onClick={() => navigate("/divan_paneli/appointments")}>
+                    <span className="adb-pend-num" style={{ background: "#e6f5ff", color: "#0b84c6" }}>{pendingAppointmentCount}</span>
+                    <span><b>Ön onay bekleyen randevu</b><small>Randevu Yönetimi</small></span><ChevronRight className="h-4 w-4" />
+                  </button>
+                )}
+                {pendingRows.map((r) => (
+                  <button type="button" key={r.route} className="adb-pend" onClick={() => navigate(r.route)}>
+                    <span className="adb-pend-num" style={{ background: `${r.color}14`, color: r.color }}>{pending.isLoading ? "…" : fmt(r.value)}</span>
+                    <span><b>{r.label}</b><small>{r.module}</small></span><ChevronRight className="h-4 w-4" />
+                  </button>
+                ))}
               </div>
-            </div>
-          )}
 
-          {/* Enhanced Cards Grid */}
-          <div className="px-6 pb-16 pt-4">
-            <div className="mx-auto max-w-7xl">
-              <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {visibleCards.map((card, index) => {
-                  const Icon = card.icon;
-                  const appointmentAlert = card.route === '/divan_paneli/appointments' && pendingAppointmentCount > 0;
+              <div className="adb-card adb-side-box">
+                <div className="adb-side-head"><h3>Son aktiviteler</h3><button type="button" className="adb-link" onClick={() => navigate("/divan_paneli/admin-activity-logs")}>Loglar</button></div>
+                {activity.isLoading && <p className="adb-muted animate-pulse">Yükleniyor…</p>}
+                {activity.isError && <p className="adb-muted">Aktiviteler alınamadı.</p>}
+                {activity.data?.length === 0 && <p className="adb-muted">Henüz kayıt yok.</p>}
+                <ol className="adb-timeline">
+                  {activity.data?.map((a: any) => (
+                    <li key={a.id}>
+                      <span className="adb-tl-icon"><Activity className="h-3.5 w-3.5" /></span>
+                      <span className="adb-tl-text"><b>{a.page_title || a.action_type}</b><small>{a.user_name || a.user_email || "Kullanıcı"}{a.details ? ` · ${a.details}` : ""}</small></span>
+                      <time>{ago(a.created_at)}</time>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              <div className="adb-card adb-side-box">
+                {(() => {
+                  const items = system.data?.items ?? [];
+                  const allOk = items.length > 0 && items.every((i) => i.ok);
                   return (
-                    <Card 
-                      key={card.route}
-                      className={`group relative overflow-hidden border-0 bg-white/80 backdrop-blur-xl hover:bg-white/95 transition-all duration-500 cursor-pointer hover:scale-[1.05] hover:-translate-y-3 shadow-xl hover:shadow-2xl rounded-3xl ${appointmentAlert ? 'appointment-review-alert' : 'animate-fade-in'}`}
-                      onClick={(e) => {
-                        openPanelPage(card.route, e.ctrlKey || e.metaKey);
-                      }}
-                      style={{
-                        animationDelay: appointmentAlert ? '0ms' : `${index * 120}ms`,
-                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
-                      }}
-                    >
-                      {/* Enhanced gradient overlay */}
-                      <div className={`absolute inset-0 bg-gradient-to-br ${card.bgGradient} opacity-0 group-hover:opacity-40 transition-all duration-700`} />
-                      
-                      {/* Animated border gradient */}
-                      <div className={`absolute inset-0 bg-gradient-to-r ${card.gradient} opacity-0 group-hover:opacity-30 rounded-3xl transition-all duration-700`} />
-                      
-                      {/* Glow effect */}
-                      <div className={`absolute inset-0 bg-gradient-to-r ${card.gradient} opacity-0 group-hover:opacity-20 rounded-3xl blur-xl transition-all duration-700 -z-10`} />
-                      
-                      <CardHeader className="pb-6 relative z-10">
-                        {appointmentAlert && (
-                          <Badge variant="destructive" className="absolute right-4 top-4 min-w-8 justify-center text-sm tabular-nums" aria-live="polite" aria-label={`${pendingAppointmentCount} bekleyen randevu`}>
-                            +{pendingAppointmentCount}
-                          </Badge>
-                        )}
-                        <div className="flex items-start justify-between mb-6">
-                          <div className={`relative p-4 rounded-2xl bg-gradient-to-br ${card.gradient} shadow-2xl group-hover:scale-125 group-hover:rotate-12 transition-all duration-700`}>
-                            <Icon className="w-8 h-8 text-white drop-shadow-lg" />
-                            <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                          </div>
-                          
-                          <div className="opacity-0 group-hover:opacity-100 transition-all duration-500 transform translate-x-2 group-hover:translate-x-0">
-                            <div className="p-2 rounded-full bg-white/20 backdrop-blur-sm">
-                              <ArrowRight className="w-5 h-5 text-slate-600 group-hover:text-slate-800 group-hover:translate-x-1 transition-all duration-300" />
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <div className="space-y-3">
-                          <CardTitle className="text-xl font-bold text-slate-800 group-hover:text-slate-900 transition-colors duration-300 leading-tight">
-                            {card.title}
-                          </CardTitle>
-                          {card.description && (
-                            <CardDescription className="text-slate-600 text-sm leading-relaxed line-clamp-2">
-                              {card.description}
-                            </CardDescription>
-                          )}
-                        </div>
-                      </CardHeader>
-                      
-                      <CardContent className="pt-0 relative z-10">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className={`w-full justify-between h-12 px-4 text-sm font-semibold bg-gradient-to-r from-white/50 to-white/30 hover:from-white/80 hover:to-white/60 border border-white/30 hover:border-white/50 backdrop-blur-sm rounded-xl transition-all duration-500 group-hover:shadow-lg text-slate-700 hover:text-slate-900`}
-                        >
-                          <span>{card.buttonText}</span>
-                          <ArrowRight className="w-4 h-4 opacity-70 group-hover:opacity-100 group-hover:translate-x-2 transition-all duration-300" />
-                        </Button>
-                      </CardContent>
-                      
-                      {/* Enhanced shine effect */}
-                      <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-1200 skew-x-12" />
-                      
-                      {/* Floating particles effect */}
-                      <div className="absolute top-4 right-4 w-2 h-2 bg-white/40 rounded-full opacity-0 group-hover:opacity-100 animate-ping transition-opacity duration-500"></div>
-                      <div className="absolute top-8 right-8 w-1 h-1 bg-white/60 rounded-full opacity-0 group-hover:opacity-100 animate-ping delay-200 transition-opacity duration-500"></div>
-                    </Card>
+                    <>
+                      <div className="adb-side-head"><h3>Sistem durumu</h3>
+                        {system.isLoading ? <span className="adb-muted">Kontrol ediliyor…</span> : <span className={allOk ? "adb-ok" : "adb-warn"}>{allOk ? "Tümü çalışıyor" : "Kontrol gerekli"}</span>}
+                      </div>
+                      <div className="adb-sys">
+                        {items.map((i) => <div key={i.label} className={`adb-sys-item ${i.ok ? "" : "is-bad"}`}><small>{i.label}</small><b>{i.value}</b></div>)}
+                      </div>
+                    </>
                   );
-                })}
+                })()}
               </div>
-              
-              {/* Enhanced Status Bar */}
-              <div className="mt-16 flex items-center justify-center">
-                <div className="inline-flex items-center gap-8 rounded-full border border-white/30 bg-white/60 backdrop-blur-xl px-8 py-4 text-sm shadow-2xl">
-                  <div className="flex items-center gap-3">
-                    <div className="relative">
-                      <div className="h-3 w-3 rounded-full bg-gradient-to-r from-emerald-400 to-green-500 animate-pulse shadow-lg shadow-emerald-400/50" />
-                      <div className="absolute inset-0 h-3 w-3 rounded-full bg-gradient-to-r from-emerald-400 to-green-500 animate-ping opacity-30" />
-                    </div>
-                    <span className="font-bold text-slate-800">Panel Aktif</span>
-                  </div>
-                  <div className="h-6 w-px bg-gradient-to-b from-transparent via-slate-300 to-transparent" />
-                  <div className="flex items-center gap-2 text-slate-600">
-                    <Clock className="w-4 h-4 text-indigo-500" />
-                    <span className="font-medium">Son güncelleme: Az önce</span>
-                  </div>
-                </div>
-              </div>
+
+              <a href="/" target="_blank" rel="noopener noreferrer" className="adb-site-btn"><Globe className="h-4 w-4" /> Siteyi görüntüle</a>
+            </aside>
+          )}
+        </main>
+
+        <nav className="adb-tabbar" aria-label="Alt menü">
+          {tabs.map((t) => {
+            const Icon = t.icon;
+            return <button type="button" key={t.label} className={t.active ? "is-on" : ""} onClick={() => (t.route ? navigate(t.route) : t.onClick?.())}><Icon className="h-5 w-5" />{t.label}</button>;
+          })}
+          <button type="button" onClick={() => setDrawerOpen(true)}><Menu className="h-5 w-5" />Menü</button>
+        </nav>
+
+        {drawerOpen && (
+          <div className="adb-drawer-bg" onClick={() => setDrawerOpen(false)}>
+            <div className="adb-drawer" role="dialog" aria-label="Kategoriler" onClick={(e) => e.stopPropagation()}>
+              <div className="adb-side-head"><h3>Kategoriler</h3><button type="button" aria-label="Kapat" onClick={() => setDrawerOpen(false)}><X className="h-5 w-5" /></button></div>
+              {navCats.map((c) => {
+                const Icon = c.icon;
+                return <button type="button" key={c.key} className="adb-pend" onClick={() => scrollToCat(c.key)}><span className="adb-pend-num" style={{ background: c.bg, color: c.fg }}><Icon className="h-4 w-4" /></span><span><b>{c.name}</b></span><ChevronRight className="h-4 w-4" /></button>;
+              })}
             </div>
           </div>
-        </div>
-        
-        {/* Floating Doki Bubble - gizlendi */}
-        
-        <Footer />
-        
-        <style>{`
-          @keyframes fade-in {
-            from {
-              opacity: 0;
-              transform: translateY(40px) scale(0.95);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0) scale(1);
-            }
-          }
-          
-          .animate-fade-in {
-            animation: fade-in 1s ease-out forwards;
-            opacity: 0;
-            transform: translateY(40px) scale(0.95);
-          }
-          
-          .line-clamp-2 {
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-          }
-        `}</style>
+        )}
       </div>
     </>
   );
