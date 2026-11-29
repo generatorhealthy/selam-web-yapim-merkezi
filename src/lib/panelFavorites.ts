@@ -4,6 +4,10 @@ export const ADMIN_FAVORITES = [
   "/divan_paneli/specialists",
   "/divan_paneli/contracts",
   "/divan_paneli/legal-proceedings",
+  "/divan_paneli/uzman-basvurulari",
+  "/divan_paneli/client-referrals",
+  "/divan_paneli/meta-leads",
+  "/divan_paneli/client-calendar",
 ];
 
 export const STAFF_FAVORITES = [

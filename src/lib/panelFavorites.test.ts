@@ -25,6 +25,10 @@ test("yönetici sık kullanılanları personelle değişmez", () => {
     "/divan_paneli/specialists",
     "/divan_paneli/contracts",
     "/divan_paneli/legal-proceedings",
+    "/divan_paneli/uzman-basvurulari",
+    "/divan_paneli/client-referrals",
+    "/divan_paneli/meta-leads",
+    "/divan_paneli/client-calendar",
   ]);
 });
 
