@@ -8,3 +8,5 @@
 - LoginPage: login-page.css owns presentation; preserve email/SMS/reset handlers and session routing, with InputOTP for six-digit entry — redesigns must not change authentication behavior.
 - CustomerManagement, LegalProceedings, UzmanApplications and the web specialist panel use scoped panel-refresh.css; keep existing storage, notification and role gates unchanged so visual refreshes cannot alter billing or access.
 - Mobile app (src/pages/mobile, MobileLayout): restyle via --m-* tokens in index.css and mobile-theme.css (Outfit, blue gradient --m-grad instead of black); keep queries, auth, booking and panel actions unchanged — visual refreshes must not alter app behavior.
+- ContractManagement uses contract-management.css and optional ContractDialog admin preview controls; filters are local and mail uses the existing document-only endpoint so snapshots, approval evidence and billing are not rewritten.
+- DoctorList keeps public queries and repeating infinite scroll; top filters and the mobile dialog share existing filter state so relocating controls does not change matching rules.

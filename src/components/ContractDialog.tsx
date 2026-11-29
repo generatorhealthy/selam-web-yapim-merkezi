@@ -7,6 +7,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Download, Mail, Printer, ShieldCheck } from "lucide-react";
 import { sanitizeRichHtml } from "@/utils/sanitize";
 import { supabase } from "@/integrations/supabase/client";
 import { withCommitmentDisclosure } from "@/lib/contractDisclosure";
@@ -24,6 +26,13 @@ interface ContractDialogProps {
   orderCreatedAt: string;
   savedPreInfoHtml?: string;
   savedDistanceSalesHtml?: string;
+  adminPreview?: {
+    id: string;
+    onTypeChange: (type: "preInfo" | "distanceSales") => void;
+    onDownload: () => void;
+    onEmail: () => void;
+    emailing: boolean;
+  };
 }
 
 const ContractDialog = ({
@@ -37,7 +46,8 @@ const ContractDialog = ({
   clientIP,
   orderCreatedAt,
   savedPreInfoHtml,
-  savedDistanceSalesHtml
+  savedDistanceSalesHtml,
+  adminPreview
 }: ContractDialogProps) => {
   const [contractContent, setContractContent] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -173,11 +183,11 @@ ${selectedPackage.price === 2398 ? `
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+      <DialogContent className={adminPreview ? "cm-drawer flex flex-col gap-0 overflow-hidden p-0" : "flex max-h-[85dvh] w-[calc(100%-2rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0"}>
         <DialogHeader className="shrink-0 border-b border-border px-5 py-5 pr-12 text-left sm:px-6">
           <div className="min-w-0">
             <DialogTitle className="text-lg font-semibold leading-snug sm:text-xl">
-              {getTitle()}
+              {adminPreview ? <><small className="cm-reference">Sözleşme • #{adminPreview.id.slice(0, 8).toUpperCase()}</small>{formData.name} {formData.surname}</> : getTitle()}
             </DialogTitle>
             <DialogDescription className="sr-only">
               {contractType === "preInfo" ? "Ön bilgilendirme formu içeriği" : "Mesafeli satış sözleşmesi içeriği"}
@@ -185,7 +195,9 @@ ${selectedPackage.price === 2398 ? `
           </div>
         </DialogHeader>
         
+        {adminPreview && <div className="cm-preview-tabs">{(["preInfo", "distanceSales"] as const).map(type => <Button key={type} variant="ghost" aria-pressed={type === contractType} onClick={() => adminPreview.onTypeChange(type)}>{type === "preInfo" ? "Ön Bilgilendirme Formu" : "Mesafeli Satış Sözleşmesi"}</Button>)}</div>}
         <div className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-5 py-6 sm:px-6" role="region" aria-label={getTitle()} tabIndex={0}>
+          {adminPreview && <div className="cm-paper-head"><img src="/logo.webp" width="34" height="34" alt="Doktorum Ol" /><strong>{getTitle()}</strong></div>}
           {isLoading ? (
             <div className="flex items-center justify-center py-8">
               <div className="animate-pulse h-8 w-full rounded bg-muted"></div>
@@ -198,7 +210,10 @@ ${selectedPackage.price === 2398 ? `
               }}
             />
           )}
+          {adminPreview && <div className="cm-preview-note">{(contractType === "preInfo" ? savedPreInfoHtml : savedDistanceSalesHtml) ? "Kayıtlı belge nüshası" : "Güncel şablon önizlemesi; geçmiş onay kanıtı değildir."}</div>}
+          {adminPreview && clientIP && <div className="cm-evidence"><ShieldCheck className="h-4 w-4" /><strong>Belge kaydı</strong><p>IP adresi <span>{clientIP.includes(".") ? clientIP.split(".").slice(0, 2).join(".") + ".xx.xx" : "Maskelenmiş"}</span></p></div>}
         </div>
+        {adminPreview && <div className="cm-preview-footer"><Button variant="outline" title="Yazdır" onClick={() => window.print()}><Printer className="h-4 w-4" /><span>Yazdır</span></Button><Button variant="outline" title="Kayıtlı belgeleri e-posta ile gönder" disabled={adminPreview.emailing} onClick={adminPreview.onEmail}><Mail className="h-4 w-4" /><span>E-posta gönder</span></Button><Button className="pr-primary" onClick={adminPreview.onDownload}><Download className="h-4 w-4" />PDF indir</Button></div>}
       </DialogContent>
     </Dialog>
   );

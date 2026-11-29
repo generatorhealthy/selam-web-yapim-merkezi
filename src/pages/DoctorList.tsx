@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Helmet } from "react-helmet-async";
-import { MapPin, Search, MessageCircle, Phone, CheckCircle, SlidersHorizontal, Video, Users, Clock, Star, CalendarDays, BadgeCheck, ChevronDown } from "lucide-react";
+import { MapPin, Search, MessageCircle, Phone, CheckCircle, SlidersHorizontal, Video, Users, Clock, Star, CalendarDays, BadgeCheck, ChevronDown, X } from "lucide-react";
 import "@/components/home/home.css";
 import "./doctor-list.css";
 import { Link, useNavigate } from "react-router-dom";
@@ -10,6 +10,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { HorizontalNavigation } from "@/components/HorizontalNavigation";
 import LocalPagesLinks from "@/components/LocalPagesLinks";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { iconUrl } from "@/components/home/media";
 import { matchesAppointmentType, matchesSpecialty } from "@/lib/specialtyFilter";
 
 interface Specialist {
@@ -39,6 +42,7 @@ const DoctorList = () => {
   const [selectedSpecialty, setSelectedSpecialty] = useState("");
   const [selectedCity, setSelectedCity] = useState("");
   const [selectedAppointmentType, setSelectedAppointmentType] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const PAGE_SIZE = 10;
   const [listPage, setListPage] = useState(1);
   const [sortBy, setSortBy] = useState("onerilen");
@@ -273,36 +277,20 @@ const DoctorList = () => {
     return () => obs.disconnect();
   }, [loading, sortedSpecialists.length, listPage]);
 
-  const typeFilter = (
-    <div className="ex-panel">
-      <div className="ex-panel-title"><SlidersHorizontal className="h-5 w-5" /> Görüşme türü</div>
-      <div className="ex-segment">
-        {[{ v: "", l: "Tümü", I: Users }, { v: "online", l: "Online", I: Video }, { v: "yüzyüze", l: "Yüz yüze", I: Users }].map(({ v, l, I }) => (
-          <button key={l} type="button" onClick={() => setSelectedAppointmentType(v)} className={`ex-segment-btn ${selectedAppointmentType === v ? "ex-segment-btn-active" : ""}`}>
-            {v === "online" ? <Video className="h-4 w-4" /> : v ? <Users className="h-4 w-4" /> : null}{l}
-          </button>
-        ))}
-      </div>
-      <div className="mt-4 grid gap-3">
-        <label className="ex-field"><Search className="h-4 w-4" />
-          <input placeholder="Uzman adı, branş veya şehir" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-        </label>
-        <select className="ex-select" aria-label="Uzmanlık alanı" value={selectedSpecialty || "all"} onChange={(e) => setSelectedSpecialty(e.target.value)}>
-          <option value="all">Tüm uzmanlık alanları</option>
-          {specialties.map((sp) => <option key={sp} value={sp}>{sp}</option>)}
-        </select>
-        <select className="ex-select" aria-label="Şehir" value={selectedCity || "all"} onChange={(e) => setSelectedCity(e.target.value)}>
-          <option value="all">Tüm şehirler</option>
-          {cities.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        {(searchTerm || selectedSpecialty || selectedCity || selectedAppointmentType) && (
-          <button type="button" className="ex-clear" onClick={() => { setSearchTerm(""); setSelectedSpecialty(""); setSelectedCity(""); setSelectedAppointmentType(""); }}>
-            Filtreleri temizle
-          </button>
-        )}
-      </div>
+  const clearFilters = () => { setSearchTerm(""); setSelectedSpecialty(""); setSelectedCity(""); setSelectedAppointmentType(""); };
+  const activeFilters = [searchTerm, selectedSpecialty !== "all" ? selectedSpecialty : "", selectedCity !== "all" ? selectedCity : "", selectedAppointmentType].filter(Boolean).length;
+  const popular = ["Psikolog", "Psikolojik Danışmanlık", "Aile Danışmanı", "Psikiyatri", "Diyetisyen", "Klinik Psikolog", "Kadın Hastalıkları ve Doğum"];
+  const segment = (
+    <div className="ex-segment" aria-label="Görüşme türü">
+      {[{ v: "", l: "Tümü" }, { v: "online", l: "Online" }, { v: "yüzyüze", l: "Yüz yüze" }].map(({ v, l }) => (
+        <Button variant="ghost" key={l} type="button" aria-pressed={selectedAppointmentType === v} onClick={() => setSelectedAppointmentType(v)} className={`ex-segment-btn ${selectedAppointmentType === v ? "ex-segment-btn-active" : ""}`}>
+          {v === "online" ? <Video className="h-3 w-3" /> : v ? <Users className="h-3 w-3" /> : null}{l}
+        </Button>
+      ))}
     </div>
   );
+  const specialtySelect = <select className="ex-select" aria-label="Uzmanlık alanı" value={selectedSpecialty || "all"} onChange={(e) => setSelectedSpecialty(e.target.value)}><option value="all">Tüm alanlar</option>{specialties.map(sp => <option key={sp} value={sp}>{sp}</option>)}</select>;
+  const citySelect = <select className="ex-select" aria-label="Şehir" value={selectedCity || "all"} onChange={(e) => setSelectedCity(e.target.value)}><option value="all">Tüm şehirler</option>{cities.map(c => <option key={c} value={c}>{c}</option>)}</select>;
 
   return (
     <div className="home-page ex-page min-h-screen">
@@ -318,18 +306,19 @@ const DoctorList = () => {
       </section>
 
       <div className="home-container ex-layout" id="uzman-listesi">
-        <aside className="ex-aside">
-          {typeFilter}
-          <div className="ex-cta">
-            <p className="ex-cta-kicker">Uzman mısınız?</p>
-            <p className="ex-cta-text">Profilinizi oluşturun, danışanlarla buluşun.</p>
-            <Link to="/kayit-ol" className="home-button home-button-primary w-full">Uzman olarak katılın</Link>
-          </div>
-        </aside>
-
+        <form className="ex-top-filter" onSubmit={e => { e.preventDefault(); document.getElementById("uzman-sonuclari")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+          <div className="ex-top-segment">{segment}</div>
+          <label className="ex-top-search"><Search className="h-5 w-5" /><span><small>Uzman ara</small><input aria-label="Uzman ara" placeholder="Ad, branş veya şehir ara" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} /></span></label>
+          <label className="ex-top-select"><BadgeCheck className="h-4 w-4" /><span><small>Uzmanlık alanı</small>{specialtySelect}</span></label>
+          <label className="ex-top-select"><MapPin className="h-4 w-4" /><span><small>Şehir</small>{citySelect}</span></label>
+          <Button type="submit" className="ex-search-submit home-button-primary"><Search className="h-4 w-4" />Ara</Button>
+          <Button type="button" className="ex-mobile-filter home-button-primary" onClick={() => setFiltersOpen(true)}><SlidersHorizontal className="h-4 w-4" />Filtre{activeFilters > 0 && <span className="ex-filter-count">{activeFilters}</span>}</Button>
+        </form>
+        <div className="ex-popular"><span>Popüler:</span>{popular.map(sp => <Button variant="outline" key={sp} aria-pressed={selectedSpecialty === sp} onClick={() => setSelectedSpecialty(selectedSpecialty === sp ? "" : sp)}>{sp}</Button>)}</div>
+        <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}><DialogContent className="ex-filter-sheet"><DialogTitle>Filtrele</DialogTitle><DialogDescription className="sr-only">Uzmanlık alanı, şehir ve görüşme türü seçimi</DialogDescription><label>Görüşme türü</label>{segment}<label>Uzmanlık alanı</label><div className="ex-sheet-chips">{popular.map(sp => <Button variant="outline" key={sp} aria-pressed={selectedSpecialty === sp} onClick={() => setSelectedSpecialty(selectedSpecialty === sp ? "" : sp)}>{sp}</Button>)}</div>{specialtySelect}<label>Şehir</label>{citySelect}<div className="ex-sheet-actions"><Button variant="ghost" onClick={clearFilters}>Temizle</Button><Button className="home-button-primary" onClick={() => setFiltersOpen(false)}>Sonuçları göster</Button></div></DialogContent></Dialog>
         <main className="min-w-0">
-          <div className="ex-toolbar">
-            <p><strong>Uzmanlarımız</strong> listeleniyor</p>
+          <div className="ex-toolbar" id="uzman-sonuclari">
+            <div className="ex-results"><p><strong>Uzmanlarımız</strong> listeleniyor</p><div className="ex-active-filters">{selectedSpecialty && selectedSpecialty !== "all" && <Button variant="ghost" onClick={() => setSelectedSpecialty("")}>{selectedSpecialty}<X className="h-3 w-3" /></Button>}{selectedCity && selectedCity !== "all" && <Button variant="ghost" onClick={() => setSelectedCity("")}>{selectedCity}<X className="h-3 w-3" /></Button>}{activeFilters > 0 && <Button variant="ghost" className="ex-clear" onClick={clearFilters}>Temizle</Button>}</div></div>
             <label className="ex-sort">Sırala:
               <select value={sortBy} onChange={(e) => { setSortBy(e.target.value); setListPage(1); }}>
                 <option value="onerilen">Önerilen</option>
@@ -346,13 +335,13 @@ const DoctorList = () => {
             <div className="ex-card text-center text-[hsl(var(--home-copy))]">Arama kriterlerinize uygun uzman bulunamadı.</div>
           ) : (
             <div className="grid gap-5">
-              {pageItems.map(({ s: specialist, k: itemKey }) => {
+              {pageItems.map(({ s: specialist, k: itemKey }, index) => {
                 const specialtySlug = createSpecialtySlug(specialist.specialty);
                 const profileUrl = `/${specialtySlug}/${specialist.slug}`;
                 const initials = specialist.name.split(" ").filter(Boolean).slice(-2).map((w) => w[0]).join("").toLocaleUpperCase("tr-TR");
                 const types = getAppointmentTypes(specialist);
                 return (
-                  <article key={itemKey} className="ex-card">
+                  <div key={itemKey}><article className="ex-card">
                     <div className="ex-card-body">
                       <Link to={profileUrl} className="ex-photo" aria-label={`${specialist.name} profili`}>
                         {specialist.profile_picture ? (
@@ -392,7 +381,7 @@ const DoctorList = () => {
                         </>
                       )}
                     </div>
-                  </article>
+                  </article>{index === 2 && <div className="ex-join-strip"><img src={iconUrl} width="48" height="48" alt="" /><div><p className="ex-cta-kicker">Uzman mısınız?</p><p className="ex-cta-text">Profilinizi oluşturun, danışanlarla buluşun.</p></div><Button asChild className="home-button-primary"><Link to="/kayit-ol">Uzman olarak katılın →</Link></Button></div>}</div>
                 );
               })}
             </div>
@@ -402,11 +391,7 @@ const DoctorList = () => {
 
           <LocalPagesLinks specialists={specialists} className="mt-8" />
 
-          <div className="ex-cta ex-cta-mobile">
-            <p className="ex-cta-kicker">Uzman mısınız?</p>
-            <p className="ex-cta-text">Profilinizi oluşturun, danışanlarla buluşun.</p>
-            <Link to="/kayit-ol" className="home-button home-button-primary w-full">Uzman olarak katılın</Link>
-          </div>
+
         </main>
       </div>
     </div>

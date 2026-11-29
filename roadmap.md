@@ -1,3 +1,9 @@
+# 29 Kasım 2026 — Sözleşmeler ve uzman üst filtresi
+- [x] Sözleşmeler: kompakt liste, özetler, tarih/durum filtreleri, CSV ve belge çekmecesi; kayıtlar ve PDF işlemleri korunur. Kayıtlı belge e-postası mevcut korumalı hizmeti kullanır; olmayan onay zamanı/yöntemi/sürümü uydurulmaz.
+- [x] Uzmanlar: üst filtre çubuğu, mobil filtre paneli ve tam genişlik kartlar; sorgular, sayısız sonuç başlığı ve sonsuz kaydırma korunur.
+- [x] 18 kural testi; 1440/390 gerçek uzman filtresi ve profil bağlantısı, yerel sentetik sözleşme listesi/sekme/CSV doğrulandı. Mobil filtre düğmesi ve kart yerleşimi düzeltildi; build OK.
+- [ ] Gerçek yönetici oturumlu belge kabulü — harici Supabase oturumu bu ortamda üretilemiyor.
+
 # 29 Kasım 2026 — İletilen yönetim ve uzman paneli tasarımları
 - [x] Müşteri Yönetimi: liste, ödeme takvimi, detay çekmecesi ve mobil görünüm; mevcut ödeme ve arama işlemleri korundu.
 - [x] İcralıklar: özetler, filtreler, süreç satırları ve form; yetkiler ve dosya/iletişim işlemleri korundu.
