@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { createSpecialtySlug } from "@/utils/doctorUtils";
 import { pickRandomItems } from "./randomSelection";
 import { expertBioPreview } from "@/lib/expertBioPreview";
+import { thumbUrl } from "./media";
 
 type Expert = { href: string; name: string; specialty: string; detail: string; bio: string; photo: string; initials: string; tone: keyof typeof toneClasses };
 const TONES = ["blue", "mint", "sky", "peach"] as const;
@@ -61,7 +62,7 @@ export default function FeaturedExperts() {
                   <span className={`home-expert-initials ${toneClasses[expert.tone]}`}>
                     {showPhoto ? (
                       <img
-                        src={photo}
+                        src={thumbUrl(photo, 160)}
                         alt={`${expert.name} profil fotoğrafı`}
                         width="62"
                         height="68"
