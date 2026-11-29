@@ -51,7 +51,11 @@
 .om-pkg{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#eef0ff,#f5efff);border-radius:18px;padding:12px}
 .om-pkg-ic{width:40px;height:40px;border-radius:12px;background:#fff;color:#1a3ee9;display:grid;place-items:center;flex-shrink:0}
 .om-amount{font-size:20px;font-weight:700;color:#1a3ee9}
-.om-pay{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:12px;color:#6b7494}
+.om-pay{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:7px;padding:5px 12px;border-radius:999px;background:#fff;border:1px solid #cfd8fb;box-shadow:0 2px 8px -5px rgba(26,62,233,.55);font-size:13px;font-weight:700;color:#1a3ee9;letter-spacing:.01em}
+.om-pay svg{width:14px;height:14px;flex-shrink:0}
+.om-chip-pay{background:#f4f7ff;border-color:#cfd8fb;color:#1a3ee9}
+.om-chip-pay svg{width:15px;height:15px}
+.om-chip-pay.is-active{background:#1a3ee9;border-color:#1a3ee9;color:#fff}
 .om-info{display:flex;justify-content:space-between;align-items:flex-end;font-size:14px}
 .om-info>div:last-child{text-align:right}
 .om-note{display:flex;align-items:flex-start;gap:6px;background:#fff8dc;color:#7a5b00;padding:7px 10px;border-radius:12px;font-size:12px}

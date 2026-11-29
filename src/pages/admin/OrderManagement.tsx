@@ -1819,9 +1819,9 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                   </button>
                 );
               })}
-              {([['bank_transfer', 'Banka Havalesi'], ['credit_card', 'Kredi Kartı']] as const).map(([key, label]) => (
-                <button key={key} type="button" className={`om-chip ${paymentChip === key ? 'is-active' : ''}`} onClick={() => setPaymentChip(paymentChip === key ? 'all' : key)}>
-                  {label}
+              {([['bank_transfer', 'Banka Havalesi', <Landmark className="w-3.5 h-3.5" />], ['credit_card', 'Kredi Kartı', <CreditCard className="w-3.5 h-3.5" />]] as const).map(([key, label, icon]) => (
+                <button key={key} type="button" className={`om-chip om-chip-pay ${paymentChip === key ? 'is-active' : ''}`} onClick={() => setPaymentChip(paymentChip === key ? 'all' : key)}>
+                  {icon}{label}
                 </button>
               ))}
             </div>
