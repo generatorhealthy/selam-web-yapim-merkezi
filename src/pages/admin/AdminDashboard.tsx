@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useAdminActivityTracker } from "@/hooks/useAdminActivityTracker";
+import { ADMIN_FAVORITES, favoritesFor } from "@/lib/panelFavorites";
 import {
   Users, UserPlus, Calendar, FileText, MessageSquare, ShoppingCart, BarChart3, Trophy, Scale, DollarSign,
   UserCheck, ArrowRight, ArrowUpRight, Sparkles, Zap, ClipboardCheck, Activity, Clock, MessageCircle, Phone,
@@ -64,7 +65,9 @@ const QUICK = [
   { title: "Santral Hizmeti", route: "/divan_paneli/pbx-management" },
 ];
 
-const FAVORITES = ["/divan_paneli/orders", "/divan_paneli/specialists", "/divan_paneli/contracts", "/divan_paneli/legal-proceedings"];
+const FAVORITES = ADMIN_FAVORITES;
+
+const STAFF_FAVORITES = favoritesFor("staff");
 
 const ago = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -885,7 +888,8 @@ const AdminDashboard = () => {
   const filtered = q ? visibleCards.filter((c) => `${c.title} ${c.description ?? ""}`.toLocaleLowerCase("tr-TR").includes(q)) : visibleCards;
   const grouped = CATEGORIES.map((cat) => ({ cat, items: filtered.filter((c) => categoryOf(c.route) === cat.key) })).filter((g) => g.items.length > 0);
   const navCats = CATEGORIES.filter((cat) => visibleCards.some((c) => categoryOf(c.route) === cat.key));
-  const favorites = FAVORITES.map((r) => visibleCards.find((c) => c.route === r)).filter(Boolean) as typeof visibleCards;
+  const favoriteRoutes = isStaff ? STAFF_FAVORITES : FAVORITES;
+  const favorites = favoriteRoutes.map((r) => visibleCards.find((c) => c.route === r)).filter(Boolean) as typeof visibleCards;
 
   const scrollToCat = (k: CategoryKey) => {
     setDrawerOpen(false);
