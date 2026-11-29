@@ -243,7 +243,7 @@ export default function MobileSpecialistProfile() {
               onClick={() => setSection(t.id)}
               className="h-10 rounded-xl text-[12px] font-semibold m-pressable transition-all"
               style={{
-                background: section === t.id ? "hsl(var(--m-ink))" : "transparent",
+                background: section === t.id ? "var(--m-grad)" : "transparent",
                 color: section === t.id ? "hsl(var(--m-bg))" : "hsl(var(--m-text-secondary))",
               }}
             >
@@ -295,7 +295,7 @@ export default function MobileSpecialistProfile() {
                         onClick={() => toggleDay(d.key)}
                         className="h-10 rounded-xl text-[12px] font-bold m-pressable"
                         style={{
-                          background: active ? "hsl(var(--m-ink))" : "hsl(var(--m-bg))",
+                          background: active ? "var(--m-grad)" : "hsl(var(--m-bg))",
                           color: active ? "hsl(var(--m-bg))" : "hsl(var(--m-text-secondary))",
                         }}
                       >

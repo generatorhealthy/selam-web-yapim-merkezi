@@ -451,7 +451,7 @@ export default function MobileHome() {
           <button
             onClick={() => navigate("/mobile/search")}
             className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 m-pressable"
-            style={{ background: "hsl(var(--m-ink))" }}
+            style={{ background: "var(--m-grad)" }}
             aria-label="Filtrele"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--m-bg))" strokeWidth="2.2" strokeLinecap="round">
@@ -480,7 +480,7 @@ export default function MobileHome() {
         <button
           onClick={() => navigate("/mobile/search")}
           className="rounded-[22px] p-5 text-left m-pressable"
-          style={{ background: "hsl(var(--m-ink))" }}
+          style={{ background: "var(--m-grad)" }}
         >
           <div
             className="w-10 h-10 rounded-full flex items-center justify-center mb-4"
@@ -510,7 +510,7 @@ export default function MobileHome() {
             ) : (
               <div
                 className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold shrink-0"
-                style={{ background: "hsl(var(--m-ink))" }}
+                style={{ background: "var(--m-grad)" }}
               >
                 {mySpecialist.name?.charAt(0) ?? "U"}
               </div>
@@ -542,7 +542,7 @@ export default function MobileHome() {
             ) : (
               <div
                 className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold shrink-0"
-                style={{ background: "hsl(var(--m-ink))" }}
+                style={{ background: "var(--m-grad)" }}
               >
                 {recentSpecialist.name.charAt(0)}
               </div>
@@ -832,7 +832,7 @@ export default function MobileHome() {
                     >
                       <div
                         className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold"
-                        style={{ background: "hsl(var(--m-ink))", color: "hsl(var(--m-bg))" }}
+                        style={{ background: "var(--m-grad)", color: "hsl(var(--m-bg))" }}
                       >
                         {authorDisplayName(post.author_name).charAt(0).toUpperCase()}
                       </div>

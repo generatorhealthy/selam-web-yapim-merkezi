@@ -92,7 +92,7 @@ export default function MobileProfile() {
           <button
             onClick={() => navigate("/mobile/login")}
             className="w-full h-14 rounded-full font-bold flex items-center justify-center gap-2 m-pressable"
-            style={{ background: "hsl(var(--m-ink))", color: "hsl(var(--m-bg))" }}
+            style={{ background: "var(--m-grad)", color: "hsl(var(--m-bg))" }}
           >
             <LogIn className="w-5 h-5" /> Giriş Yap
           </button>

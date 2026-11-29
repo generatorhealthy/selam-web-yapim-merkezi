@@ -249,7 +249,7 @@ export default function MobileSpecialistDetail() {
           {avgRating && (
             <div
               className="absolute top-3 right-3 rounded-full px-3 h-8 flex items-center gap-1.5"
-              style={{ background: "hsl(var(--m-ink))" }}
+              style={{ background: "var(--m-grad)" }}
             >
               <Star className="w-3.5 h-3.5" style={{ color: "hsl(var(--m-warning))", fill: "hsl(var(--m-warning))" }} />
               <span className="text-[13px] font-bold" style={{ color: "hsl(var(--m-bg))" }}>
@@ -394,7 +394,7 @@ export default function MobileSpecialistDetail() {
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-2 h-12 text-[14px] font-semibold m-pressable"
-                    style={{ background: "hsl(var(--m-ink))", color: "hsl(var(--m-bg))" }}
+                    style={{ background: "var(--m-grad)", color: "hsl(var(--m-bg))" }}
                   >
                     <MapPin className="w-4 h-4" /> Yol Tarifi Al
                   </a>
@@ -546,7 +546,7 @@ export default function MobileSpecialistDetail() {
             onClick={() => navigate(`/mobile/booking/${specialist.id}`)}
             className="flex-1 h-12 rounded-full font-bold text-[14px] flex items-center justify-center gap-2 m-pressable"
             style={{
-              background: "hsl(var(--m-ink))",
+              background: "var(--m-grad)",
               color: "hsl(var(--m-bg))",
               boxShadow: "0 8px 24px -6px hsl(220 30% 10% / 0.35)",
             }}
@@ -829,7 +829,7 @@ const ReviewDialog = ({
           onClick={submit}
           disabled={submitting}
           className="w-full h-12 rounded-full font-bold flex items-center justify-center gap-2 mt-2"
-          style={{ background: "hsl(var(--m-ink))", color: "hsl(var(--m-bg))" }}
+          style={{ background: "var(--m-grad)", color: "hsl(var(--m-bg))" }}
         >
           <Send className="w-4 h-4" />
           {submitting ? "Gönderiliyor..." : "Gönder"}

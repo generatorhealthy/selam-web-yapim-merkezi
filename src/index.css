@@ -195,23 +195,24 @@ All colors MUST be HSL.
        - Cream/White:#F4F5F8  (near-white bg — 222 18% 97%)
     */
     /* Surfaces */
-    --m-bg: 222 18% 97%;
+    --m-bg: 225 57% 97%;
     --m-surface: 0 0% 100%;
     --m-surface-elevated: 0 0% 100%;
-    --m-surface-muted: 222 67% 95%;
-    --m-border: 222 30% 88%;
-    --m-divider: 222 40% 93%;
+    --m-surface-muted: 222 100% 97%;
+    --m-border: 225 45% 92%;
+    --m-divider: 225 45% 95%;
 
     /* Text — deep ink */
-    --m-text-primary: 235 76% 5%;
-    --m-text-secondary: 235 20% 35%;
-    --m-text-tertiary: 222 15% 55%;
+    --m-text-primary: 237 23% 22%;
+    --m-text-secondary: 233 11% 47%;
+    --m-text-tertiary: 232 11% 59%;
 
     /* Brand: vivid blue */
-    --m-accent: 220 84% 55%;
-    --m-accent-soft: 222 67% 95%;
-    --m-ink: 235 76% 5%;
-    --m-ink-deep: 235 76% 5%;
+    --m-accent: 229 82% 51%;
+    --m-accent-soft: 222 100% 97%;
+    --m-ink: 229 82% 51%;
+    --m-grad: linear-gradient(135deg, #2563eb, #4f46e5);
+    --m-ink-deep: 237 23% 22%;
 
     /* Pastel tints for hero specialist cards */
     --m-tint-mint: 140 40% 88%;
@@ -221,11 +222,11 @@ All colors MUST be HSL.
     --m-tint-sand: 40 50% 92%;
 
     /* Semantic */
-    --m-success: 142 60% 38%;
+    --m-success: 144 69% 39%;
     --m-success-soft: 140 40% 92%;
     --m-warning: 38 92% 50%;
     --m-warning-soft: 38 100% 95%;
-    --m-danger: 0 70% 50%;
+    --m-danger: 358 75% 59%;
     --m-danger-soft: 0 70% 96%;
     --m-info: 210 80% 45%;
     --m-info-soft: 210 80% 95%;
@@ -238,7 +239,7 @@ All colors MUST be HSL.
 
     /* Elevation */
     --m-shadow-sm: 0 1px 2px 0 hsl(220 30% 20% / 0.04);
-    --m-shadow: 0 1px 3px 0 hsl(220 30% 20% / 0.06), 0 1px 2px -1px hsl(220 30% 20% / 0.04);
+    --m-shadow: 0 8px 24px rgba(30,50,140,.05);
     --m-shadow-md: 0 4px 12px -2px hsl(220 30% 20% / 0.08), 0 2px 4px -2px hsl(220 30% 20% / 0.04);
     --m-shadow-lg: 0 12px 32px -8px hsl(220 30% 20% / 0.12), 0 4px 8px -4px hsl(220 30% 20% / 0.06);
 
@@ -319,6 +320,7 @@ All colors MUST be HSL.
   .m-card {
     background: hsl(var(--m-surface));
     border-radius: var(--m-radius);
+    border: 1px solid #edf0f8;
     box-shadow: var(--m-shadow);
   }
 
@@ -337,9 +339,9 @@ All colors MUST be HSL.
   }
 
   .m-headline {
-    font-size: 38px;
-    line-height: 1.05;
-    font-weight: 800;
+    font-size: 31px;
+    line-height: 1.1;
+    font-weight: 700;
     letter-spacing: -0.03em;
     color: hsl(var(--m-text-primary));
   }
@@ -375,8 +377,8 @@ All colors MUST be HSL.
     white-space: nowrap;
   }
   .m-chip--active {
-    background: hsl(var(--m-ink));
-    color: hsl(var(--m-bg));
+    background: var(--m-grad);
+    color: #fff;
   }
 
   .m-no-scrollbar::-webkit-scrollbar { display: none; }

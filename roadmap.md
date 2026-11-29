@@ -711,3 +711,7 @@
 - [x] Ana sayfa logosunun beyaz arka planını saydam yap.
 - [x] Danışan tanıtım kartındaki iki uzmanı her yenilemede tüm herkese açık kayıtlar arasından rastgele seç.
 - [x] Yeni alt bilgiyi Divan paneli hariç tüm sayfalarda merkezi olarak göster.
+
+## Mobil uygulama yeni tasarım
+- [x] Ortak renk, yazı tipi, kart, düğme ve alt menü; ilk açılış ekranı
+- [ ] Ekran ekran yerleşim ayrıntıları (randevu adımları, Randevularım kartları, uzman paneli kartları, abonelik/sözleşme vb.)

@@ -547,7 +547,7 @@ export default function MobileDashboard() {
                 <div
                   key={a.id}
                   className="snap-start shrink-0 w-[78%] rounded-[24px] p-3"
-                  style={{ background: "hsl(var(--m-ink))", boxShadow: "var(--m-shadow-md)" }}
+                  style={{ background: "var(--m-grad)", boxShadow: "var(--m-shadow-md)" }}
                 >
                   <div
                     className="flex items-center gap-2 h-11 px-4 rounded-2xl"

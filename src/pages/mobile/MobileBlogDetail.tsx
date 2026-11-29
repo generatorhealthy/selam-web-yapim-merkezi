@@ -201,7 +201,7 @@ export default function MobileBlogDetail() {
               >
                 <div
                   className="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold"
-                  style={{ background: "hsl(var(--m-ink))", color: "hsl(var(--m-bg))" }}
+                  style={{ background: "var(--m-grad)", color: "hsl(var(--m-bg))" }}
                 >
                   {authorDisplayName(blog.author_name).charAt(0).toUpperCase()}
                 </div>

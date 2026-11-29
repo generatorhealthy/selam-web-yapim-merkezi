@@ -1,4 +1,7 @@
-import { Outlet, NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Outlet, NavLink, useNavigate } from "react-router-dom";
+import { ArrowRight, Video, Star } from "lucide-react";
+import "@/pages/mobile/mobile-theme.css";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useMobileActivityTracker } from "@/hooks/useMobileActivityTracker";
 
@@ -80,11 +83,22 @@ export const MobileLayout = () => {
     { to: "/mobile/specialist-profile", Icon: UserFill, label: "Profil" },
   ];
 
+  const navigate = useNavigate();
+  const [showWelcome, setShowWelcome] = useState(() => {
+    try { return !userProfile && localStorage.getItem("dko_m_welcome") !== "1"; } catch { return false; }
+  });
+  useEffect(() => { if (userProfile) setShowWelcome(false); }, [userProfile]);
+  const closeWelcome = (to?: string) => {
+    try { localStorage.setItem("dko_m_welcome", "1"); } catch { /* ignore */ }
+    setShowWelcome(false);
+    if (to) navigate(to);
+  };
+
   const navItems = isSpecialist ? specialistNavItems : isPatient ? patientNavItems : guestNavItems;
 
   return (
     <div
-      className="relative flex flex-col overflow-x-hidden w-full max-w-full"
+      className="m-app relative flex flex-col overflow-x-hidden w-full max-w-full"
       style={{
         background: "hsl(var(--m-bg))",
         height: "100dvh",
@@ -105,12 +119,14 @@ export const MobileLayout = () => {
       {/* Floating WHITE capsule tab bar — her zaman ekranın altında sabit */}
       <nav
         className="absolute left-0 right-0 z-40 flex justify-center pointer-events-none"
-        style={{ bottom: "calc(16px + var(--m-safe-bottom))" }}
+        style={{ bottom: "calc(22px + var(--m-safe-bottom))" }}
       >
         <div
-          className="pointer-events-auto flex items-center gap-2 px-3 py-2.5 rounded-full"
+          className="pointer-events-auto flex items-center gap-1.5 px-2.5 rounded-full"
           style={{
-            background: "hsl(var(--m-surface))",
+            background: "#fff",
+            height: 68,
+            border: "1px solid #edf0f8",
             boxShadow:
               "0 18px 44px -14px hsl(220 30% 15% / 0.25), 0 4px 12px -2px hsl(220 30% 15% / 0.10)",
           }}
@@ -124,8 +140,9 @@ export const MobileLayout = () => {
                 aria-label={item.label}
                 className="relative flex items-center justify-center h-12 rounded-full m-pressable transition-all duration-300 ease-out overflow-hidden"
                 style={({ isActive }) => ({
-                  background: isActive ? "hsl(var(--m-ink))" : "transparent",
-                  color: isActive ? "hsl(var(--m-bg))" : "hsl(220 8% 65%)",
+                  background: isActive ? "var(--m-grad)" : "transparent",
+                  color: isActive ? "#fff" : "#8a8da3",
+                  boxShadow: isActive ? "0 8px 18px rgba(37,99,235,.3)" : "none",
                   paddingLeft: isActive ? 16 : 12,
                   paddingRight: isActive ? 18 : 12,
                   gap: isActive ? 8 : 0,
@@ -149,6 +166,23 @@ export const MobileLayout = () => {
           })}
         </div>
       </nav>
+
+      {showWelcome && (
+        <div className="m-onb" role="dialog" aria-label="Hoş geldiniz">
+          <div className="m-onb-rings">
+            {[150, 240, 340, 450].map((d) => <i key={d} style={{ width: d, height: d }} />)}
+          </div>
+          <div className="m-onb-logo"><img src="/doktorumol-3d-icon.webp" alt="Doktorum Ol" /></div>
+          <div className="m-onb-glass" style={{ top: "16%", left: 22 }}>Uzmanınızı bulun<small>Psikolog, diyetisyen, danışman</small></div>
+          <div className="m-onb-glass" style={{ top: "44%", right: 22 }}><Video className="w-4 h-4" />Online Danışmanlık<small>Evinizden görüşün</small></div>
+          <div className="m-onb-glass" style={{ top: "54%", left: 26 }}>{[0,1,2,3,4].map((i) => <Star key={i} className="w-3 h-3" fill="#f5a524" color="#f5a524" />)}</div>
+          <h1>Doktorum Ol<br />cebinizde!</h1>
+          <p>Doğru uzmanı bulun, dakikalar içinde online randevu alın.</p>
+          <div className="m-onb-dots"><span /><span /><span /></div>
+          <button type="button" className="m-onb-cta m-pressable" onClick={() => closeWelcome()}>Başlayalım <ArrowRight className="w-5 h-5" /></button>
+          <button type="button" className="m-onb-login" onClick={() => closeWelcome("/mobile/login")}>Zaten hesabınız var mı? <b>Giriş Yap</b></button>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,0 +1,20 @@
+@font-face{font-family:'Outfit';font-style:normal;font-weight:300 800;font-display:swap;src:url('https://yenii.lovable.app/__l5e/assets-v1/acbfddd9-056b-4c15-b564-3dcb49eb5d83/outfit-latin-ext.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Outfit';font-style:normal;font-weight:300 800;font-display:swap;src:url('https://yenii.lovable.app/__l5e/assets-v1/241b178a-23f5-4372-aa60-fcd8fcf91cb4/outfit-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+.m-app{font-family:'Outfit',system-ui,-apple-system,sans-serif;color:#2b2c45;letter-spacing:-.01em}
+.m-app button,.m-app input,.m-app textarea,.m-app select{font-family:inherit}
+.m-app [class*="transition"]{transition-duration:150ms}
+.m-onb{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;color:#fff;background:linear-gradient(160deg,#2563eb,#4f46e5);padding:calc(env(safe-area-inset-top) + 40px) 24px calc(env(safe-area-inset-bottom) + 28px)}
+.m-onb-rings{position:absolute;left:50%;top:34%;width:0;height:0}
+.m-onb-rings i{position:absolute;border:1px solid rgba(255,255,255,.16);border-radius:50%;transform:translate(-50%,-50%)}
+.m-onb-logo{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);width:92px;height:92px;border-radius:28px;background:#fff;display:grid;place-items:center;box-shadow:0 20px 40px rgba(10,20,90,.3)}
+.m-onb-logo img{width:62px;height:62px;object-fit:contain}
+.m-onb-glass{position:absolute;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:16px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:12px;font-weight:600}
+.m-onb-glass small{display:block;font-weight:400;opacity:.8;font-size:11px}
+.m-onb h1{font-size:32px;line-height:1.1;font-weight:700;margin:0 0 10px;position:relative}
+.m-onb p{font-size:15px;opacity:.85;margin:0 0 20px;position:relative}
+.m-onb-dots{display:flex;gap:6px;margin-bottom:22px}
+.m-onb-dots span{width:6px;height:6px;border-radius:9px;background:rgba(255,255,255,.4)}
+.m-onb-dots span:first-child{width:22px;background:#fff}
+.m-onb-cta{height:54px;border-radius:18px;background:#fff;color:#1a3ee9;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;width:100%;position:relative}
+.m-onb-login{margin-top:16px;text-align:center;font-size:14px;opacity:.9;position:relative;background:none;border:0;color:#fff;width:100%}
+.m-onb-login b{font-weight:700}

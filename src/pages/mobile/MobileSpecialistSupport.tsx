@@ -81,7 +81,7 @@ export default function MobileSpecialistSupport() {
         <button
           onClick={() => setShowForm(true)}
           className="w-full h-12 rounded-2xl font-semibold flex items-center justify-center gap-2 m-pressable"
-          style={{ background: "hsl(var(--m-ink))", color: "hsl(var(--m-bg))" }}
+          style={{ background: "var(--m-grad)", color: "hsl(var(--m-bg))" }}
         >
           <Plus className="w-4 h-4" /> Yeni Destek Talebi
         </button>

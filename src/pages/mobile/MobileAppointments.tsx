@@ -63,7 +63,7 @@ export default function MobileAppointments() {
               onClick={() => setTab(t)}
               className="h-10 px-6 rounded-full text-[14px] font-bold m-pressable transition-all"
               style={{
-                background: tab === t ? "hsl(var(--m-ink))" : "transparent",
+                background: tab === t ? "var(--m-grad)" : "transparent",
                 color: tab === t ? "hsl(var(--m-bg))" : "hsl(var(--m-text-secondary))",
               }}
             >
@@ -87,7 +87,7 @@ export default function MobileAppointments() {
               <button
                 onClick={() => navigate("/mobile/search")}
                 className="px-6 h-12 rounded-full font-bold m-pressable"
-                style={{ background: "hsl(var(--m-ink))", color: "hsl(var(--m-bg))" }}
+                style={{ background: "var(--m-grad)", color: "hsl(var(--m-bg))" }}
               >
                 Uzman Bul
               </button>
