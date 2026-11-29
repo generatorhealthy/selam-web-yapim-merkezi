@@ -64,7 +64,7 @@ const QUICK = [
   { title: "Santral Hizmeti", route: "/divan_paneli/pbx-management" },
 ];
 
-const FAVORITES = ["/divan_paneli/specialists", "/divan_paneli/appointments", "/divan_paneli/orders", "/divan_paneli/seo-content"];
+const FAVORITES = ["/divan_paneli/orders", "/divan_paneli/specialists", "/divan_paneli/contracts", "/divan_paneli/legal-proceedings"];
 
 const ago = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
