@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "name": "Doktorum Ol",
+  "description": "Psikolog, aile danışmanı, diyetisyen ve diğer branşlarda doğrulanmış uzmanlarla online veya yüz yüze randevu platformu.",
+  "url": "https://doktorumol.com.tr",
+  "language": "tr",
+  "resources": [
+    { "name": "Uzmanlar", "url": "https://doktorumol.com.tr/uzmanlar", "type": "webpage" },
+    { "name": "Blog", "url": "https://doktorumol.com.tr/blog", "type": "webpage" },
+    { "name": "İletişim", "url": "https://doktorumol.com.tr/iletisim", "type": "webpage" },
+    { "name": "Site haritası", "url": "https://doktorumol.com.tr/sitemap.xml", "type": "sitemap" },
+    { "name": "LLM özeti", "url": "https://doktorumol.com.tr/llms.txt", "type": "text" }
+  ]
+}
