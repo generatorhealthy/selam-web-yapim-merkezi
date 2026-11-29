@@ -120,7 +120,7 @@ export default function Testimonials() {
             {loadFailed ? (
               <p className="rounded-3xl border border-home-line bg-background p-8 text-center text-sm text-home-copy">Yorumlar şu anda yüklenemiyor. Lütfen sayfayı yenileyin.</p>
             ) : (
-              <div className="h-80 animate-pulse rounded-[32px] border border-home-line bg-home-card-blue/50" aria-label="Yorumlar yükleniyor" />
+              <div className="h-80 animate-pulse rounded-[32px] border border-home-line bg-home-card-blue/50" role="status" aria-label="Yorumlar yükleniyor" />
             )}
           </div>
         )}

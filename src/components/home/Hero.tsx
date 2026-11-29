@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Heart, Search, ShieldCheck, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { iconUrl } from "./media";
+import { iconUrl, thumbUrl } from "./media";
 import { pickRandomItems } from "./randomSelection";
 import SearchCard from "./SearchCard";
 
@@ -59,7 +59,7 @@ export default function Hero() {
                 {specialists.length > 0 ? specialists.map((specialist) => (
                   <img
                     key={specialist.id}
-                    src={specialist.photo}
+                    src={thumbUrl(specialist.photo)}
                     alt={specialist.name}
                     title={specialist.name}
                     width="34"
