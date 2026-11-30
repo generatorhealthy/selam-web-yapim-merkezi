@@ -1477,7 +1477,7 @@ const DoctorDashboard = () => {
                                 <p className="text-xs text-muted-foreground">
                                   {new Date(order.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}
                                 </p>
-                                {order.invoice_number && (order.status === 'approved' || order.status === 'completed') && (
+                                {/^[A-Z0-9]{16}$/.test(order.invoice_number || '') && order.invoice_date && (order.status === 'approved' || order.status === 'completed') && (
                                   <button type="button" onClick={() => openInvoicePdf(order.id)}
                                     className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
                                     <FileText className="h-3.5 w-3.5" /> Faturayı görüntüle
