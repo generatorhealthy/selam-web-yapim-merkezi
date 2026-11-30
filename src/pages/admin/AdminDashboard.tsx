@@ -1003,7 +1003,7 @@ const AdminDashboard = () => {
                   {QUICK.map((item) => {
                     const badge = item.route === "/divan_paneli/specialist-applications" ? (newApplicationCount ?? 0) : 0;
                     return (
-                      <button type="button" key={item.route} onClick={(e) => openPanelPage(item.route, e.ctrlKey || e.metaKey)} className={badge > 0 ? "animate-[shake_0.8s_ease-in-out_infinite]" : ""}>
+                      <button type="button" key={item.route} onClick={(e) => openPanelPage(item.route, e.ctrlKey || e.metaKey)} className={[badge > 0 ? "animate-[shake_0.8s_ease-in-out_infinite]" : "", item.route === "/divan_paneli/garanti-odemeleri" ? "adb-quick-garanti" : ""].join(" ").trim()}>
                         {item.title}{badge > 0 && <span className="adb-badge">+{badge}</span>}
                       </button>
                     );
