@@ -11,3 +11,4 @@
 - ContractManagement uses contract-management.css and optional ContractDialog admin preview controls; filters are local and mail uses the existing document-only endpoint so snapshots, approval evidence and billing are not rewritten.
 - DoctorList keeps public queries and repeating infinite scroll; top filters and the mobile dialog share existing filter state so relocating controls does not change matching rules.
 - GarantiPayments uses panel-pages.css + PanelKpi with scoped garanti-payments.css; keep payment actions/handlers unchanged — visual refresh must not alter bank operations.
+- Checkout: only the presentation follows home.css tokens (Outfit, gradient price card, pill gradient button); order save, Garanti redirect, validation and contracts stay unchanged — restyles must not alter payments.

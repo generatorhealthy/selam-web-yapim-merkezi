@@ -1,3 +1,4 @@
+import "@/components/home/home.css";
 import { isValidTcNo, addressProblem } from "@/lib/billingValidation";
 import { useState, useEffect, useRef } from "react";
 import { createSubmissionAttempt } from '@/lib/submissionAttempt';
@@ -14,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Building, User, Banknote, CreditCard } from "lucide-react";
+import { ArrowLeft, Building, User, Banknote, CreditCard, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getClientIP } from "@/utils/ipUtils";
 import ContractDialog from "@/components/ContractDialog";
@@ -379,7 +380,7 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
   }
 
   return (
-    <div className="min-h-screen bg-muted">
+    <div className="home-page min-h-screen bg-[hsl(var(--home-page))]">
       <Helmet>
         <title>Ödeme Sayfası - Doktorumol</title>
         <meta name="robots" content="noindex, nofollow" />
@@ -388,36 +389,41 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
 
       <HorizontalNavigation />
 
-      <div className="mx-auto w-full max-w-md px-4 py-6">
-        <button type="button" onClick={() => navigate(-1)} className="mb-4 flex items-center gap-1 text-sm text-muted-foreground">
+      <div className="mx-auto w-full max-w-lg px-4 py-8 md:py-12">
+        <div className="mb-6 text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[hsl(var(--home-blue))] px-3 py-1 text-xs font-semibold text-[hsl(var(--home-brand))]"><ShieldCheck className="h-3.5 w-3.5" /> Güvenli ödeme</span>
+          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[hsl(var(--home-ink))]">Siparişinizi tamamlayın</h1>
+          <p className="mt-1 text-sm text-[hsl(var(--home-copy))]">Birkaç bilgiyle üyeliğinizi hemen başlatın.</p>
+        </div>
+        <button type="button" onClick={() => navigate(-1)} className="mb-4 flex items-center gap-1 text-sm font-medium text-[hsl(var(--home-copy))] hover:text-[hsl(var(--home-brand))]">
           <ArrowLeft className="h-4 w-4" /> Geri
         </button>
 
         {/* Fiyat kartı */}
-        <div className="flex items-center justify-between rounded-2xl bg-card p-5 shadow-sm">
+        <div className="flex items-center justify-between rounded-[24px] p-6 text-primary-foreground shadow-[0_20px_45px_-25px_hsl(var(--home-brand)/0.8)]" style={{ background: "var(--home-app-gradient)" }}>
           <div>
-            <div className="text-sm text-muted-foreground">{selectedPackage.name}</div>
-            <div className="text-2xl font-bold text-foreground">
-              {selectedPackage.price.toLocaleString('tr-TR')} ₺<span className="text-sm font-normal text-muted-foreground">/ay</span>
+            <div className="text-sm font-medium opacity-90">{selectedPackage.name}</div>
+            <div className="mt-1 text-3xl font-extrabold tracking-tight">
+              {selectedPackage.price.toLocaleString('tr-TR')} ₺<span className="text-sm font-normal opacity-80">/ay</span>
             </div>
-            {selectedPackage.originalPrice && <div className="text-xs text-muted-foreground line-through">{selectedPackage.originalPrice.toLocaleString('tr-TR')} ₺</div>}
+            {selectedPackage.originalPrice && <div className="text-xs opacity-75 line-through">{selectedPackage.originalPrice.toLocaleString('tr-TR')} ₺</div>}
           </div>
           {selectedPackage.originalPrice && selectedPackage.originalPrice > selectedPackage.price && (
-            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            <span className="rounded-full bg-background/20 px-3 py-1 text-xs font-bold backdrop-blur">
               %{Math.round((1 - selectedPackage.price / selectedPackage.originalPrice) * 100)} indirim
             </span>
           )}
         </div>
 
         {/* Ödeme yöntemi */}
-        <div className="mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Ödeme yöntemi</div>
-        <div className="divide-y divide-border overflow-hidden rounded-2xl bg-card shadow-sm">
+        <div className="mb-2 mt-6 px-1 text-xs font-medium uppercase tracking-wider font-semibold text-[hsl(var(--home-copy))]">Ödeme yöntemi</div>
+        <div className="space-y-2.5">
           {([["credit_card", "Kredi Kartı", "💳"], ["bank_transfer", "Banka Havalesi", "🏦"]] as const).filter(([val]) => cardEnabled || val !== "credit_card").map(([val, label, icon]) => (
             <button key={val} type="button" onClick={() => setPaymentMethod(val)} aria-pressed={paymentMethod === val}
-              className="flex w-full items-center justify-between px-4 py-3.5 text-left text-base text-foreground">
+              className={`flex w-full items-center justify-between rounded-[18px] border bg-background px-4 py-4 text-left text-base font-semibold text-[hsl(var(--home-ink))] transition-all ${paymentMethod === val ? "border-[hsl(var(--home-brand))] shadow-[0_8px_24px_-14px_hsl(var(--home-brand)/0.7)]" : "border-[hsl(var(--home-line))] hover:border-[hsl(var(--home-brand-soft))]"}`}>
               <span className="flex items-center gap-3"><span className="text-xl leading-none" aria-hidden="true">{icon}</span>{label}</span>
-              <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${paymentMethod === val ? "border-primary" : "border-border"}`}>
-                {paymentMethod === val && <span className="h-2.5 w-2.5 rounded-full bg-primary" />}
+              <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${paymentMethod === val ? "border-[hsl(var(--home-brand))]" : "border-[hsl(var(--home-line))]"}`}>
+                {paymentMethod === val && <span className="h-2.5 w-2.5 rounded-full bg-[hsl(var(--home-brand))]" />}
               </span>
             </button>
           ))}
@@ -425,12 +431,12 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
 
         {/* Fatura bilgileri */}
         <div className="mb-2 mt-6 flex items-center justify-between px-1">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Fatura bilgileri</span>
-          <button type="button" className="text-sm text-primary" onClick={() => setCustomerType(customerType === "company" ? "individual" : "company")}>
+          <span className="text-xs font-medium uppercase tracking-wider font-semibold text-[hsl(var(--home-copy))]">Fatura bilgileri</span>
+          <button type="button" className="text-sm font-semibold text-[hsl(var(--home-brand))]" onClick={() => setCustomerType(customerType === "company" ? "individual" : "company")}>
             {customerType === "company" ? "‹ Bireysel" : "Kurumsal ›"}
           </button>
         </div>
-        <div className="divide-y divide-border overflow-hidden rounded-2xl bg-card shadow-sm [&_input]:h-12 [&_input]:rounded-none [&_input]:border-0 [&_input]:bg-transparent [&_input]:px-4 [&_input]:text-base [&_input]:shadow-none [&_input]:focus-visible:ring-0 [&_input]:focus-visible:ring-offset-0">
+        <div className="divide-y divide-[hsl(var(--home-line))] overflow-hidden rounded-[22px] border border-[hsl(var(--home-line))] bg-background [&_input]:h-12 [&_input]:rounded-none [&_input]:border-0 [&_input]:bg-transparent [&_input]:px-4 [&_input]:text-base [&_input]:shadow-none [&_input]:focus-visible:ring-0 [&_input]:focus-visible:ring-offset-0">
           {customerType === "company" && <>
             <Input aria-label="Firma adı" name="companyName" value={formData.companyName} onChange={handleInputChange} placeholder="Firma adı" />
             <Input aria-label="Vergi numarası" name="taxNumber" value={formData.taxNumber} onChange={handleInputChange} placeholder="Vergi numarası" />
@@ -462,7 +468,7 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
           <Input className="mt-3 uppercase tracking-wider" aria-label="Davet kodu" value={formData.referralCode}
             onChange={(e) => setFormData(prev => ({ ...prev, referralCode: e.target.value.toUpperCase() }))} placeholder="Davet kodu (Örn: A1B2C3D4)" maxLength={8} />
         ) : (
-          <button type="button" className="mt-3 px-1 text-sm text-primary" onClick={() => setShowReferral(true)}>Davet kodu ekle</button>
+          <button type="button" className="mt-3 px-1 text-sm font-semibold text-[hsl(var(--home-brand))]" onClick={() => setShowReferral(true)}>Davet kodu ekle</button>
         )}
 
         {/* Sözleşme + buton */}
@@ -478,7 +484,7 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
           </div>
         )}
         <Button onClick={handlePaymentProcess} disabled={loading || (!contractAccepted && !(selectedPackage as any).existingCustomer)}
-          className="mt-4 h-14 w-full rounded-2xl text-base font-semibold" size="lg">
+          className="home-button home-button-primary mt-5 h-14 w-full rounded-full text-base disabled:opacity-50" size="lg">
           {loading ? "İşleniyor..." : paymentMethod === "credit_card" ? "Kredi Kartı ile Al" : "Banka Havalesi Olarak Al"}
         </Button>
       </div>
