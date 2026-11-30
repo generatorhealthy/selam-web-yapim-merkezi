@@ -1,3 +1,4 @@
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -291,7 +292,7 @@ export default function LogManagement() {
                             <Badge variant={getStatusBadgeVariant(order.status)} className="mb-2">
                               {order.status}
                             </Badge>
-                            <p className="text-sm font-medium">{order.amount} ₺ - {order.package_name}</p>
+                            <p className="text-sm font-medium">{order.amount} ₺ - {orderPackageDisplayName(order.package_name, order.amount)}</p>
                           </div>
                         </div>
 

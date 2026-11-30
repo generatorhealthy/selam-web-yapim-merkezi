@@ -1,3 +1,4 @@
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -145,7 +146,7 @@ const AdminDashboard = () => {
     const channel = supabase.channel('admin-order-notifications')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => {
         toast.success("Yeni Sipariş Alındı!", {
-          description: `${payload.new.customer_name} tarafından ${payload.new.package_name} siparişi verildi.`,
+          description: `${payload.new.customer_name} tarafından ${orderPackageDisplayName(payload.new.package_name, payload.new.amount)} siparişi verildi.`,
           duration: 10000,
           action: { label: "Siparişleri Görüntüle", onClick: () => openPanelPage("/divan_paneli/orders") },
         });

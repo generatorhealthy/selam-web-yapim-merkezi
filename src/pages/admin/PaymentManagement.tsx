@@ -1,3 +1,4 @@
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -494,7 +495,7 @@ const PaymentManagement = () => {
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{order.package_name}</div>
+                          <div className="font-medium">{orderPackageDisplayName(order.package_name, order.amount)}</div>
                           <div className="text-sm text-gray-500">
                             {order.customer_type === 'company' ? 'Kurumsal' : 'Bireysel'}
                           </div>

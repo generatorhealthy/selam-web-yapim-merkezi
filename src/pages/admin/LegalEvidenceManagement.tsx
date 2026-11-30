@@ -1,3 +1,4 @@
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -469,7 +470,7 @@ const LegalEvidenceManagement = () => {
                             <TableBody>
                               {(selectedEvidence.orders_data || []).map((order: any, index: number) => (
                                 <TableRow key={index}>
-                                  <TableCell className="font-medium">{order.package_name}</TableCell>
+                                  <TableCell className="font-medium">{orderPackageDisplayName(order.package_name, order.amount)}</TableCell>
                                   <TableCell>{order.amount}₺</TableCell>
                                   <TableCell>
                                     <Badge variant="outline">{order.status}</Badge>

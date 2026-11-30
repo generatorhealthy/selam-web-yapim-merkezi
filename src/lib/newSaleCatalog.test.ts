@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newSaleCatalog, newSalePackage } from './newSaleCatalog';
+import { newSaleCatalog, newSalePackage, orderPackageDisplayName } from './newSaleCatalog';
 test('Özel Fırsat 4000 TRY', () => assert.equal(newSalePackage('ozel-firsat')?.price, 4000));
 test('Kayıt Linki 5000 TRY', () => assert.equal(newSalePackage('kayit-linki')?.price, 5000));
 test('Aktif ödeme 4000 TRY', () => assert.equal(newSalePackage('aktif-odeme')?.price, 4000));
@@ -15,4 +15,9 @@ test('eski ve miras nesne kimlikleri yeni satış değildir', () => {
   for (const key of ['campaign', 'premium', 'basic', 'professional', 'special-offer', 'campaign-premium', 'discounted', 'full', 'test-paket-link', '__proto__', 'constructor', '', null]) {
     assert.equal(newSalePackage(key), null);
   }
+});
+
+test('eski Premium adları Expert OS olarak gösterilir', () => {
+  assert.equal(orderPackageDisplayName('Premium Paket - Özel Fırsat', 5000), 'Expert OS Paket - Özel Fırsat');
+  assert.equal(orderPackageDisplayName('Premium Plus Paket', 7500), 'Expert OS Plus Paket');
 });

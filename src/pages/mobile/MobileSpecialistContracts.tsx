@@ -1,3 +1,4 @@
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -104,7 +105,7 @@ export default function MobileSpecialistContracts() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-bold text-[15px]" style={{ color: "hsl(var(--m-text-primary))" }}>
-                    {c.package_name}
+                    {orderPackageDisplayName(c.package_name, c.amount)}
                   </div>
                   <div className="text-[12px] mt-0.5" style={{ color: "hsl(var(--m-text-secondary))" }}>
                     {new Date(c.created_at).toLocaleDateString("tr-TR")} · {c.amount}₺

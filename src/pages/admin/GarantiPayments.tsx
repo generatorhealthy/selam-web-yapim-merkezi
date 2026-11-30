@@ -1,3 +1,4 @@
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -141,7 +142,7 @@ const GarantiPayments = () => {
           <Card key={s.id}><CardContent className="p-3 text-sm space-y-1">
             <div className="flex justify-between gap-2"><b className="truncate">{s.customer_name}</b><Badge variant="outline">{STATUS[s.status] ?? s.status}</Badge></div>
             {s.is_test && <Badge variant="secondary">Test</Badge>}
-            <div>{s.package_name} · {Number(s.monthly_amount).toLocaleString("tr-TR")} ₺</div>
+            <div>{orderPackageDisplayName(s.package_name, s.monthly_amount)} · {Number(s.monthly_amount).toLocaleString("tr-TR")} ₺</div>
             <div>Ödenen: {s.paid_count}/{s.total_payments} · Kalan: {s.total_payments - s.paid_count}</div>
             <div>Sonraki tahsilat (tahmini): {fmt(s.next_charge_at)}</div>
             <div>Talimat: {RSTATUS[s.recurring_status] ?? s.recurring_status}</div>

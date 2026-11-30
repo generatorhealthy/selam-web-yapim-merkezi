@@ -14,8 +14,10 @@ export const premiumPlusExtras = [
 ];
 const features = premiumFeatures;
 // Display-only naming for legacy subscriptions; never rewrite signed snapshots or prices.
-export function orderPackageDisplayName(name: string, amount: number) {
-  return [4000, 3600, 2998].includes(Number(amount)) ? 'Expert OS' : name;
+export function orderPackageDisplayName(name: string | null | undefined, amount: number) {
+  if ([4000, 3600, 2998].includes(Number(amount))) return 'Expert OS';
+  // Old stored names (Premium / Premium Plus) are shown with the current package names; stored rows stay unchanged.
+  return String(name ?? '').replace(/Premium\s*Plus/gi, 'Expert OS Plus').replace(/Premium(?!\s*Plus)/gi, 'Expert OS');
 }
 export const newSaleCatalog = {
   'ozel-firsat': { type: 'ozel-firsat', name: 'Expert OS Paket - Özel Fırsat', price: 4000, originalPrice: 6500, features },

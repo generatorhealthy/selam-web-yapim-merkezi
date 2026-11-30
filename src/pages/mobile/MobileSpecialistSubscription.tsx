@@ -1,3 +1,4 @@
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -216,7 +217,7 @@ export default function MobileSpecialistSubscription() {
                   </span>
                 </div>
                 <div className="text-[22px] font-bold leading-tight mb-1" style={{ color: "hsl(var(--m-text-primary))", letterSpacing: "-0.02em" }}>
-                  {sub.package_name}
+                  {orderPackageDisplayName(sub.package_name, sub.amount ?? sub.monthly_amount)}
                 </div>
                 <div className="text-[13px]" style={{ color: "hsl(var(--m-text-secondary))" }}>
                   {Number(sub.amount).toLocaleString("tr-TR")}₺ · Her ayın {sub.monthly_payment_day}'i
@@ -354,7 +355,7 @@ export default function MobileSpecialistSubscription() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-[14px] font-semibold truncate" style={{ color: "hsl(var(--m-text-primary))" }}>
-                        {o.package_name || (o.subscription_month ? `${o.subscription_month}. Ay` : "Ödeme")}
+                        {orderPackageDisplayName(o.package_name, o.amount) || (o.subscription_month ? `${o.subscription_month}. Ay` : "Ödeme")}
                       </div>
                       <div className="text-[12px]" style={{ color: "hsl(var(--m-text-secondary))" }}>
                         {new Date(o.created_at).toLocaleDateString("tr-TR")}

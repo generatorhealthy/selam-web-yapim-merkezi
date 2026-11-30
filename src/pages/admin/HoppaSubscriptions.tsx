@@ -1,3 +1,4 @@
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,7 +65,7 @@ const HoppaSubscriptions = () => {
             <Badge className="w-fit text-[10px]" variant={s.status === "active" ? "default" : s.status === "failed" || s.status === "needs_review" ? "destructive" : "secondary"}>{LABEL[s.status] ?? s.status}</Badge>
           </CardHeader>
           <CardContent className="p-3 pt-1 text-xs space-y-0.5 flex-1 flex flex-col">
-            <div className="truncate" title={s.package_name}>{s.package_name}</div>
+            <div className="truncate" title={s.package_name}>{orderPackageDisplayName(s.package_name, s.monthly_amount)}</div>
             <div className="font-medium">{Number(s.monthly_amount).toLocaleString("tr-TR")} ₺/ay · {s.paid_months} ay</div>
             <div className="text-muted-foreground">{s.customer_phone}</div>
             <div className="text-muted-foreground">Kart: {s.card_masked ?? "—"}</div>
