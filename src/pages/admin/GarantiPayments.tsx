@@ -48,11 +48,16 @@ const GarantiPayments = () => {
     void load();
     return data;
   };
-  const startControl = async () => {
+  const startControl = async (recurring = false) => {
     const amount = 1;
     if (bankNote.trim().length < 5) { toast({ title: "Bankanın canlı kontrol işlemine izin verdiğini not olarak yazın", variant: "destructive" }); return; }
-    if (!confirm(`GERÇEK ${amount} TL tek seferlik kontrol tahsilatı yapılacak (${ctrlUser}). Abonelik veya 12 aylık talimat oluşmaz. Onaylıyor musunuz?`)) return;
-    const { data, error } = await supabase.functions.invoke("garanti-payment", { body: { action: "start_control", amount, provUser: ctrlUser, confirm: true, bankApprovalNote: bankNote.trim() } });
+    const msgText = recurring
+      ? "GERÇEK tekrarlı test: şimdi 1 TL çekilecek ve banka 1 ay sonra 1 TL daha otomatik çekecek (toplam 2 ay). Sipariş/üyelik oluşmaz. Onaylıyor musunuz?"
+      : `GERÇEK ${amount} TL tek seferlik kontrol tahsilatı yapılacak (${ctrlUser}). Abonelik veya 12 aylık talimat oluşmaz. Onaylıyor musunuz?`;
+    if (!confirm(msgText)) return;
+    const body = recurring ? { action: "start_recurring_control", confirm: true, bankApprovalNote: bankNote.trim() }
+      : { action: "start_control", amount, provUser: ctrlUser, confirm: true, bankApprovalNote: bankNote.trim() };
+    const { data, error } = await supabase.functions.invoke("garanti-payment", { body });
     if (error || !data?.action) {
       let msg: string | undefined = data?.error;
       try { const ctx = (error as { context?: Response } | null)?.context; if (!msg && ctx) msg = (await ctx.json())?.error; } catch { /* ignore */ }
@@ -114,7 +119,8 @@ const GarantiPayments = () => {
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">1 TL ·</span>
             {(["PROVAUT", "PROVOOS"] as const).map((u) => <Button key={u} size="sm" variant={ctrlUser === u ? "default" : "outline"} onClick={() => setCtrlUser(u)}>{u}</Button>)}
-            <Button onClick={startControl}>Kontrol ödemesini başlat</Button>
+            <Button onClick={() => startControl()}>Kontrol ödemesini başlat</Button>
+            <Button variant="outline" onClick={() => startControl(true)}>Tekrarlı test başlat (1 TL × 2 ay)</Button>
           </div>
           {controls.map((c) => (
             <div key={c.id} className="border-t pt-2 space-y-2"><div className="flex flex-wrap items-center gap-2">

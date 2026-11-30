@@ -27,7 +27,7 @@ async function isAdmin(req: Request) {
   return p?.role === "admin" && p.is_approved ? data.user.id : null;
 }
 
-async function oosForm(o: { orderId: string; amountTl: number; email: string; ip: string; recurring: boolean; provUser: "PROVAUT" | "PROVOOS" }) {
+async function oosForm(o: { orderId: string; amountTl: number; email: string; ip: string; recurring: boolean; provUser: "PROVAUT" | "PROVOOS"; totalPayments?: number }) {
   const back = `${FN}?action=callback`, amt = toKurus(o.amountTl), type = "sales", installment = "";
   const hash = await requestHash({ terminalId: CFG.terminalId, orderId: o.orderId, amount: amt, currency: CFG.currency, successUrl: back, errorUrl: back,
     type, installment, storeKey: Deno.env.get("GARANTI_STORE_KEY") ?? "", password: pw(o.provUser) });
@@ -35,7 +35,7 @@ async function oosForm(o: { orderId: string; amountTl: number; email: string; ip
     terminaluserid: o.provUser, terminalmerchantid: CFG.merchantId, terminalid: CFG.terminalId, orderid: o.orderId, successurl: back, errorurl: back,
     customeremailaddress: o.email, customeripaddress: o.ip, companyname: "DOKTORUM OL", lang: "tr", txntimestamp: now().replace(/\.\d+Z$/, "Z"),
     refreshtime: "1", secure3dhash: hash, txnamount: amt, txntype: type, txncurrencycode: CFG.currency, txninstallmentcount: installment };
-  if (o.recurring) Object.assign(fields, { recurringtype: "R", totalpaymentnum: String(CFG.totalPayments), frequencytype: "M", frequencyinterval: "1", startdate: ymd(new Date()) });
+  if (o.recurring) Object.assign(fields, { recurringtype: "R", totalpaymentnum: String(o.totalPayments ?? CFG.totalPayments), frequencytype: "M", frequencyinterval: "1", startdate: ymd(new Date()) });
   return { action: CFG.oosEndpoint, fields };
 }
 
@@ -98,7 +98,7 @@ async function callback(req: Request) {
   const next = new Date(); next.setMonth(next.getMonth() + 1);
   await db.from("garanti_subscriptions").update({ status: "paid", paid_count: 1, recurring_status: "requested", next_charge_at: next.toISOString().slice(0, 10),
     auth_code: fields.auth_code, host_ref: fields.host_ref, last_error: null, last_error_code: null, updated_at: now() }).eq("id", s.id).eq("status", "initializing");
-  await db.from("orders").update({ payment_status: "paid", payment_transaction_id: oid }).eq("id", s.order_id);
+  if (s.order_id) await db.from("orders").update({ payment_status: "paid", payment_transaction_id: oid }).eq("id", s.order_id);
   return go("ok");
 }
 
@@ -125,6 +125,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("settings"), enabled: z.boolean().optional(), package_providers: z.record(z.enum(["hoppa", "garanti", "bank_transfer"])).optional() }),
   z.object({ action: z.literal("start_control"), amount: z.literal(1), provUser: z.enum(["PROVAUT", "PROVOOS"]), confirm: z.literal(true),
     bankApprovalNote: z.string().trim().min(5).max(300) }),
+  z.object({ action: z.literal("start_recurring_control"), confirm: z.literal(true), bankApprovalNote: z.string().trim().min(5).max(300) }),
   z.object({ action: z.literal("query"), kind: z.enum(["subscription", "control"]), id: z.string().uuid() }),
   z.object({ action: z.literal("refund"), kind: z.enum(["subscription", "control"]), id: z.string().uuid(), amount: z.number().positive(), confirm: z.literal(true) }),
   z.object({ action: z.literal("recurring_cancel"), id: z.string().uuid(), stage: z.enum(["requested", "confirmed"]), note: z.string().min(3).max(300) }),
@@ -169,6 +170,16 @@ Deno.serve(async (req) => {
     const { error } = await db.from("garanti_control_payments").insert({ bank_order_id: bankOrderId, amount: b.amount, prov_user: b.provUser, started_by: adminId, bank_approval_note: b.bankApprovalNote });
     if (error) return json({ error: "Kontrol ödemesi oluşturulamadı" }, 500);
     return json(await oosForm({ orderId: bankOrderId, amountTl: b.amount, email: "info@doktorumol.com.tr", ip: ipOf(req), recurring: false, provUser: b.provUser }));
+  }
+  if (b.action === "start_recurring_control") {
+    // Admin-only real recurring test: 1 TL now, bank charges 1 TL once more next month; no order, no activation, no invoice.
+    const { data: open } = await db.from("garanti_subscriptions").select("id").eq("is_test", true).in("status", ["initializing", "paid"]).neq("recurring_status", "cancelled_confirmed");
+    if ((open ?? []).length) return json({ error: "Açık bir tekrarlı test zaten var. Önce onu tamamlayın veya iptal edin." }, 409);
+    const bankOrderId = "GB" + crypto.randomUUID().replace(/-/g, "").slice(0, 22).toUpperCase();
+    const { error } = await db.from("garanti_subscriptions").insert({ order_id: null, is_test: true, bank_order_id: bankOrderId, customer_name: "Tekrarlı kontrol (yönetici)",
+      customer_email: "info@doktorumol.com.tr", package_name: `Tekrarlı kontrol · ${b.bankApprovalNote}`.slice(0, 200), monthly_amount: 1, total_payments: 2 });
+    if (error) return json({ error: "Tekrarlı test oluşturulamadı" }, 500);
+    return json(await oosForm({ orderId: bankOrderId, amountTl: 1, email: "info@doktorumol.com.tr", ip: ipOf(req), recurring: true, provUser: "PROVAUT", totalPayments: 2 }));
   }
   const table = b.action === "recurring_cancel" || b.kind === "subscription" ? "garanti_subscriptions" : "garanti_control_payments";
   const { data: row } = await db.from(table).select("*").eq("id", b.id).maybeSingle();

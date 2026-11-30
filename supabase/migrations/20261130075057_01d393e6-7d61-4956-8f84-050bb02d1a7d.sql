@@ -1,0 +1,2 @@
+ALTER TABLE public.garanti_subscriptions ALTER COLUMN order_id DROP NOT NULL;
+ALTER TABLE public.garanti_subscriptions ADD CONSTRAINT garanti_subscriptions_order_or_test CHECK (order_id IS NOT NULL OR is_test);

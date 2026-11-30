@@ -5261,7 +5261,7 @@ export type Database = {
           last_reconciled_at: string | null
           monthly_amount: number
           next_charge_at: string | null
-          order_id: string
+          order_id: string | null
           package_name: string | null
           paid_count: number
           recurring_cancel_note: string | null
@@ -5287,7 +5287,7 @@ export type Database = {
           last_reconciled_at?: string | null
           monthly_amount: number
           next_charge_at?: string | null
-          order_id: string
+          order_id?: string | null
           package_name?: string | null
           paid_count?: number
           recurring_cancel_note?: string | null
@@ -5313,7 +5313,7 @@ export type Database = {
           last_reconciled_at?: string | null
           monthly_amount?: number
           next_charge_at?: string | null
-          order_id?: string
+          order_id?: string | null
           package_name?: string | null
           paid_count?: number
           recurring_cancel_note?: string | null
