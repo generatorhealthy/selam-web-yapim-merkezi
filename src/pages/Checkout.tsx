@@ -400,7 +400,7 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
         </button>
 
         {/* Fiyat kartı */}
-        <div className="flex items-center justify-between rounded-[24px] p-6 text-primary-foreground shadow-[0_20px_45px_-25px_hsl(var(--home-brand)/0.8)]" style={{ background: "var(--home-app-gradient)" }}>
+        <div className="flex items-center justify-between rounded-[24px] p-6 text-primary-foreground shadow-[0_20px_45px_-25px_hsl(var(--home-brand)/0.8)]" style={{ background: "linear-gradient(135deg, hsl(var(--home-brand)), hsl(var(--home-indigo)))" }}>
           <div>
             <div className="text-sm font-medium opacity-90">{selectedPackage.name}</div>
             <div className="mt-1 text-3xl font-extrabold tracking-tight">
@@ -484,7 +484,7 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
           </div>
         )}
         <Button onClick={handlePaymentProcess} disabled={loading || (!contractAccepted && !(selectedPackage as any).existingCustomer)}
-          className="home-button home-button-primary mt-5 h-14 w-full rounded-full text-base disabled:opacity-50" size="lg">
+          className="home-button home-button-primary mt-5 h-14 w-full rounded-full text-base disabled:opacity-75" size="lg">
           {loading ? "İşleniyor..." : paymentMethod === "credit_card" ? "Kredi Kartı ile Al" : "Banka Havalesi Olarak Al"}
         </Button>
       </div>
