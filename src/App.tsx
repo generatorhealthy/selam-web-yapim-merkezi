@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -137,6 +138,11 @@ const AppContent = () => {
   const legalCandidate = (kind: keyof typeof publication.documents) => canShowLegalCandidate(publication.documents[kind], window.location.hostname);
   useNetworkRecovery();
   useNativeApp();
+  const { pathname: currentPath } = useLocation();
+  useEffect(() => {
+    const on = currentPath === "/divan_paneli" || currentPath.startsWith("/divan_paneli/");
+    document.documentElement.classList.toggle("divan-panel-text", on);
+  }, [currentPath]);
 
   return (
     <>
