@@ -136,6 +136,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("refund"), kind: z.enum(["subscription", "control"]), id: z.string().uuid(), amount: z.number().positive(), confirm: z.literal(true) }),
   z.object({ action: z.literal("recurring_cancel"), id: z.string().uuid(), stage: z.enum(["requested", "confirmed"]), note: z.string().min(3).max(300) }),
   z.object({ action: z.literal("reconcile_all") }),
+  z.object({ action: z.literal("availability") }),
 ]);
 
 Deno.serve(async (req) => {
@@ -151,6 +152,11 @@ Deno.serve(async (req) => {
     let n = 0;
     for (const s of subs ?? []) { try { await reconcile(s, "127.0.0.1"); n++; } catch { console.error("garanti reconcile failed", s.bank_order_id); } }
     return json({ reconciled: n });
+  }
+  if (b.action === "availability") {
+    // Public, non-sensitive: tells checkout whether Expert OS Plus card payment via Garanti is on.
+    const { data: st } = await db.from("garanti_settings").select("enabled,package_providers").maybeSingle();
+    return json({ expert_os_plus: !!st?.enabled && (st?.package_providers as any)?.expert_os_plus === "garanti" });
   }
   const adminId = await isAdmin(req);
   if (b.action === "start") return start(b.orderId, req, adminId);

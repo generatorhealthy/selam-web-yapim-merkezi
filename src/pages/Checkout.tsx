@@ -49,7 +49,14 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
   const [showDistanceSalesDialog, setShowDistanceSalesDialog] = useState(false);
   const [showBankInfo, setShowBankInfo] = useState(false);
   // Hoppa günlük tekil satış limiti 5000 TL: Expert OS Plus (7500 TL) yalnızca havale ile alınır.
-  const cardEnabled = selectedPackage.type !== "premium-plus";
+  // Expert OS Plus kartla yalnızca Garanti BBVA panelden açıksa alınır.
+  const isPlus = selectedPackage.type === "premium-plus";
+  const [garantiPlus, setGarantiPlus] = useState(false);
+  useEffect(() => {
+    if (!isPlus) return;
+    supabase.functions.invoke("garanti-payment", { body: { action: "availability" } }).then(({ data }) => setGarantiPlus(!!data?.expert_os_plus)).catch(() => {});
+  }, [isPlus]);
+  const cardEnabled = !isPlus || garantiPlus;
   const [paymentMethod, setPaymentMethod] = useState<"bank_transfer" | "credit_card">("bank_transfer");
   useEffect(() => { if (!cardEnabled) setPaymentMethod("bank_transfer"); }, [cardEnabled]);
   const [clientIP, setClientIP] = useState<string>("");
@@ -217,6 +224,22 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
         async () => {
           if (paymentMethod === 'credit_card') {
             const orderId = JSON.parse(localStorage.getItem('lastOrder') || '{}').id;
+            if (isPlus) {
+              const { data, error } = await supabase.functions.invoke('garanti-payment', { body: { action: 'start', orderId } });
+              if (error || !data?.action || !data?.fields) {
+                toast({ title: "Ödeme sayfası açılamadı", description: await paymentErrorMessage(data, error), variant: "destructive" });
+                return;
+              }
+              const form = document.createElement("form");
+              form.method = "POST"; form.action = data.action;
+              Object.entries(data.fields as Record<string, string>).forEach(([k, v]) => {
+                const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; form.appendChild(i);
+              });
+              document.body.appendChild(form);
+              leaving = true;
+              form.submit();
+              return;
+            }
             const { data, error } = await supabase.functions.invoke('hoppa-subscription', { body: { action: 'start', orderId } });
             if (error || !data?.url) {
               toast({ title: "Ödeme sayfası açılamadı", description: await paymentErrorMessage(data, error), variant: "destructive" });
