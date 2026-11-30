@@ -1,14 +1,17 @@
 import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import PanelKpi from "@/components/admin/PanelKpi";
+import { HorizontalNavigation } from "@/components/HorizontalNavigation";
+import AdminBackButton from "@/components/AdminBackButton";
+import "./panel-pages.css";
+import "./garanti-payments.css";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { AlertTriangle, Clock, RefreshCw, Search, TrendingUp, Users, Wallet } from "lucide-react";
 
 const PROVIDERS = { hoppa: "Hoppa", garanti: "Garanti BBVA", bank_transfer: "Yalnız Havale" } as const;
 const PACKAGES = { expert_os: "Expert OS (5.000 TL)", expert_os_plus: "Expert OS Plus (7.500 TL)" } as const;
@@ -16,7 +19,6 @@ const STATUS: Record<string, string> = { refunded: "İade edildi", initializing:
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("tr-TR") : "—");
 
 const GarantiPayments = () => {
-  const navigate = useNavigate();
   const { toast } = useToast();
   const [settings, setSettings] = useState<any>(null);
   const [subs, setSubs] = useState<any[]>([]);
@@ -83,98 +85,148 @@ const GarantiPayments = () => {
   };
   const RSTATUS: Record<string, string> = { none: "Yok", requested: "Bankaya iletildi", cancel_pending_bank: "İptal bankada bekliyor", cancelled_confirmed: "İptal doğrulandı" };
 
+  const real = subs.filter((s) => !s.is_test);
+  const active = real.filter((s) => s.status === "paid");
+  const waiting = real.filter((s) => s.status === "initializing");
+  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+  const subById = new Map(subs.map((s) => [s.id, s]));
+  const monthOk = txns.filter((t) => t.success && new Date(t.created_at) >= monthStart && !subById.get(t.subscription_id)?.is_test);
+  const monthTotal = monthOk.reduce((a, t) => a + Number(t.amount || 0), 0);
+  const mrr = active.reduce((a, s) => a + Number(s.monthly_amount || 0), 0);
+  const failedCount = txns.filter((t) => !t.success).length;
+  const tl = (n: number) => `${n.toLocaleString("tr-TR")} ₺`;
+  const tone = (st: string) => st === "paid" ? "gp-mint" : st === "initializing" ? "gp-peach" : st === "failed" ? "gp-rose" : st === "completed" ? "gp-blue" : "gp-neutral";
+
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="h-4 w-4" /></Button>
-        <h1 className="text-xl font-semibold">Garanti BBVA Ödemeleri</h1>
-        <Button variant="outline" size="sm" className="ml-auto" onClick={load}><RefreshCw className="h-4 w-4 mr-1" />Yenile</Button>
-      </div>
-
-      <Card>
-        <CardHeader><CardTitle className="text-base">Ayarlar</CardTitle></CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <div className="flex items-center gap-3">
-            <Switch checked={!!settings?.enabled} onCheckedChange={(v) => save({ enabled: v })} />
-            <span>Garanti BBVA {settings?.enabled ? "aktif (müşterilere açık)" : "pasif (yalnız yönetici testi)"}</span>
+    <div className="ap-page gp-page">
+      <HorizontalNavigation />
+      <main className="ap-inner">
+        <AdminBackButton />
+        <div className="ap-heading">
+          <div><div className="ap-crumb">Ödemeler / Garanti BBVA</div><h1>Garanti BBVA ödemeleri</h1><p>Kartlı abonelikler, otomatik aylık çekimler ve banka mutabakatı</p></div>
+          <div className="ap-actions">
+            <span className={`gp-pill ${settings?.enabled ? "gp-mint" : "gp-neutral"}`}><span className="gp-dot" />{settings?.enabled ? "Müşterilere açık" : "Kapalı"}</span>
+            <Button variant="outline" className="ap-outline" onClick={() => void load()}><RefreshCw size={16} />Yenile</Button>
           </div>
-          {Object.entries(PACKAGES).map(([key, label]) => (
-            <div key={key} className="flex flex-wrap items-center gap-2">
-              <span className="w-56">{label}</span>
-              {Object.entries(PROVIDERS).map(([p, pl]) => (
-                <Button key={p} size="sm" variant={settings?.package_providers?.[key] === p ? "default" : "outline"}
-                  onClick={() => save({ package_providers: { ...settings?.package_providers, [key]: p } })}>{pl}</Button>
+        </div>
+
+        <div className="ap-kpis ap-kpis-five">
+          <PanelKpi label="Aktif talimat" value={active.length} detail="Her ay otomatik çekiliyor" icon={Users} tone="mint" />
+          <PanelKpi label="Aylık tekrarlayan gelir" value={tl(mrr)} detail="Aktif talimatlar toplamı" icon={TrendingUp} />
+          <PanelKpi label="Bu ay tahsil edilen" value={tl(monthTotal)} detail={`${monthOk.length} başarılı çekim`} icon={Wallet} tone="lavender" />
+          <PanelKpi label="Ödeme bekleyen" value={waiting.length} detail="Ödeme sayfası açıldı, tamamlanmadı" icon={Clock} tone="peach" />
+          <PanelKpi label="Başarısız işlem" value={failedCount} detail="Banka reddi / doğrulama" icon={AlertTriangle} tone="rose" />
+        </div>
+
+        <Tabs defaultValue="subs" className="gp-tabs">
+          <TabsList>
+            <TabsTrigger value="subs">Abonelikler ({subs.length})</TabsTrigger>
+            <TabsTrigger value="txns">Tahsilatlar ({txns.length})</TabsTrigger>
+            <TabsTrigger value="settings">Ayarlar</TabsTrigger>
+            <TabsTrigger value="control">Kontrol ödemeleri ({controls.length})</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="subs">
+            <div className="gp-grid">
+              {subs.map((s) => {
+                const pct = s.total_payments ? Math.round((s.paid_count / s.total_payments) * 100) : 0;
+                return (
+                  <section key={s.id} className="gp-card">
+                    <div className="gp-card-head">
+                      <span className="gp-avatar">{String(s.customer_name ?? "?").split(" ").map((w: string) => w[0]).slice(0, 2).join("")}</span>
+                      <div className="min-w-0 flex-1"><h3 className="truncate">{s.customer_name}</h3><p className="truncate">{s.customer_email ?? s.customer_phone ?? "—"}</p></div>
+                      <span className={`gp-pill ${tone(s.status)}`}>{STATUS[s.status] ?? s.status}</span>
+                    </div>
+                    <div className="gp-amount"><strong>{tl(Number(s.monthly_amount))}</strong><span>/ ay · {orderPackageDisplayName(s.package_name, s.monthly_amount)}</span>{s.is_test && <span className="gp-pill gp-blue">Test</span>}</div>
+                    <div className="gp-progress"><div style={{ width: `${pct}%` }} /></div>
+                    <div className="gp-meta">
+                      <div><small>Ödenen</small><b>{s.paid_count}/{s.total_payments}</b></div>
+                      <div><small>Kalan</small><b>{s.total_payments - s.paid_count} ay</b></div>
+                      <div><small>Sonraki çekim</small><b>{fmt(s.next_charge_at)}</b></div>
+                      <div><small>Talimat</small><b>{RSTATUS[s.recurring_status] ?? s.recurring_status}</b></div>
+                    </div>
+                    {s.refunded_amount > 0 && <p className="gp-note">İade edilen: {tl(Number(s.refunded_amount))}</p>}
+                    {s.last_error && <p className="gp-error">{s.last_error_code} {s.last_error}</p>}
+                    <p className="gp-ref">Ref: {s.bank_order_id}{s.last_reconciled_at ? ` · Mutabakat: ${new Date(s.last_reconciled_at).toLocaleString("tr-TR")}` : ""}</p>
+                    <div className="gp-actions">
+                      <Button size="sm" variant="outline" className="ap-outline" onClick={() => call({ action: "query", kind: "subscription", id: s.id }, "Banka sorgusu")}><Search size={14} />Sorgula</Button>
+                      {["paid", "completed"].includes(s.status) && <Button size="sm" variant="outline" className="ap-outline" onClick={() => refund("subscription", s.id, Number(s.monthly_amount) - Number(s.refunded_amount))}>İade</Button>}
+                      {s.recurring_status === "requested" && <Button size="sm" variant="outline" className="ap-outline" onClick={() => cancelRecurring(s.id, "requested")}>Talimat iptali başlat</Button>}
+                      {s.recurring_status === "cancel_pending_bank" && <Button size="sm" variant="outline" className="ap-outline" onClick={() => cancelRecurring(s.id, "confirmed")}>Bankada iptali doğrula</Button>}
+                    </div>
+                  </section>
+                );
+              })}
+              {!subs.length && <p className="gp-empty">Henüz Garanti BBVA aboneliği yok.</p>}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="txns">
+            <section className="gp-panel">
+              <div className="gp-table">
+                <div className="gp-tr gp-th"><span>Tarih</span><span>Müşteri</span><span>Tutar</span><span>Durum</span><span>Kod</span><span>Açıklama</span></div>
+                {txns.map((t) => (
+                  <div key={t.id} className="gp-tr">
+                    <span>{new Date(t.created_at).toLocaleString("tr-TR")}</span>
+                    <span className="truncate">{subById.get(t.subscription_id)?.customer_name ?? t.bank_order_id}</span>
+                    <span><b>{tl(Number(t.amount || 0))}</b></span>
+                    <span><span className={`gp-pill ${t.success ? "gp-mint" : "gp-rose"}`}>{t.success ? "Başarılı" : "Başarısız"}</span></span>
+                    <span>{t.proc_return_code ?? "—"}</span>
+                    <span className={t.error_message ? "gp-error" : ""}>{t.error_message ?? (t.kind === "recurring" ? "Otomatik aylık çekim" : "İlk ödeme")}</span>
+                  </div>
+                ))}
+                {!txns.length && <p className="gp-empty">Kayıt yok.</p>}
+              </div>
+            </section>
+          </TabsContent>
+
+          <TabsContent value="settings">
+            <section className="gp-panel space-y-4">
+              <div className="flex items-center gap-3">
+                <Switch checked={!!settings?.enabled} onCheckedChange={(v) => save({ enabled: v })} />
+                <span className="font-medium">Garanti BBVA {settings?.enabled ? "aktif (müşterilere açık)" : "pasif (yalnız yönetici testi)"}</span>
+              </div>
+              {Object.entries(PACKAGES).map(([key, label]) => (
+                <div key={key} className="gp-setting">
+                  <span>{label}</span>
+                  <div className="flex flex-wrap gap-2">{Object.entries(PROVIDERS).map(([p, pl]) => (
+                    <Button key={p} size="sm" variant="outline" className={settings?.package_providers?.[key] === p ? "ap-primary" : "ap-outline"}
+                      onClick={() => save({ package_providers: { ...settings?.package_providers, [key]: p } })}>{pl}</Button>
+                  ))}</div>
+                </div>
               ))}
-            </div>
-          ))}
-          <p className="text-xs text-muted-foreground">Seçim yalnız yeni satışlar için kaydedilir; ödeme sayfası Garanti’yi ancak aktivasyon onayından sonra kullanacak. Mevcut Hoppa abonelikleri taşınmaz.</p>
-        </CardContent>
-      </Card>
+              <p className="gp-note">Seçim yalnız yeni satışlar için geçerlidir. Mevcut Hoppa abonelikleri taşınmaz.</p>
+            </section>
+          </TabsContent>
 
-      <Card>
-        <CardHeader><CardTitle className="text-base">Kontrollü canlı ödeme (yalnız yönetici)</CardTitle></CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <p className="text-xs text-muted-foreground">Tek seferlik 3D Secure tahsilat; sipariş, abonelik veya tekrarlı talimat oluşturmaz, paket fiyatını değiştirmez. Muhasebede “kontrol işlemi” olarak ayrı tutulur.</p>
-          <Input placeholder="Bankanın izin teyidi (kim, ne zaman, hangi kanal)" value={bankNote} onChange={(e) => setBankNote(e.target.value)} />
-          <p className="text-xs text-muted-foreground">PROVOOS yalnız PROVAUT denemesi kesin başarısız doğrulanınca açılır. Sonucu belirsiz işlem varken yeni tahsilat başlatılmaz; otomatik yeniden deneme yoktur.</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">1 TL ·</span>
-            {(["PROVAUT", "PROVOOS"] as const).map((u) => <Button key={u} size="sm" variant={ctrlUser === u ? "default" : "outline"} onClick={() => setCtrlUser(u)}>{u}</Button>)}
-            <Button onClick={() => startControl()}>Kontrol ödemesini başlat</Button>
-            <Button variant="outline" onClick={() => startControl(true)}>Tekrarlı test başlat (1 TL × 2 ay)</Button>
-          </div>
-          {controls.map((c) => (
-            <div key={c.id} className="border-t pt-2 space-y-2"><div className="flex flex-wrap items-center gap-2">
-              <span>{new Date(c.created_at).toLocaleString("tr-TR")}</span><span>{c.bank_order_id}</span><span>{c.amount} TL · {c.prov_user}</span>
-              <Badge variant={c.status === "paid" ? "default" : c.status === "failed" ? "destructive" : "outline"}>{STATUS[c.status] ?? c.status}</Badge>
-              <span>Hash: {c.hash_verified ? "doğru" : "—"}</span>{c.refunded_amount > 0 && <span>İade: {c.refunded_amount} TL</span>}
-              {c.error_message && <span className="text-destructive">{c.proc_return_code} {c.error_message}</span>}
-              <Button size="sm" variant="outline" onClick={() => call({ action: "query", kind: "control", id: c.id }, "Banka sorgusu")}>Sorgula</Button>
-              {c.status === "paid" && <Button size="sm" variant="outline" onClick={() => refund("control", c.id, Number(c.amount) - Number(c.refunded_amount))}>Tam iade</Button>}
-            </div>
-              <ControlDetails c={c} /></div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {subs.map((s) => (
-          <Card key={s.id}><CardContent className="p-3 text-sm space-y-1">
-            <div className="flex justify-between gap-2"><b className="truncate">{s.customer_name}</b><Badge variant="outline">{STATUS[s.status] ?? s.status}</Badge></div>
-            {s.is_test && <Badge variant="secondary">Test</Badge>}
-            <div>{orderPackageDisplayName(s.package_name, s.monthly_amount)} · {Number(s.monthly_amount).toLocaleString("tr-TR")} ₺</div>
-            <div>Ödenen: {s.paid_count}/{s.total_payments} · Kalan: {s.total_payments - s.paid_count}</div>
-            <div>Sonraki tahsilat (tahmini): {fmt(s.next_charge_at)}</div>
-            <div>Talimat: {RSTATUS[s.recurring_status] ?? s.recurring_status}</div>
-            {s.last_reconciled_at && <div className="text-xs text-muted-foreground">Son banka mutabakatı: {new Date(s.last_reconciled_at).toLocaleString("tr-TR")}</div>}
-            {s.refunded_amount > 0 && <div>İade: {s.refunded_amount} ₺</div>}
-            <div className="text-xs text-muted-foreground">Ref: {s.bank_order_id}{s.host_ref ? ` · ${s.host_ref}` : ""}</div>
-            {s.last_error && <div className="text-xs text-destructive">{s.last_error_code} {s.last_error}</div>}
-            <div className="flex gap-1 pt-1">
-              <Button size="sm" variant="outline" onClick={() => call({ action: "query", kind: "subscription", id: s.id }, "Banka sorgusu")}>Sorgula</Button>
-              {["paid", "completed"].includes(s.status) && <Button size="sm" variant="outline" onClick={() => refund("subscription", s.id, Number(s.monthly_amount) - Number(s.refunded_amount))}>İade</Button>}
-              {s.recurring_status === "requested" && <Button size="sm" variant="outline" onClick={() => cancelRecurring(s.id, "requested")}>Talimat iptali başlat</Button>}
-              {s.recurring_status === "cancel_pending_bank" && <Button size="sm" variant="outline" onClick={() => cancelRecurring(s.id, "confirmed")}>Bankada iptali doğrula</Button>}
-            </div>
-          </CardContent></Card>
-        ))}
-        {!subs.length && <p className="text-sm text-muted-foreground">Henüz Garanti BBVA aboneliği yok.</p>}
-      </div>
-
-      <Card>
-        <CardHeader><CardTitle className="text-base">Tahsilatlar</CardTitle></CardHeader>
-        <CardContent className="text-sm space-y-1">
-          {txns.map((t) => (
-            <div key={t.id} className="flex flex-wrap gap-3 border-b py-1">
-              <span>{new Date(t.created_at).toLocaleString("tr-TR")}</span><span>{t.bank_order_id}</span>
-              <Badge variant={t.success ? "default" : "destructive"}>{t.success ? "Başarılı" : "Başarısız"}</Badge>
-              <span>Kod: {t.proc_return_code ?? "—"}</span><span>Hash: {t.hash_verified ? "doğru" : "doğrulanamadı"}</span>
-              {t.error_message && <span className="text-destructive">{t.error_message}</span>}
-            </div>
-          ))}
-          {!txns.length && <p className="text-muted-foreground">Kayıt yok.</p>}
-        </CardContent>
-      </Card>
+          <TabsContent value="control">
+            <section className="gp-panel space-y-3">
+              <p className="gp-note">Tek seferlik 3D Secure tahsilat; sipariş, abonelik veya tekrarlı talimat oluşturmaz. Muhasebede “kontrol işlemi” olarak ayrı tutulur.</p>
+              <Input placeholder="Bankanın izin teyidi (kim, ne zaman, hangi kanal)" value={bankNote} onChange={(e) => setBankNote(e.target.value)} />
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">1 TL ·</span>
+                {(["PROVAUT", "PROVOOS"] as const).map((u) => <Button key={u} size="sm" variant="outline" className={ctrlUser === u ? "ap-primary" : "ap-outline"} onClick={() => setCtrlUser(u)}>{u}</Button>)}
+                <Button className="ap-primary" onClick={() => startControl()}>Kontrol ödemesini başlat</Button>
+                <Button variant="outline" className="ap-outline" onClick={() => startControl(true)}>Tekrarlı test başlat (1 TL × 2 ay)</Button>
+              </div>
+              {controls.map((c) => (
+                <div key={c.id} className="gp-control">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <b>{new Date(c.created_at).toLocaleString("tr-TR")}</b><span className="gp-ref">{c.bank_order_id}</span><span>{c.amount} TL · {c.prov_user}</span>
+                    <span className={`gp-pill ${tone(c.status)}`}>{STATUS[c.status] ?? c.status}</span>
+                    {c.refunded_amount > 0 && <span>İade: {c.refunded_amount} TL</span>}
+                    {c.error_message && <span className="gp-error">{c.proc_return_code} {c.error_message}</span>}
+                    <span className="flex-1" />
+                    <Button size="sm" variant="outline" className="ap-outline" onClick={() => call({ action: "query", kind: "control", id: c.id }, "Banka sorgusu")}>Sorgula</Button>
+                    {c.status === "paid" && <Button size="sm" variant="outline" className="ap-outline" onClick={() => refund("control", c.id, Number(c.amount) - Number(c.refunded_amount))}>Tam iade</Button>}
+                  </div>
+                  <ControlDetails c={c} />
+                </div>
+              ))}
+            </section>
+          </TabsContent>
+        </Tabs>
+      </main>
     </div>
   );
 };
