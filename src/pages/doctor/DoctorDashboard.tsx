@@ -32,6 +32,7 @@ import { ClientPortfolio } from "@/components/ClientPortfolio";
 import SpecialistReferralsPanel from "@/components/SpecialistReferralsPanel";
 import { useProfileVideoCount } from "@/hooks/useProfileVideoCount";
 import { createDoctorSlug, createSpecialtySlug } from "@/utils/doctorUtils";
+import { doctorPanelLoginPath } from "@/lib/loginDestination";
 
 // Appointment Form Component
 const AppointmentFormComponent = ({ doctorId, onSuccess }: { doctorId: string; onSuccess: () => void }) => {
@@ -445,12 +446,11 @@ const DoctorDashboard = () => {
   const [isCreateTicketOpen, setIsCreateTicketOpen] = useState(false);
   const [isContractDialogOpen, setIsContractDialogOpen] = useState(false);
   const [isPaymentChangeOpen, setIsPaymentChangeOpen] = useState(false);
-  // Direct link /doktor-paneli?odeme=kart opens the card switch/update dialog (kept across sign-in).
+  // Direct link /doktor-paneli?odeme=kart opens the card switch/update dialog after sign-in.
   useEffect(() => {
     if (!doctor) return;
     const fromUrl = new URLSearchParams(window.location.search).get("odeme") === "kart";
-    if (!fromUrl && sessionStorage.getItem("dko_open_card") !== "1") return;
-    sessionStorage.removeItem("dko_open_card");
+    if (!fromUrl) return;
     setActiveTab("subscription");
     setIsPaymentChangeOpen(true);
   }, [doctor?.id]);
@@ -1039,8 +1039,7 @@ const DoctorDashboard = () => {
   }
 
   if (!doctor) {
-    if (new URLSearchParams(window.location.search).get("odeme") === "kart") sessionStorage.setItem("dko_open_card", "1");
-    return <Navigate to="/giris-yap" replace />;
+    return <Navigate to={doctorPanelLoginPath(window.location.search)} replace />;
   }
 
   const sections=profileSections({...doctor,video_count:videoCount});

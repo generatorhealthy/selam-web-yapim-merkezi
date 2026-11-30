@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { HorizontalNavigation } from "@/components/HorizontalNavigation";
 import { Eye, EyeOff, Mail, Lock, ArrowRight, Shield, Phone, ArrowLeft, CheckCircle2, Fingerprint } from "lucide-react";
 import { useRateLimit } from "@/hooks/useRateLimit";
+import { resolveLoginDestination } from "@/lib/loginDestination";
 
 type LoginStep = 'identifier' | 'password' | 'otp' | 'forgot' | 'forgot-otp' | 'forgot-reset';
 
@@ -86,7 +87,7 @@ const LoginPage = () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
         const route = await resolvePostLoginRoute(session.user.id, session.user.email || '');
-        navigate(route);
+        navigate(resolveLoginDestination(route, window.location.search));
       }
     };
     checkAuth();
@@ -161,7 +162,7 @@ const LoginPage = () => {
       const route = await resolvePostLoginRoute(authData.user.id, email);
       rateLimit.reset();
       toast({ title: "Giriş Başarılı", description: "Yönlendiriliyorsunuz..." });
-      navigate(route);
+      navigate(resolveLoginDestination(route, window.location.search));
 
     } catch (error) {
       console.error('Giriş hatası:', error);
@@ -206,7 +207,7 @@ const LoginPage = () => {
 
         if (verifyData?.session) {
           toast({ title: "Giriş Başarılı", description: "Doktor paneline yönlendiriliyorsunuz..." });
-          navigate('/doktor-paneli');
+          navigate(resolveLoginDestination('/doktor-paneli', window.location.search));
           return;
         }
       }
