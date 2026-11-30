@@ -1,10 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { orderAnnouncementText } from "./orderAnnouncer";
-describe("orderAnnouncementText", () => {
-  it("müşterinin adını ve soyadını söyler", () => {
-    expect(orderAnnouncementText("  Ayşe   Yılmaz ")).toBe("Yeni sipariş. Ayşe Yılmaz sipariş geçti.");
-  });
-  it("isim yoksa genel duyuru yapar", () => {
-    expect(orderAnnouncementText(null)).toBe("Yeni sipariş geçti.");
-  });
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { orderAnnouncementText } from "./orderAnnouncer.ts";
+test("müşterinin adını ve soyadını söyler", () => {
+  assert.equal(orderAnnouncementText("  Ayşe   Yılmaz "), "Yeni sipariş. Ayşe Yılmaz sipariş geçti.");
+});
+test("isim yoksa genel duyuru yapar", () => {
+  assert.equal(orderAnnouncementText(null), "Yeni sipariş geçti.");
 });
