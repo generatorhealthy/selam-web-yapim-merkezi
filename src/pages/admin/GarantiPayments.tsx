@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { AlertTriangle, Clock, RefreshCw, Search, TrendingUp, Users, Wallet } from "lucide-react";
 
-const PROVIDERS = { hoppa: "Hoppa", garanti: "Garanti BBVA", bank_transfer: "Yalnız Havale" } as const;
+const PROVIDERS = { garanti: "Garanti BBVA", bank_transfer: "Yalnız Havale" } as const;
 const PACKAGES = { expert_os: "Expert OS (5.000 TL)", expert_os_plus: "Expert OS Plus (7.500 TL)" } as const;
 const STATUS: Record<string, string> = { refunded: "İade edildi", initializing: "Ödeme bekleniyor", paid: "Ödendi", completed: "12 ödeme tamamlandı", failed: "Başarısız", cancelled: "İptal" };
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("tr-TR") : "—");
@@ -103,7 +103,7 @@ const GarantiPayments = () => {
       <main className="ap-inner">
         <AdminBackButton />
         <div className="ap-heading">
-          <div><div className="ap-crumb">Ödemeler / Garanti BBVA</div><h1>Garanti BBVA ödemeleri</h1><p>Kartlı abonelikler, otomatik aylık çekimler ve banka mutabakatı</p></div>
+          <div><div className="ap-crumb">Ödemeler / Garanti BBVA</div><h1>Garanti BBVA</h1><p>Kartlı abonelikler, otomatik aylık çekimler ve banka mutabakatı</p></div>
           <div className="ap-actions">
             <span className={`gp-pill ${settings?.enabled ? "gp-mint" : "gp-neutral"}`}><span className="gp-dot" />{settings?.enabled ? "Müşterilere açık" : "Kapalı"}</span>
             <Button variant="outline" className="ap-outline" onClick={() => void load()}><RefreshCw size={16} />Yenile</Button>
@@ -193,7 +193,7 @@ const GarantiPayments = () => {
                   ))}</div>
                 </div>
               ))}
-              <p className="gp-note">Seçim yalnız yeni satışlar için geçerlidir. Mevcut Hoppa abonelikleri taşınmaz.</p>
+              <p className="gp-note">Seçim yalnız yeni satışlar için geçerlidir.</p>
             </section>
           </TabsContent>
 

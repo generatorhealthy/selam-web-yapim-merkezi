@@ -36,7 +36,6 @@ import OrderManagement from "./OrderManagement";
 import PackageManagement from "./PackageManagement";
 import PartnerManagement from "./PartnerManagement";
 import PaymentManagement from "./PaymentManagement";
-import HoppaSubscriptions from "./HoppaSubscriptions";
 import GarantiPayments from "./GarantiPayments";
 import PanelSecurity from "./PanelSecurity";
 import PbxManagement from "./PbxManagement";
@@ -94,7 +93,6 @@ const AdminWorkspace = () => (
       <Route path="customers" element={<CustomerManagement />} />
       <Route path="reviews" element={<ReviewManagement />} />
       <Route path="payments" element={<PaymentManagement />} />
-      <Route path="kart-abonelikleri" element={<HoppaSubscriptions />} />
       <Route path="garanti-odemeleri" element={<GarantiPayments />} />
       <Route path="panel-guvenligi" element={<PanelSecurity />} />
       <Route path="orders/new" element={<NewOrder />} />

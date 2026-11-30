@@ -1,3 +1,8 @@
+# 30 Kasım 2026 — Hoppa kaldırma ve Garanti görünümü
+- [ ] Hoppa menüsü, rotaları, ödeme yedekleri, kart kaydetme, sunucu fonksiyonu, relay ve günlük görev kaldırılır; geçmiş kayıtlar kullanıcı onayıyla korunur.
+- [ ] Garanti modülünün adı “Garanti BBVA” ve birincil düğmeleri Garanti yeşili olur.
+- [ ] Kural testleri, tip kontrolü, panel tarayıcı doğrulaması ve canlı fonksiyon temizliği.
+
 # 29 Kasım 2026 — Sözleşmeler ve uzman üst filtresi
 - [x] Sözleşmeler: kompakt liste, özetler, tarih/durum filtreleri, CSV ve belge çekmecesi; kayıtlar ve PDF işlemleri korunur. Kayıtlı belge e-postası mevcut korumalı hizmeti kullanır; olmayan onay zamanı/yöntemi/sürümü uydurulmaz.
 - [x] Uzmanlar: üst filtre çubuğu, mobil filtre paneli ve tam genişlik kartlar; sorgular, sayısız sonuç başlığı ve sonsuz kaydırma korunur.

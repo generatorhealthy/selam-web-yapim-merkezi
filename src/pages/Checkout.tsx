@@ -20,7 +20,7 @@ import ContractDialog from "@/components/ContractDialog";
 import BankTransferInfo from "@/components/BankTransferInfo";
 import { HorizontalNavigation } from "@/components/HorizontalNavigation";
 
-// Ödeme yalnızca banka havalesiyle alınır; kart sağlayıcısı anlaşması yoktur.
+// Kartlı ödeme yalnız Garanti BBVA açıkken sunulur.
 import { supabase } from "@/integrations/supabase/client";
 
 const turkishCities = [
@@ -48,8 +48,7 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
   const [showPreInfoDialog, setShowPreInfoDialog] = useState(false);
   const [showDistanceSalesDialog, setShowDistanceSalesDialog] = useState(false);
   const [showBankInfo, setShowBankInfo] = useState(false);
-  // Hoppa günlük tekil satış limiti 5000 TL: Expert OS Plus (7500 TL) yalnızca havale ile alınır.
-  // Expert OS Plus kartla yalnızca Garanti BBVA panelden açıksa alınır.
+  // Kart seçeneği, ilgili paket için Garanti BBVA etkinse görünür.
   const isPlus = selectedPackage.type === "premium-plus";
   const [garantiPlus, setGarantiPlus] = useState(false);
   const [garantiExpert, setGarantiExpert] = useState(false);
@@ -57,8 +56,7 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
     supabase.functions.invoke("garanti-payment", { body: { action: "availability" } })
       .then(({ data }) => { setGarantiPlus(!!data?.expert_os_plus); setGarantiExpert(!!data?.expert_os); }).catch(() => {});
   }, []);
-  const useGaranti = isPlus ? garantiPlus : garantiExpert;
-  const cardEnabled = !isPlus || garantiPlus;
+  const cardEnabled = isPlus ? garantiPlus : garantiExpert;
   const [paymentMethod, setPaymentMethod] = useState<"bank_transfer" | "credit_card">("bank_transfer");
   useEffect(() => { if (!cardEnabled) setPaymentMethod("bank_transfer"); }, [cardEnabled]);
   const [clientIP, setClientIP] = useState<string>("");
@@ -217,7 +215,7 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
   const handlePaymentProcess = async () => {
     if (paymentLock.current || !validateForm()) return;
     paymentLock.current = true;
-    if (paymentMethod === "credit_card" && !cardEnabled) { setPaymentMethod("bank_transfer"); return; }
+    if (paymentMethod === "credit_card" && !cardEnabled) { paymentLock.current = false; setPaymentMethod("bank_transfer"); return; }
     if (paymentMethod === 'credit_card') setRedirecting(true);
     let leaving = false;
     try {
@@ -226,29 +224,19 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
         async () => {
           if (paymentMethod === 'credit_card') {
             const orderId = JSON.parse(localStorage.getItem('lastOrder') || '{}').id;
-            if (useGaranti) {
-              const { data, error } = await supabase.functions.invoke('garanti-payment', { body: { action: 'start', orderId } });
-              if (error || !data?.action || !data?.fields) {
-                toast({ title: "Ödeme sayfası açılamadı", description: await paymentErrorMessage(data, error), variant: "destructive" });
-                return;
-              }
-              const form = document.createElement("form");
-              form.method = "POST"; form.action = data.action;
-              Object.entries(data.fields as Record<string, string>).forEach(([k, v]) => {
-                const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; form.appendChild(i);
-              });
-              document.body.appendChild(form);
-              leaving = true;
-              form.submit();
-              return;
-            }
-            const { data, error } = await supabase.functions.invoke('hoppa-subscription', { body: { action: 'start', orderId } });
-            if (error || !data?.url) {
+            const { data, error } = await supabase.functions.invoke('garanti-payment', { body: { action: 'start', orderId } });
+            if (error || !data?.action || !data?.fields) {
               toast({ title: "Ödeme sayfası açılamadı", description: await paymentErrorMessage(data, error), variant: "destructive" });
               return;
             }
+            const form = document.createElement("form");
+            form.method = "POST"; form.action = data.action;
+            Object.entries(data.fields as Record<string, string>).forEach(([k, v]) => {
+              const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; form.appendChild(i);
+            });
+            document.body.appendChild(form);
             leaving = true;
-            window.location.href = data.url;
+            form.submit();
             return;
           }
           setShowBankInfo(true);

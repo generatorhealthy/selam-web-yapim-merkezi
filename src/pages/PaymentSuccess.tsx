@@ -27,8 +27,6 @@ const PaymentSuccess = () => {
   const [loading, setLoading] = useState(true);
   const [verifiedPayment, setVerifiedPayment] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [cardNotice] = useState(() => new URLSearchParams(window.location.search).get('kart'));
-  const [saveToken] = useState(() => new URLSearchParams(window.location.search).get('t'));
 
   const bankInfo = {
     accountName: "DOKTORUM OL BİLGİ VE TEKNOLOJİ HİZMETLERİ",
@@ -159,19 +157,6 @@ const PaymentSuccess = () => {
                     ? 'Siparişiniz alınmıştır. Aşağıdaki hesap bilgilerine ödemenizi yapabilirsiniz.'
                     : verifiedPayment ? 'Ödemeniz doğrulandı. Üyelik durumunuzu uzman panelinizden kontrol edebilirsiniz.' : 'Bu sayfanın açılması ödemenin başarılı olduğunu göstermez. Yeniden ödeme yapmadan önce uzman panelinizden veya destek hattından durumunuzu teyit edin.'}
                 </p>
-                {cardNotice === 'kart-yok' && verifiedPayment && (
-                  <div className="mt-3 rounded-md border border-destructive bg-destructive/10 p-4 text-sm text-foreground space-y-3">
-                    <p className="font-semibold">Ödemeniz alındı, ancak kartınız kaydedilmedi. Aboneliğinizin her ay otomatik devam etmesi için kartınızı kaydedin.</p>
-                    <p>Kart kaydetme bağlantısını telefonunuza SMS olarak da gönderdik.</p>
-                    {saveToken && <Button asChild className="w-full"><a href={`/kart-kaydet?t=${saveToken}`}>Kartımı kaydet</a></Button>}
-                  </div>
-                )}
-                {cardNotice === 'kart-kontrol' && (
-                  <p className="mt-3 rounded-md bg-muted p-3 text-sm text-foreground">Ödemeniz alındı. Kartınızın kayıt durumunu ekibimiz kontrol ediyor; tekrar ödeme yapmanıza gerek yoktur.</p>
-                )}
-                {cardNotice === 'hata' && (
-                  <p className="mt-3 rounded-md bg-destructive/10 p-3 text-sm text-destructive">Kart ödemesi doğrulanamadı. Tekrar denemeden önce destek hattından durumu teyit edin.</p>
-                )}
               </CardHeader>
 
               <CardContent className="space-y-6">

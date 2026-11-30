@@ -213,7 +213,7 @@ async function reconcile(s: any, ip: string) {
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("start"), orderId: z.string().uuid() }),
-  z.object({ action: z.literal("settings"), enabled: z.boolean().optional(), package_providers: z.record(z.enum(["hoppa", "garanti", "bank_transfer"])).optional() }),
+  z.object({ action: z.literal("settings"), enabled: z.boolean().optional(), package_providers: z.record(z.enum(["garanti", "bank_transfer"])).optional() }),
   z.object({ action: z.literal("start_control"), amount: z.literal(1), provUser: z.enum(["PROVAUT", "PROVOOS"]), confirm: z.literal(true),
     bankApprovalNote: z.string().trim().min(5).max(300) }),
   z.object({ action: z.literal("start_recurring_control"), confirm: z.literal(true), bankApprovalNote: z.string().trim().min(5).max(300) }),

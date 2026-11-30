@@ -38,7 +38,7 @@ const ROUTE_CATEGORY: Record<string, CategoryKey> = {
   "meta-leads": "danisan", "client-referrals": "danisan", "client-calendar": "danisan", appointments: "danisan",
   customers: "danisan", reviews: "danisan", "call-reports": "danisan",
   orders: "satis", "orders/new": "satis", packages: "satis", "registration-analytics": "satis", "banka-havalesi-bildirimleri": "satis",
-  "kart-abonelikleri": "satis", "garanti-odemeleri": "satis", "cancellation-fees": "satis", accounting: "satis",
+  "garanti-odemeleri": "satis", "cancellation-fees": "satis", accounting: "satis",
   whatsapp: "iletisim", "whatsapp-bulk": "iletisim", "whatsapp-bot": "iletisim", "sms-management": "iletisim",
   "pbx-management": "iletisim", "bulk-email": "iletisim", "support-tickets": "iletisim",
   blog: "icerik", "seo-content": "icerik", "kelime-siralayici": "icerik", sitemap: "icerik", "instagram-posts": "icerik",
@@ -55,8 +55,7 @@ const QUICK = [
   { title: "Siparişler", route: "/divan_paneli/orders" },
   { title: "Müşteri Yönetimi", route: "/divan_paneli/customers" },
   { title: "Hukuki İşlemler", route: "/divan_paneli/legal-proceedings" },
-  { title: "Hoppa Ödemeleri", route: "/divan_paneli/kart-abonelikleri" },
-  { title: "Garanti BBVA Ödemeleri", route: "/divan_paneli/garanti-odemeleri" },
+  { title: "Garanti BBVA", route: "/divan_paneli/garanti-odemeleri" },
   { title: "Panel Güvenliği", route: "/divan_paneli/panel-guvenligi" },
   { title: "Görüşme Raporları", route: "/divan_paneli/call-reports" },
   { title: "Sözleşmeler", route: "/divan_paneli/contracts" },
@@ -689,17 +688,6 @@ const AdminDashboard = () => {
       adminOnly: true
     },
     {
-      title: "Hoppa Ödemeleri",
-      description: "Kartlı abonelikleri ve başarısız çekimleri takip et",
-      icon: CreditCard,
-      gradient: "from-violet-500 via-purple-500 to-indigo-600",
-      bgGradient: "from-violet-50 to-indigo-50",
-      shadowColor: "shadow-violet-500/20",
-      route: "/divan_paneli/kart-abonelikleri",
-      buttonText: "Ödemeleri Görüntüle",
-      adminOnly: true
-    },
-    {
       title: "Cayma Bedelleri",
       description: "Üyeliği silinen kişilerden cayma bedeli tahsil et",
       icon: CreditCard,
@@ -857,7 +845,7 @@ const AdminDashboard = () => {
       adminOnly: true
     },
     {
-      title: "Garanti BBVA Ödemeleri",
+      title: "Garanti BBVA",
       description: "Garanti sanal POS ödemeleri, sorgu ve iade işlemleri",
       icon: CreditCard,
       route: "/divan_paneli/garanti-odemeleri",

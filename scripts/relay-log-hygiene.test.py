@@ -4,7 +4,7 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-RELAYS = ['public/sms-relay.php', 'public/hoppa-relay.php']
+RELAYS = ['public/sms-relay.php']
 SECRET_TOKENS = ['$raw', '$input', '$body', '$payload', '$password', '$secret', 'PHP_AUTH_PW']
 
 
@@ -27,11 +27,6 @@ class RelayLogHygiene(unittest.TestCase):
         self.assertIn("curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($input));", source)
         self.assertIn("sms.verimor.com.tr/v2/send.json", source)
         self.assertIn('$response', source)
-
-    def test_hoppa_relay_still_forwards_and_keeps_ip_diagnostics(self):
-        source = (ROOT / 'public/hoppa-relay.php').read_text()
-        self.assertIn('CURLOPT_POST', source)
-        self.assertIn('CURL_IPRESOLVE_V4', source)
 
 
 if __name__ == '__main__':
