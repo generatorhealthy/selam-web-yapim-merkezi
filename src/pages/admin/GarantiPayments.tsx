@@ -26,6 +26,7 @@ const GarantiPayments = () => {
   const [bankNote, setBankNote] = useState("");
   const [ctrlUser, setCtrlUser] = useState<"PROVAUT" | "PROVOOS">("PROVAUT");
   const [controls, setControls] = useState<any[]>([]);
+  const [experts, setExperts] = useState<Map<string, any>>(new Map());
   const db = supabase as any;
   const load = async () => {
     const [s, a, t, c] = await Promise.all([
@@ -35,6 +36,11 @@ const GarantiPayments = () => {
       db.from("garanti_control_payments").select("*").order("created_at", { ascending: false }).limit(50),
     ]);
     setSettings(s.data); setSubs(a.data ?? []); setTxns(t.data ?? []); setControls(c.data ?? []);
+    const emails = [...new Set((a.data ?? []).filter((x: any) => !x.is_test && x.customer_email).map((x: any) => String(x.customer_email).toLowerCase()))];
+    if (emails.length) {
+      const { data: sp } = await db.from("specialists").select("email,name,specialty,city,phone,profile_picture").in("email", emails);
+      setExperts(new Map((sp ?? []).map((e: any) => [String(e.email).toLowerCase(), e])));
+    } else setExperts(new Map());
   };
   useEffect(() => { void load(); }, []);
 
@@ -106,12 +112,13 @@ const GarantiPayments = () => {
   const renderSubs = (list: any[], empty: string) => (
             <div className="gp-grid">
               {list.map((s) => {
+                const ex = s.customer_email ? experts.get(String(s.customer_email).toLowerCase()) : undefined;
                 const pct = s.total_payments ? Math.round((s.paid_count / s.total_payments) * 100) : 0;
                 return (
                   <section key={s.id} className="gp-card">
                     <div className="gp-card-head">
-                      <span className="gp-avatar">{String(s.customer_name ?? "?").split(" ").map((w: string) => w[0]).slice(0, 2).join("")}</span>
-                      <div className="min-w-0 flex-1"><h3 className="truncate">{s.customer_name}</h3><p className="truncate">{s.customer_email ?? s.customer_phone ?? "—"}</p></div>
+                      {ex?.profile_picture ? <img src={ex.profile_picture} alt={ex.name ?? s.customer_name} className="gp-avatar" style={{ objectFit: "cover" }} loading="lazy" /> : <span className="gp-avatar">{String(s.customer_name ?? "?").split(" ").map((w: string) => w[0]).slice(0, 2).join("")}</span>}
+                      <div className="min-w-0 flex-1"><h3 className="truncate">{ex?.name ?? s.customer_name}</h3>{ex?.specialty && <p className="truncate" style={{ fontWeight: 600 }}>{ex.specialty}{ex.city ? ` · ${ex.city}` : ""}</p>}<p className="truncate">{s.customer_email ?? "—"}</p><p className="truncate">{s.customer_phone ?? ex?.phone ?? ""}</p></div>
                       <span className={`gp-pill ${tone(s.status)}`}>{STATUS[s.status] ?? s.status}</span>
                     </div>
                     <div className="gp-amount"><strong>{tl(Number(s.monthly_amount))}</strong><span>/ ay · {orderPackageDisplayName(s.package_name, s.monthly_amount)}</span>{s.is_test && <span className="gp-pill gp-blue">Test</span>}</div>
