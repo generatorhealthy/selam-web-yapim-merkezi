@@ -4103,6 +4103,27 @@ export type Database = {
         }
         Relationships: []
       }
+      blog_checklist_backup: {
+        Row: {
+          backed_up_at: string | null
+          content: string | null
+          id: string | null
+          slug: string | null
+        }
+        Insert: {
+          backed_up_at?: string | null
+          content?: string | null
+          id?: string | null
+          slug?: string | null
+        }
+        Update: {
+          backed_up_at?: string | null
+          content?: string | null
+          id?: string | null
+          slug?: string | null
+        }
+        Relationships: []
+      }
       blog_notifications: {
         Row: {
           blog_post_id: string
