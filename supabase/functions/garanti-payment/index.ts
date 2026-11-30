@@ -112,9 +112,15 @@ async function reconcile(s: any, ip: string) {
   }
   const paid = Math.min(sales.length, s.total_payments);
   const patch: Record<string, unknown> = { last_query: { at: now(), sales: sales.length, summary: summarize(raw) }, last_reconciled_at: now(), updated_at: now() };
+  if (paid > 0 && s.status === "initializing") {
+    // Bank history confirmed the first charge although the callback could not be verified.
+    Object.assign(patch, { status: "paid", recurring_status: "requested", last_error: null, last_error_code: null });
+    await db.from("garanti_transactions").update({ success: true, error_message: null }).eq("subscription_id", s.id).eq("kind", "initial").eq("proc_return_code", "00");
+    if (s.order_id) await db.from("orders").update({ payment_status: "paid", payment_transaction_id: s.bank_order_id }).eq("id", s.order_id);
+  }
   if (paid > s.paid_count) {
     const next = new Date(s.created_at); next.setMonth(next.getMonth() + paid);
-    Object.assign(patch, { paid_count: paid, next_charge_at: paid >= s.total_payments ? null : next.toISOString().slice(0, 10), status: paid >= s.total_payments ? "completed" : s.status });
+    Object.assign(patch, { paid_count: paid, next_charge_at: paid >= s.total_payments ? null : next.toISOString().slice(0, 10), status: paid >= s.total_payments ? "completed" : (patch.status ?? s.status) });
   }
   await db.from("garanti_subscriptions").update(patch).eq("id", s.id);
   return { sales: sales.length, paid: Math.max(paid, s.paid_count), summary: summarize(raw) };

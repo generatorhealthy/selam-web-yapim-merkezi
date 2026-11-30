@@ -18,6 +18,9 @@ export async function verifyResponseHash(form: Record<string, string>, storeKey:
   const b = new Uint8Array(await crypto.subtle.digest("SHA-512", enc(digest)));
   const got = form["hash"].trim();
   // Garanti returns the digest either as upper hex or Base64 depending on terminal setup.
-  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("").toUpperCase() === got.toUpperCase() || btoa(String.fromCharCode(...b)) === got;
+  if (Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("").toUpperCase() === got.toUpperCase() || btoa(String.fromCharCode(...b)) === got) return true;
+  // 3D/OOS terminals with 28-char hashes sign SHA-1 Base64 over the same values.
+  const b1 = new Uint8Array(await crypto.subtle.digest("SHA-1", enc(digest)));
+  return btoa(String.fromCharCode(...b1)) === got;
 }
 export const toKurus = (tl: number) => String(Math.round(tl * 100));
