@@ -1,11 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { isValidTcNo, addressProblem } from "./billingValidation";
-describe("TC Kimlik No", () => {
-  it("accepts a checksum-valid number", () => expect(isValidTcNo("10000000146")).toBe(true));
-  it("rejects random 11 digits", () => expect(isValidTcNo("12345678901")).toBe(false));
-  it("rejects repeated digits and leading zero", () => { expect(isValidTcNo("11111111111")).toBe(false); expect(isValidTcNo("01234567890")).toBe(false); });
-});
-describe("Adres", () => {
-  it("accepts a real address", () => expect(addressProblem("Atatürk Mah. Gül Sok. No:12 D:3 Kadıköy")).toBeNull());
-  it("rejects junk", () => { expect(addressProblem("asdasdasd")).not.toBeNull(); expect(addressProblem("aaaa bbbb cccc 1111 dddd")).not.toBeNull(); expect(addressProblem("Kadıköy İstanbul Türkiye")).not.toBeNull(); });
-});
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { isValidTcNo, addressProblem } from "./billingValidation.ts";
+test("geçerli TC kabul edilir", () => assert.equal(isValidTcNo("10000000146"), true));
+test("rastgele 11 hane reddedilir", () => assert.equal(isValidTcNo("12345678901"), false));
+test("tekrarlı ve 0 ile başlayan TC reddedilir", () => { assert.equal(isValidTcNo("11111111111"), false); assert.equal(isValidTcNo("01234567890"), false); });
+test("gerçek adres kabul edilir", () => assert.equal(addressProblem("Atatürk Mah. Gül Sok. No:12 D:3 Kadıköy"), null));
+test("anlamsız adres reddedilir", () => { for (const a of ["asdasdasd", "aaaa bbbb cccc 1111 dddd", "Kadıköy İstanbul Türkiye"]) assert.notEqual(addressProblem(a), null); });
