@@ -78,7 +78,7 @@ export default function Hero() {
           </div>
           <div className="home-hero-visual" aria-label="Doktorum Ol randevu ve online danışmanlık özellikleri">
             <div className="home-hero-orbit" aria-hidden="true" />
-            <img src={iconUrl} alt="Doktorum Ol mavi marka simgesi" width="512" height="512" className="home-hero-icon" />
+            <img src={iconUrl} alt="Doktorum Ol mavi marka simgesi" width="512" height="512" fetchPriority="high" decoding="async" className="home-hero-icon" />
             <div className="home-float-card home-float-appointment">
               <img src={iconUrl} alt="" width="40" height="40" />
               <span><strong>Doktorum Ol</strong><small>Randevunuz onaylandı!</small></span>
