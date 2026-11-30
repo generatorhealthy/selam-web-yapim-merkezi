@@ -1,0 +1,1 @@
+ALTER TABLE public.garanti_subscriptions ADD COLUMN IF NOT EXISTS archived_at timestamptz;

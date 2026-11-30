@@ -85,7 +85,13 @@ const GarantiPayments = () => {
   };
   const RSTATUS: Record<string, string> = { none: "Yok", requested: "Bankaya iletildi", cancel_pending_bank: "İptal bankada bekliyor", cancelled_confirmed: "İptal doğrulandı" };
 
-  const real = subs.filter((s) => !s.is_test);
+  const liveSubs = subs.filter((s) => !s.archived_at);
+  const archivedSubs = subs.filter((s) => s.archived_at);
+  const archive = (id: string, archived: boolean) => {
+    if (archived && !confirm("Bu abonelik arşive taşınsın mı? Banka talimatı değişmez, kayıt silinmez.")) return;
+    void call({ action: "archive", kind: "subscription", id, archived }, archived ? "Arşive taşındı" : "Arşivden çıkarıldı");
+  };
+  const real = liveSubs.filter((s) => !s.is_test);
   const active = real.filter((s) => s.status === "paid");
   const waiting = real.filter((s) => s.status === "initializing");
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
@@ -97,36 +103,9 @@ const GarantiPayments = () => {
   const tl = (n: number) => `${n.toLocaleString("tr-TR")} ₺`;
   const tone = (st: string) => st === "paid" ? "gp-mint" : st === "initializing" ? "gp-peach" : st === "failed" ? "gp-rose" : st === "completed" ? "gp-blue" : "gp-neutral";
 
-  return (
-    <div className="ap-page gp-page">
-      <HorizontalNavigation />
-      <main className="ap-inner">
-        <AdminBackButton />
-        <div className="ap-heading">
-          <div><div className="ap-crumb">Ödemeler / Garanti BBVA</div><h1>Garanti BBVA</h1><p>Kartlı abonelikler, otomatik aylık çekimler ve banka mutabakatı</p></div>
-          <div className="ap-actions">
-            <span className={`gp-pill ${settings?.enabled ? "gp-mint" : "gp-neutral"}`}><span className="gp-dot" />{settings?.enabled ? "Müşterilere açık" : "Kapalı"}</span>
-            <Button variant="outline" className="ap-outline" onClick={() => void load()}><RefreshCw size={16} />Yenile</Button>
-          </div>
-        </div>
-
-        <div className="ap-kpis ap-kpis-five">
-          <PanelKpi label="Aktif talimat" value={active.length} detail="Her ay otomatik çekiliyor" icon={Users} tone="mint" />
-          <PanelKpi label="Aylık tekrarlayan gelir" value={tl(mrr)} detail="Aktif talimatlar toplamı" icon={TrendingUp} />
-          <PanelKpi label="Bu ay tahsil edilen" value={tl(monthTotal)} detail={`${monthOk.length} başarılı çekim`} icon={Wallet} tone="lavender" />
-          <PanelKpi label="Ödeme bekleyen" value={waiting.length} detail="Ödeme sayfası açıldı, tamamlanmadı" icon={Clock} tone="peach" />
-          <PanelKpi label="Başarısız işlem" value={failedCount} detail="Banka reddi / doğrulama" icon={AlertTriangle} tone="rose" />
-        </div>
-
-        <Tabs defaultValue="subs" className="gp-tabs">
-          <TabsList>
-            <TabsTrigger value="subs">Abonelikler ({subs.length})</TabsTrigger>
-            <TabsTrigger value="txns">Tahsilatlar ({txns.length})</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="subs">
+  const renderSubs = (list: any[], empty: string) => (
             <div className="gp-grid">
-              {subs.map((s) => {
+              {list.map((s) => {
                 const pct = s.total_payments ? Math.round((s.paid_count / s.total_payments) * 100) : 0;
                 return (
                   <section key={s.id} className="gp-card">
@@ -151,13 +130,45 @@ const GarantiPayments = () => {
                       {["paid", "completed"].includes(s.status) && <Button size="sm" variant="outline" className="ap-outline" onClick={() => refund("subscription", s.id, Number(s.monthly_amount) - Number(s.refunded_amount))}>İade</Button>}
                       {s.recurring_status === "requested" && <Button size="sm" variant="outline" className="ap-outline" onClick={() => cancelRecurring(s.id, "requested")}>Talimat iptali başlat</Button>}
                       {s.recurring_status === "cancel_pending_bank" && <Button size="sm" variant="outline" className="ap-outline" onClick={() => cancelRecurring(s.id, "confirmed")}>Bankada iptali doğrula</Button>}
+                      <Button size="sm" variant="outline" className="ap-outline" onClick={() => archive(s.id, !s.archived_at)}>{s.archived_at ? "Arşivden çıkar" : "Arşive at"}</Button>
                     </div>
                   </section>
                 );
               })}
-              {!subs.length && <p className="gp-empty">Henüz Garanti BBVA aboneliği yok.</p>}
+              {!list.length && <p className="gp-empty">{empty}</p>}
             </div>
-          </TabsContent>
+  );
+
+  return (
+    <div className="ap-page gp-page">
+      <HorizontalNavigation />
+      <main className="ap-inner">
+        <AdminBackButton />
+        <div className="ap-heading">
+          <div><div className="ap-crumb">Ödemeler / Garanti BBVA</div><h1>Garanti BBVA</h1><p>Kartlı abonelikler, otomatik aylık çekimler ve banka mutabakatı</p></div>
+          <div className="ap-actions">
+            <span className={`gp-pill ${settings?.enabled ? "gp-mint" : "gp-neutral"}`}><span className="gp-dot" />{settings?.enabled ? "Müşterilere açık" : "Kapalı"}</span>
+            <Button variant="outline" className="ap-outline" onClick={() => void load()}><RefreshCw size={16} />Yenile</Button>
+          </div>
+        </div>
+
+        <div className="ap-kpis ap-kpis-five">
+          <PanelKpi label="Aktif talimat" value={active.length} detail="Her ay otomatik çekiliyor" icon={Users} tone="mint" />
+          <PanelKpi label="Aylık tekrarlayan gelir" value={tl(mrr)} detail="Aktif talimatlar toplamı" icon={TrendingUp} />
+          <PanelKpi label="Bu ay tahsil edilen" value={tl(monthTotal)} detail={`${monthOk.length} başarılı çekim`} icon={Wallet} tone="lavender" />
+          <PanelKpi label="Ödeme bekleyen" value={waiting.length} detail="Ödeme sayfası açıldı, tamamlanmadı" icon={Clock} tone="peach" />
+          <PanelKpi label="Başarısız işlem" value={failedCount} detail="Banka reddi / doğrulama" icon={AlertTriangle} tone="rose" />
+        </div>
+
+        <Tabs defaultValue="subs" className="gp-tabs">
+          <TabsList>
+            <TabsTrigger value="subs">Abonelikler ({liveSubs.length})</TabsTrigger>
+            <TabsTrigger value="txns">Tahsilatlar ({txns.length})</TabsTrigger>
+            <TabsTrigger value="archive">Arşiv ({archivedSubs.length})</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="subs">{renderSubs(liveSubs, "Henüz Garanti BBVA aboneliği yok.")}</TabsContent>
+          <TabsContent value="archive">{renderSubs(archivedSubs, "Arşivde kayıt yok.")}</TabsContent>
 
           <TabsContent value="txns">
             <section className="gp-panel">

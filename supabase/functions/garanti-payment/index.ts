@@ -218,6 +218,7 @@ const Body = z.discriminatedUnion("action", [
     bankApprovalNote: z.string().trim().min(5).max(300) }),
   z.object({ action: z.literal("start_recurring_control"), confirm: z.literal(true), bankApprovalNote: z.string().trim().min(5).max(300) }),
   z.object({ action: z.literal("query"), kind: z.enum(["subscription", "control"]), id: z.string().uuid() }),
+  z.object({ action: z.literal("archive"), kind: z.literal("subscription"), id: z.string().uuid(), archived: z.boolean() }),
   z.object({ action: z.literal("refund"), kind: z.enum(["subscription", "control"]), id: z.string().uuid(), amount: z.number().positive(), confirm: z.literal(true) }),
   z.object({ action: z.literal("recurring_cancel"), id: z.string().uuid(), stage: z.enum(["requested", "confirmed"]), note: z.string().min(3).max(300) }),
   z.object({ action: z.literal("reconcile_all") }),
@@ -291,6 +292,10 @@ Deno.serve(async (req) => {
   const { data: row } = await db.from(table).select("*").eq("id", b.id).maybeSingle();
   if (!row) return json({ error: "Kayıt bulunamadı" }, 404);
 
+  if (b.action === "archive" && table === "garanti_subscriptions") {
+    const { error } = await db.from(table).update({ archived_at: b.archived ? new Date().toISOString() : null }).eq("id", b.id);
+    return error ? json({ error: "Arşiv güncellenemedi" }, 500) : json({ result: "ok" });
+  }
   if (b.action === "query") {
     try {
       if (table === "garanti_subscriptions") return json({ result: "ok", ...(await reconcile(row, ipOf(req))) });
