@@ -1,3 +1,9 @@
+# 30 Kasım 2026 — BirFatura PDF bağlantıları
+- [ ] OutEBelgeV2 için üç yeni anahtarla salt okunur bağlantı testi; fatura oluşturma ve mevcut sipariş çekme protokolü değişmeyecek.
+- [ ] Mevcut `invoiceLinkUpdate` bildirimindeki PDF adresini doğrulanmış siparişe bir kez ve güvenli biçimde kaydetme; fatura numarası/tarihi ve geçmiş kayıtlar korunacak.
+- [ ] PDF bağlantısını yalnız ilgili uzmanın kendi panelinde ve yetkili yönetim görünümünde gösterme; PDF yoksa “hazırlanıyor” durumu korunacak.
+- [ ] Yerel testler, canlı salt okunur doğrulama ve ayrı yayın/rollback notu; gerçek fatura kesilmeyecek veya test siparişi oluşturulmayacak.
+
 # 30 Kasım 2026 — Hoppa kaldırma ve Garanti görünümü
 - [x] Hoppa menüsü, rotaları, ödeme yedekleri, kart kaydetme, sunucu fonksiyonu, relay ve günlük görev kaldırıldı; 8 geçmiş abonelik kaydı kullanıcı onayıyla korunuyor.
 - [x] Garanti modülünün adı “Garanti BBVA”; birincil düğmeleri ve sekmesi kesin #78BE20 Garanti yeşili oldu.
