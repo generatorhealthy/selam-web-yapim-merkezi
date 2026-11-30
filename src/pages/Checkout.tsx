@@ -1,3 +1,4 @@
+import { isValidTcNo, addressProblem } from "@/lib/billingValidation";
 import { useState, useEffect, useRef } from "react";
 import { createSubmissionAttempt } from '@/lib/submissionAttempt';
 import { newSaleCatalog, newSalePackage } from "@/lib/newSaleCatalog";
@@ -196,12 +197,18 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
     }
 
     // TC Kimlik No kontrolü
-    if (formData.identityNumber.length !== 11) {
+    if (!isValidTcNo(formData.identityNumber)) {
       toast({
         title: "Geçersiz TC Kimlik No",
-        description: "TC Kimlik No 11 haneli olmalıdır.",
+        description: "Girdiğiniz TC Kimlik No geçerli değil. Lütfen kimliğinizdeki 11 haneli numarayı kontrol edin.",
         variant: "destructive"
       });
+      return false;
+    }
+
+    const addrErr = addressProblem(formData.address);
+    if (addrErr) {
+      toast({ title: "Geçersiz Adres", description: addrErr, variant: "destructive" });
       return false;
     }
 
