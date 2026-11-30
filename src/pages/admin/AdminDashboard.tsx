@@ -1,4 +1,5 @@
 import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
+import { announceNewOrder } from "@/lib/orderAnnouncer";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -144,6 +145,7 @@ const AdminDashboard = () => {
     if (!userProfile || userProfile.role !== 'admin') return;
     const channel = supabase.channel('admin-order-notifications')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload) => {
+        announceNewOrder(payload.new.customer_name);
         toast.success("Yeni Sipariş Alındı!", {
           description: `${payload.new.customer_name} tarafından ${orderPackageDisplayName(payload.new.package_name, payload.new.amount)} siparişi verildi.`,
           duration: 10000,
