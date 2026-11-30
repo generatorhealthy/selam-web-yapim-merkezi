@@ -101,8 +101,8 @@ All colors MUST be HSL.
     --panel-heat-3: 226 89% 70%;
     --panel-action: linear-gradient(110deg, hsl(var(--panel-blue)), hsl(var(--panel-indigo)));
     --panel-ai-action: linear-gradient(110deg, hsl(var(--panel-purple)), hsl(var(--panel-indigo)));
-    --garanti-green: 84 65% 44%;
-    --garanti-green-strong: 84 68% 34%;
+    --garanti-green: 86.596 71.171% 43.529%;
+    --garanti-green-strong: 87 75% 34%;
     --garanti-green-foreground: 0 0% 100%;
     --panel-shadow: 0 8px 28px -18px hsl(var(--panel-blue) / .25);
     --background: 0 0% 100%;
