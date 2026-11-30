@@ -156,7 +156,8 @@ Deno.serve(async (req) => {
   if (b.action === "availability") {
     // Public, non-sensitive: tells checkout whether Expert OS Plus card payment via Garanti is on.
     const { data: st } = await db.from("garanti_settings").select("enabled,package_providers").maybeSingle();
-    return json({ expert_os_plus: !!st?.enabled && (st?.package_providers as any)?.expert_os_plus === "garanti" });
+    const pp = (st?.package_providers ?? {}) as Record<string, string>;
+    return json({ expert_os_plus: !!st?.enabled && pp.expert_os_plus === "garanti", expert_os: !!st?.enabled && pp.expert_os === "garanti" });
   }
   const adminId = await isAdmin(req);
   if (b.action === "start") return start(b.orderId, req, adminId);

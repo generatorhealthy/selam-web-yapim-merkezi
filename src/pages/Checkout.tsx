@@ -52,10 +52,12 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
   // Expert OS Plus kartla yalnızca Garanti BBVA panelden açıksa alınır.
   const isPlus = selectedPackage.type === "premium-plus";
   const [garantiPlus, setGarantiPlus] = useState(false);
+  const [garantiExpert, setGarantiExpert] = useState(false);
   useEffect(() => {
-    if (!isPlus) return;
-    supabase.functions.invoke("garanti-payment", { body: { action: "availability" } }).then(({ data }) => setGarantiPlus(!!data?.expert_os_plus)).catch(() => {});
-  }, [isPlus]);
+    supabase.functions.invoke("garanti-payment", { body: { action: "availability" } })
+      .then(({ data }) => { setGarantiPlus(!!data?.expert_os_plus); setGarantiExpert(!!data?.expert_os); }).catch(() => {});
+  }, []);
+  const useGaranti = isPlus ? garantiPlus : garantiExpert;
   const cardEnabled = !isPlus || garantiPlus;
   const [paymentMethod, setPaymentMethod] = useState<"bank_transfer" | "credit_card">("bank_transfer");
   useEffect(() => { if (!cardEnabled) setPaymentMethod("bank_transfer"); }, [cardEnabled]);
@@ -224,7 +226,7 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
         async () => {
           if (paymentMethod === 'credit_card') {
             const orderId = JSON.parse(localStorage.getItem('lastOrder') || '{}').id;
-            if (isPlus) {
+            if (useGaranti) {
               const { data, error } = await supabase.functions.invoke('garanti-payment', { body: { action: 'start', orderId } });
               if (error || !data?.action || !data?.fields) {
                 toast({ title: "Ödeme sayfası açılamadı", description: await paymentErrorMessage(data, error), variant: "destructive" });
