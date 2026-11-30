@@ -1,3 +1,4 @@
+import "../panel-refresh.css";
 
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -201,7 +202,7 @@ const ReviewManagement = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="pr-page min-h-screen">
         <div className="bg-white shadow-sm border-b">
           <div className="container mx-auto px-4 py-6">
             <AdminBackButton />
@@ -217,7 +218,7 @@ const ReviewManagement = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="pr-page min-h-screen">
         <div className="bg-white shadow-sm border-b">
           <div className="container mx-auto px-4 py-6">
             <AdminBackButton />
@@ -320,7 +321,7 @@ const ReviewManagement = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="pr-page min-h-screen">
       <div className="bg-white shadow-sm border-b">
         <div className="container mx-auto px-4 py-6">
           <AdminBackButton />

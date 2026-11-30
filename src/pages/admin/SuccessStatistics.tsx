@@ -1,3 +1,4 @@
+import "../panel-refresh.css";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -326,7 +327,7 @@ const SuccessStatistics = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
+      <div className="pr-page min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
           <p className="text-gray-600">Veriler yükleniyor...</p>
@@ -343,7 +344,7 @@ const SuccessStatistics = () => {
   const monthlyEmployeeStats = getMonthlyEmployeeStats();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+    <div className="pr-page min-h-screen">
       <HorizontalNavigation />
       <div className="p-6">
         <div className="container mx-auto max-w-7xl">

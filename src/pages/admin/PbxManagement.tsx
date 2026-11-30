@@ -1,3 +1,4 @@
+import "../panel-refresh.css";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -512,7 +513,7 @@ const PbxManagement = () => {
         <title>Santral Hizmeti - Divan Paneli</title>
       </Helmet>
 
-      <div className="min-h-screen bg-muted/30">
+      <div className="pr-page min-h-screen">
         <HorizontalNavigation />
         <AdminTopBar userRole="admin" />
 

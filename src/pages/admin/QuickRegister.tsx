@@ -1,3 +1,4 @@
+import "../panel-refresh.css";
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -165,7 +166,7 @@ ${QUICK_REGISTER_APP_MESSAGE}`;
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
+    <div className="pr-page min-h-screen p-4">
       <div className="container mx-auto max-w-4xl">
         <div className="flex items-center gap-4 mb-6">
           <Button variant="outline" size="sm" asChild>

@@ -1,3 +1,4 @@
+import "../panel-refresh.css";
 import React, { useState, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
@@ -477,7 +478,7 @@ const CallReports = () => {
   ].filter(d => d.value > 0);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950">
+    <div className="pr-page min-h-screen">
       <Helmet>
         <title>Görüşme Raporları | Divan Paneli</title>
       </Helmet>
@@ -489,13 +490,13 @@ const CallReports = () => {
         <div className="mb-8">
           <div className="flex items-center gap-4 mb-2">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-lg shadow-purple-500/25">
-              <Phone className="w-6 h-6 text-white" />
+              <Phone className="w-6 h-6 text-foreground" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-white tracking-tight">
+              <h1 className="text-3xl font-bold text-foreground tracking-tight">
                 Görüşme Raporları
               </h1>
-              <p className="text-slate-400 text-sm">Günlük arama raporlarını girin ve analiz edin</p>
+              <p className="text-muted-foreground text-sm">Günlük arama raporlarını girin ve analiz edin</p>
             </div>
           </div>
         </div>
@@ -503,7 +504,7 @@ const CallReports = () => {
         {/* Main Tabs - Improved Design */}
         <Tabs value={mainTab} onValueChange={setMainTab} className="w-full">
           <div className="mb-6">
-            <TabsList className="inline-flex h-12 items-center justify-center rounded-xl bg-slate-800/50 p-1.5 text-slate-400 backdrop-blur-sm border border-slate-700/50">
+            <TabsList className="inline-flex h-12 items-center justify-center rounded-xl bg-card p-1.5 text-muted-foreground backdrop-blur-sm border border-border">
               <TabsTrigger 
                 value="monthly" 
                 className="inline-flex items-center justify-center whitespace-nowrap rounded-lg px-5 py-2.5 text-sm font-medium transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-lg"
@@ -531,31 +532,31 @@ const CallReports = () => {
           {/* Monthly View Tab */}
           <TabsContent value="monthly" className="mt-0 space-y-6">
             {/* Filters */}
-            <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+            <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
               <CardContent className="pt-6">
                 <div className="flex flex-wrap gap-4 items-center">
                   <div className="flex items-center gap-3">
-                    <Label className="text-slate-300 font-medium">Ay:</Label>
+                    <Label className="text-muted-foreground font-medium">Ay:</Label>
                     <Select value={selectedMonth.toString()} onValueChange={(v) => setSelectedMonth(parseInt(v))}>
-                      <SelectTrigger className="w-36 bg-slate-900/50 border-slate-600/50 text-white rounded-lg hover:border-violet-500/50 transition-colors">
+                      <SelectTrigger className="w-36 bg-card border-border text-foreground rounded-lg hover:border-violet-500/50 transition-colors">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-slate-800 border-slate-700">
+                      <SelectContent className="bg-card border-border">
                         {months.map(m => (
-                          <SelectItem key={m.value} value={m.value.toString()} className="text-white hover:bg-slate-700">{m.label}</SelectItem>
+                          <SelectItem key={m.value} value={m.value.toString()} className="text-foreground hover:bg-muted">{m.label}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Label className="text-slate-300 font-medium">Yıl:</Label>
+                    <Label className="text-muted-foreground font-medium">Yıl:</Label>
                     <Select value={selectedYear.toString()} onValueChange={(v) => setSelectedYear(parseInt(v))}>
-                      <SelectTrigger className="w-28 bg-slate-900/50 border-slate-600/50 text-white rounded-lg hover:border-violet-500/50 transition-colors">
+                      <SelectTrigger className="w-28 bg-card border-border text-foreground rounded-lg hover:border-violet-500/50 transition-colors">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-slate-800 border-slate-700">
+                      <SelectContent className="bg-card border-border">
                         {years.map(y => (
-                          <SelectItem key={y} value={y.toString()} className="text-white hover:bg-slate-700">{y}</SelectItem>
+                          <SelectItem key={y} value={y.toString()} className="text-foreground hover:bg-muted">{y}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -571,12 +572,12 @@ const CallReports = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-blue-100 text-sm font-medium">Toplam Danışan Arama</p>
-                      <p className="text-4xl font-bold text-white mt-1">
+                      <p className="text-4xl font-bold text-foreground mt-1">
                         {danisanTotals.acmadi + danisanTotals.vazgecti + danisanTotals.yanlis + danisanTotals.yonlendirme}
                       </p>
                     </div>
                     <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <Users className="w-7 h-7 text-white" />
+                      <Users className="w-7 h-7 text-foreground" />
                     </div>
                   </div>
                 </CardContent>
@@ -587,13 +588,13 @@ const CallReports = () => {
                 <CardContent className="pt-6 relative z-10">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-purple-100 text-sm font-medium">Toplam Uzman Arama</p>
-                      <p className="text-4xl font-bold text-white mt-1">
+                      <p className="text-primary text-sm font-medium">Toplam Uzman Arama</p>
+                      <p className="text-4xl font-bold text-foreground mt-1">
                         {danismaTotals.acmadi + danismaTotals.bilgiVerildi + danismaTotals.kayit + danismaTotals.eskiBilgilendirme}
                       </p>
                     </div>
                     <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <UserCheck className="w-7 h-7 text-white" />
+                      <UserCheck className="w-7 h-7 text-foreground" />
                     </div>
                   </div>
                 </CardContent>
@@ -605,10 +606,10 @@ const CallReports = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-green-100 text-sm font-medium">Danışan Yönlendirme</p>
-                      <p className="text-4xl font-bold text-white mt-1">{danisanTotals.yonlendirme}</p>
+                      <p className="text-4xl font-bold text-foreground mt-1">{danisanTotals.yonlendirme}</p>
                     </div>
                     <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <TrendingUp className="w-7 h-7 text-white" />
+                      <TrendingUp className="w-7 h-7 text-foreground" />
                     </div>
                   </div>
                 </CardContent>
@@ -620,10 +621,10 @@ const CallReports = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-amber-100 text-sm font-medium">Uzman Kayıt</p>
-                      <p className="text-4xl font-bold text-white mt-1">{danismaTotals.kayit}</p>
+                      <p className="text-4xl font-bold text-foreground mt-1">{danismaTotals.kayit}</p>
                     </div>
                     <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <BarChart3 className="w-7 h-7 text-white" />
+                      <BarChart3 className="w-7 h-7 text-foreground" />
                     </div>
                   </div>
                 </CardContent>
@@ -633,11 +634,11 @@ const CallReports = () => {
 
             <div className="grid lg:grid-cols-2 gap-6">
               {/* Entry Form */}
-              <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+              <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-white flex items-center gap-3">
+                  <CardTitle className="text-foreground flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center">
-                      <Plus className="w-5 h-5 text-white" />
+                      <Plus className="w-5 h-5 text-foreground" />
                     </div>
                     Yeni Rapor Ekle
                   </CardTitle>
@@ -646,43 +647,43 @@ const CallReports = () => {
                   <div className="space-y-5">
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <Label className="text-slate-300 text-sm font-medium mb-2 block">Tarih</Label>
+                        <Label className="text-muted-foreground text-sm font-medium mb-2 block">Tarih</Label>
                         <Popover>
                           <PopoverTrigger asChild>
                             <Button
                               variant="outline"
                               className={cn(
-                                "w-full justify-start text-left font-normal bg-slate-900/50 border-slate-600/50 text-white hover:bg-slate-800 hover:border-violet-500/50 rounded-lg h-11",
+                                "w-full justify-start text-left font-normal bg-card border-border text-foreground hover:bg-muted hover:border-violet-500/50 rounded-lg h-11",
                               )}
                             >
                               <CalendarIcon className="mr-2 h-4 w-4 text-violet-400" />
                               {format(selectedDate, "d MMMM yyyy", { locale: tr })}
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0 bg-slate-800 border-slate-700">
+                          <PopoverContent className="w-auto p-0 bg-card border-border">
                             <Calendar
                               mode="single"
                               selected={selectedDate}
                               onSelect={(date) => date && setSelectedDate(date)}
                               initialFocus
-                              className="bg-slate-800"
+                              className="bg-card"
                             />
                           </PopoverContent>
                         </Popover>
                       </div>
                       <div>
-                        <Label className="text-slate-300 text-sm font-medium mb-2 block">Çalışan Adı</Label>
+                        <Label className="text-muted-foreground text-sm font-medium mb-2 block">Çalışan Adı</Label>
                         <Input
                           value={employeeName}
                           readOnly
                           disabled
-                          className="bg-slate-900/50 border-slate-600/50 text-white cursor-not-allowed opacity-70 rounded-lg h-11"
+                          className="bg-card border-border text-foreground cursor-not-allowed opacity-70 rounded-lg h-11"
                         />
                       </div>
                     </div>
 
                     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                      <TabsList className="grid w-full grid-cols-2 bg-slate-900/50 rounded-lg p-1 h-12">
+                      <TabsList className="grid w-full grid-cols-2 bg-card rounded-lg p-1 h-12">
                         <TabsTrigger value="danisan" className="text-white data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-500 data-[state=active]:to-blue-600 rounded-md">
                           Danışan
                         </TabsTrigger>
@@ -694,43 +695,43 @@ const CallReports = () => {
                       <TabsContent value="danisan" className="mt-5 space-y-4">
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <Label className="text-slate-400 text-sm">Açmadı</Label>
+                            <Label className="text-muted-foreground text-sm">Açmadı</Label>
                             <Input
                               type="number"
                               min="0"
                               value={danisanAcmadi}
                               onChange={(e) => setDanisanAcmadi(parseInt(e.target.value) || 0)}
-                              className="bg-slate-900/50 border-slate-600/50 text-white rounded-lg h-11 mt-1.5"
+                              className="bg-card border-border text-foreground rounded-lg h-11 mt-1.5"
                             />
                           </div>
                           <div>
-                            <Label className="text-slate-400 text-sm">Vazgeçti</Label>
+                            <Label className="text-muted-foreground text-sm">Vazgeçti</Label>
                             <Input
                               type="number"
                               min="0"
                               value={danisanVazgecti}
                               onChange={(e) => setDanisanVazgecti(parseInt(e.target.value) || 0)}
-                              className="bg-slate-900/50 border-slate-600/50 text-white rounded-lg h-11 mt-1.5"
+                              className="bg-card border-border text-foreground rounded-lg h-11 mt-1.5"
                             />
                           </div>
                           <div>
-                            <Label className="text-slate-400 text-sm">Yanlış</Label>
+                            <Label className="text-muted-foreground text-sm">Yanlış</Label>
                             <Input
                               type="number"
                               min="0"
                               value={danisanYanlis}
                               onChange={(e) => setDanisanYanlis(parseInt(e.target.value) || 0)}
-                              className="bg-slate-900/50 border-slate-600/50 text-white rounded-lg h-11 mt-1.5"
+                              className="bg-card border-border text-foreground rounded-lg h-11 mt-1.5"
                             />
                           </div>
                           <div>
-                            <Label className="text-slate-400 text-sm">Yönlendirme</Label>
+                            <Label className="text-muted-foreground text-sm">Yönlendirme</Label>
                             <Input
                               type="number"
                               min="0"
                               value={danisanYonlendirme}
                               onChange={(e) => setDanisanYonlendirme(parseInt(e.target.value) || 0)}
-                              className="bg-slate-900/50 border-slate-600/50 text-white rounded-lg h-11 mt-1.5"
+                              className="bg-card border-border text-foreground rounded-lg h-11 mt-1.5"
                             />
                           </div>
                         </div>
@@ -739,43 +740,43 @@ const CallReports = () => {
                       <TabsContent value="danisma" className="mt-5 space-y-4">
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                           <div>
-                            <Label className="text-slate-400 text-sm">Açmadı</Label>
+                            <Label className="text-muted-foreground text-sm">Açmadı</Label>
                             <Input
                               type="number"
                               min="0"
                               value={danismaAcmadi}
                               onChange={(e) => setDanismaAcmadi(parseInt(e.target.value) || 0)}
-                              className="bg-slate-900/50 border-slate-600/50 text-white rounded-lg h-11 mt-1.5"
+                              className="bg-card border-border text-foreground rounded-lg h-11 mt-1.5"
                             />
                           </div>
                           <div>
-                            <Label className="text-slate-400 text-sm">Bilgi Verildi</Label>
+                            <Label className="text-muted-foreground text-sm">Bilgi Verildi</Label>
                             <Input
                               type="number"
                               min="0"
                               value={danismaBilgiVerildi}
                               onChange={(e) => setDanismaBilgiVerildi(parseInt(e.target.value) || 0)}
-                              className="bg-slate-900/50 border-slate-600/50 text-white rounded-lg h-11 mt-1.5"
+                              className="bg-card border-border text-foreground rounded-lg h-11 mt-1.5"
                             />
                           </div>
                           <div>
-                            <Label className="text-slate-400 text-sm">Kayıt</Label>
+                            <Label className="text-muted-foreground text-sm">Kayıt</Label>
                             <Input
                               type="number"
                               min="0"
                               value={danismaKayit}
                               onChange={(e) => setDanismaKayit(parseInt(e.target.value) || 0)}
-                              className="bg-slate-900/50 border-slate-600/50 text-white rounded-lg h-11 mt-1.5"
+                              className="bg-card border-border text-foreground rounded-lg h-11 mt-1.5"
                             />
                           </div>
                           <div>
-                            <Label className="text-slate-400 text-sm">Eski Bilgi</Label>
+                            <Label className="text-muted-foreground text-sm">Eski Bilgi</Label>
                             <Input
                               type="number"
                               min="0"
                               value={danismaEskiBilgilendirme}
                               onChange={(e) => setDanismaEskiBilgilendirme(parseInt(e.target.value) || 0)}
-                              className="bg-slate-900/50 border-slate-600/50 text-white rounded-lg h-11 mt-1.5"
+                              className="bg-card border-border text-foreground rounded-lg h-11 mt-1.5"
                             />
                           </div>
                         </div>
@@ -795,11 +796,11 @@ const CallReports = () => {
               </Card>
 
               {/* Employee Analytics */}
-              <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+              <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-white flex items-center gap-3">
+                  <CardTitle className="text-foreground flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center">
-                      <BarChart3 className="w-5 h-5 text-white" />
+                      <BarChart3 className="w-5 h-5 text-foreground" />
                     </div>
                     Çalışan Performansı
                   </CardTitle>
@@ -835,7 +836,7 @@ const CallReports = () => {
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="h-[280px] flex items-center justify-center text-slate-500">
+                    <div className="h-[280px] flex items-center justify-center text-muted-foreground">
                       <div className="text-center">
                         <Activity className="w-12 h-12 mx-auto mb-3 opacity-50" />
                         <p>Bu ay için veri bulunmuyor</p>
@@ -848,9 +849,9 @@ const CallReports = () => {
 
             {/* Charts Row */}
             <div className="grid lg:grid-cols-2 gap-6">
-              <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+              <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-white flex items-center gap-2">
+                  <CardTitle className="text-foreground flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-blue-500"></div>
                     Danışan Dağılımı
                   </CardTitle>
@@ -885,16 +886,16 @@ const CallReports = () => {
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="h-[280px] flex items-center justify-center text-slate-500">
+                    <div className="h-[280px] flex items-center justify-center text-muted-foreground">
                       Danışan verisi bulunmuyor
                     </div>
                   )}
                 </CardContent>
               </Card>
 
-              <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+              <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-white flex items-center gap-2">
+                  <CardTitle className="text-foreground flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-purple-500"></div>
                     Danışman Dağılımı
                   </CardTitle>
@@ -929,7 +930,7 @@ const CallReports = () => {
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="h-[280px] flex items-center justify-center text-slate-500">
+                    <div className="h-[280px] flex items-center justify-center text-muted-foreground">
                       Danışman verisi bulunmuyor
                     </div>
                   )}
@@ -938,22 +939,22 @@ const CallReports = () => {
             </div>
 
             {/* Daily View - Günlük Raporlar */}
-            <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+            <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
               <CardHeader className="pb-4">
-                <CardTitle className="text-white flex items-center gap-3">
+                <CardTitle className="text-foreground flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center">
-                    <CalendarIcon className="w-5 h-5 text-white" />
+                    <CalendarIcon className="w-5 h-5 text-foreground" />
                   </div>
                   Günlük Görünüm
                 </CardTitle>
-                <CardDescription className="text-slate-400">
+                <CardDescription className="text-muted-foreground">
                   Bir güne tıklayarak o günün detaylı raporlarını görün
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-7 gap-2 mb-4">
                   {['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'].map(day => (
-                    <div key={day} className="text-center text-slate-400 text-sm font-medium py-2">
+                    <div key={day} className="text-center text-muted-foreground text-sm font-medium py-2">
                       {day}
                     </div>
                   ))}
@@ -977,8 +978,8 @@ const CallReports = () => {
                           isSelected 
                             ? "bg-gradient-to-br from-violet-500 to-purple-600 border-violet-400 text-white shadow-lg shadow-purple-500/30" 
                             : hasReports 
-                              ? "bg-slate-700/50 border-slate-600/50 text-white hover:bg-slate-700" 
-                              : "bg-slate-800/30 border-slate-700/30 text-slate-500 hover:bg-slate-700/50",
+                              ? "bg-card border-border text-foreground hover:bg-muted" 
+                              : "bg-card border-border text-muted-foreground hover:bg-muted",
                           isToday && !isSelected && "ring-2 ring-cyan-400/50"
                         )}
                       >
@@ -1000,10 +1001,10 @@ const CallReports = () => {
                   })}
                 </div>
                 <div className="flex justify-center gap-6 mt-6 text-sm">
-                  <span className="flex items-center gap-2 text-slate-400">
+                  <span className="flex items-center gap-2 text-muted-foreground">
                     <span className="w-4 h-4 bg-blue-500/40 rounded-full"></span> Danışan
                   </span>
-                  <span className="flex items-center gap-2 text-slate-400">
+                  <span className="flex items-center gap-2 text-muted-foreground">
                     <span className="w-4 h-4 bg-purple-500/40 rounded-full"></span> Danışman
                   </span>
                 </div>
@@ -1011,17 +1012,17 @@ const CallReports = () => {
             </Card>
 
             {/* Reports Table */}
-            <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+            <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
               <CardHeader className="pb-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-white">
+                    <CardTitle className="text-foreground">
                       {selectedDayFilter 
                         ? `${format(selectedDayFilter, 'd MMMM yyyy', { locale: tr })} Raporları`
                         : 'Aylık Raporlar'
                       }
                     </CardTitle>
-                    <CardDescription className="text-slate-400">
+                    <CardDescription className="text-muted-foreground">
                       {selectedDayFilter 
                         ? `${filteredReports.length} rapor bulundu`
                         : `${months.find(m => m.value === selectedMonth)?.label} ${selectedYear} dönemi`
@@ -1033,7 +1034,7 @@ const CallReports = () => {
                       variant="outline" 
                       size="sm"
                       onClick={() => setSelectedDayFilter(null)}
-                      className="bg-transparent border-slate-600/50 text-slate-300 hover:bg-slate-700 rounded-lg"
+                      className="bg-transparent border-border text-muted-foreground hover:bg-muted rounded-lg"
                     >
                       Tümünü Göster
                     </Button>
@@ -1042,7 +1043,7 @@ const CallReports = () => {
               </CardHeader>
               <CardContent>
                 {filteredReports.length === 0 ? (
-                  <div className="text-center py-12 text-slate-500">
+                  <div className="text-center py-12 text-muted-foreground">
                     <Phone className="w-12 h-12 mx-auto mb-3 opacity-50" />
                     <p>Bu dönem için rapor bulunmuyor</p>
                   </div>
@@ -1050,16 +1051,16 @@ const CallReports = () => {
                   <div className="overflow-x-auto rounded-xl">
                     <Table>
                       <TableHeader>
-                        <TableRow className="border-slate-700/50 hover:bg-transparent">
-                          <TableHead className="text-slate-300 font-semibold">Tarih</TableHead>
-                          <TableHead className="text-slate-300 font-semibold">Çalışan</TableHead>
-                          <TableHead className="text-slate-300 font-semibold">Tür</TableHead>
-                          <TableHead className="text-slate-300 font-semibold text-center">Açmadı</TableHead>
-                          <TableHead className="text-slate-300 font-semibold text-center">Vazgeçti/Bilgi</TableHead>
-                          <TableHead className="text-slate-300 font-semibold text-center">Yanlış/Kayıt</TableHead>
-                          <TableHead className="text-slate-300 font-semibold text-center">Yönl./Eski</TableHead>
-                          <TableHead className="text-slate-300 font-semibold text-right">Toplam</TableHead>
-                          {isAdmin && <TableHead className="text-slate-300 font-semibold text-right">İşlem</TableHead>}
+                        <TableRow className="border-border hover:bg-transparent">
+                          <TableHead className="text-muted-foreground font-semibold">Tarih</TableHead>
+                          <TableHead className="text-muted-foreground font-semibold">Çalışan</TableHead>
+                          <TableHead className="text-muted-foreground font-semibold">Tür</TableHead>
+                          <TableHead className="text-muted-foreground font-semibold text-center">Açmadı</TableHead>
+                          <TableHead className="text-muted-foreground font-semibold text-center">Vazgeçti/Bilgi</TableHead>
+                          <TableHead className="text-muted-foreground font-semibold text-center">Yanlış/Kayıt</TableHead>
+                          <TableHead className="text-muted-foreground font-semibold text-center">Yönl./Eski</TableHead>
+                          <TableHead className="text-muted-foreground font-semibold text-right">Toplam</TableHead>
+                          {isAdmin && <TableHead className="text-muted-foreground font-semibold text-right">İşlem</TableHead>}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -1070,35 +1071,35 @@ const CallReports = () => {
                             : report.danisma_acmadi + report.danisma_bilgi_verildi + report.danisma_kayit + (report.danisma_eski_bilgilendirme || 0);
                           
                           return (
-                            <TableRow key={report.id} className="border-slate-700/30 hover:bg-slate-700/30">
-                              <TableCell className="text-slate-300">
+                            <TableRow key={report.id} className="border-border hover:bg-muted">
+                              <TableCell className="text-muted-foreground">
                                 {format(parseISO(report.report_date), 'd MMM', { locale: tr })}
                               </TableCell>
-                              <TableCell className="text-white font-medium">{report.employee_name}</TableCell>
+                              <TableCell className="text-foreground font-medium">{report.employee_name}</TableCell>
                               <TableCell>
                                 <Badge className={cn(
                                   "rounded-lg font-medium",
                                   isDanisan 
                                     ? "bg-blue-500/20 text-blue-300 border-blue-500/30" 
-                                    : "bg-purple-500/20 text-purple-300 border-purple-500/30"
+                                    : "bg-purple-500/20 text-primary border-purple-500/30"
                                 )}>
                                   {isDanisan ? 'Danışan' : 'Danışman'}
                                 </Badge>
                               </TableCell>
-                              <TableCell className="text-center text-slate-300">
+                              <TableCell className="text-center text-muted-foreground">
                                 {isDanisan ? report.danisan_acmadi : report.danisma_acmadi}
                               </TableCell>
-                              <TableCell className="text-center text-slate-300">
+                              <TableCell className="text-center text-muted-foreground">
                                 {isDanisan ? report.danisan_vazgecti : report.danisma_bilgi_verildi}
                               </TableCell>
-                              <TableCell className="text-center text-slate-300">
+                              <TableCell className="text-center text-muted-foreground">
                                 {isDanisan ? report.danisan_yanlis : report.danisma_kayit}
                               </TableCell>
-                              <TableCell className="text-center text-slate-300">
+                              <TableCell className="text-center text-muted-foreground">
                                 {isDanisan ? report.danisan_yonlendirme : (report.danisma_eski_bilgilendirme || 0)}
                               </TableCell>
                               <TableCell className="text-right">
-                                <span className="text-white font-bold text-lg">{total}</span>
+                                <span className="text-foreground font-bold text-lg">{total}</span>
                               </TableCell>
                               {isAdmin && (
                                 <TableCell className="text-right">
@@ -1126,7 +1127,7 @@ const CallReports = () => {
           {/* Weekly Statistics Tab */}
           <TabsContent value="weekly" className="mt-0 space-y-6">
             {/* Week Navigation */}
-            <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+            <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
               <CardContent className="pt-6">
                 <div className="flex flex-wrap gap-4 items-center justify-between">
                   <div className="flex items-center gap-4">
@@ -1134,15 +1135,15 @@ const CallReports = () => {
                       variant="outline"
                       size="icon"
                       onClick={() => setSelectedWeekStart(subWeeks(selectedWeekStart, 1))}
-                      className="bg-slate-900/50 border-slate-600/50 text-white hover:bg-slate-800 rounded-xl h-11 w-11"
+                      className="bg-card border-border text-foreground hover:bg-muted rounded-xl h-11 w-11"
                     >
                       <ArrowLeft className="w-5 h-5" />
                     </Button>
                     <div className="text-center min-w-[200px]">
-                      <p className="text-xl font-bold text-white">
+                      <p className="text-xl font-bold text-foreground">
                         {weekNumber}. Hafta - {getYear(selectedWeekStart)}
                       </p>
-                      <p className="text-sm text-slate-400 mt-1">
+                      <p className="text-sm text-muted-foreground mt-1">
                         {format(selectedWeekStart, 'd MMMM', { locale: tr })} - {format(weekEndDate, 'd MMMM yyyy', { locale: tr })}
                       </p>
                     </div>
@@ -1150,7 +1151,7 @@ const CallReports = () => {
                       variant="outline"
                       size="icon"
                       onClick={() => setSelectedWeekStart(addWeeks(selectedWeekStart, 1))}
-                      className="bg-slate-900/50 border-slate-600/50 text-white hover:bg-slate-800 rounded-xl h-11 w-11"
+                      className="bg-card border-border text-foreground hover:bg-muted rounded-xl h-11 w-11"
                     >
                       <ArrowRight className="w-5 h-5" />
                     </Button>
@@ -1158,7 +1159,7 @@ const CallReports = () => {
                   <Button
                     variant="outline"
                     onClick={() => setSelectedWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }))}
-                    className="bg-slate-900/50 border-slate-600/50 text-white hover:bg-slate-800 rounded-xl h-11"
+                    className="bg-card border-border text-foreground hover:bg-muted rounded-xl h-11"
                   >
                     Bu Hafta
                   </Button>
@@ -1173,12 +1174,12 @@ const CallReports = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-blue-100 text-sm font-medium">Haftalık Danışan</p>
-                      <p className="text-4xl font-bold text-white mt-1">
+                      <p className="text-4xl font-bold text-foreground mt-1">
                         {weeklyEmployeeStats.reduce((sum, s) => sum + s.danisan_total, 0)}
                       </p>
                     </div>
                     <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <Users className="w-7 h-7 text-white" />
+                      <Users className="w-7 h-7 text-foreground" />
                     </div>
                   </div>
                 </CardContent>
@@ -1189,13 +1190,13 @@ const CallReports = () => {
                 <CardContent className="pt-6 relative z-10">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-purple-100 text-sm font-medium">Haftalık Danışman</p>
-                      <p className="text-4xl font-bold text-white mt-1">
+                      <p className="text-primary text-sm font-medium">Haftalık Danışman</p>
+                      <p className="text-4xl font-bold text-foreground mt-1">
                         {weeklyEmployeeStats.reduce((sum, s) => sum + s.danisma_total, 0)}
                       </p>
                     </div>
                     <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <UserCheck className="w-7 h-7 text-white" />
+                      <UserCheck className="w-7 h-7 text-foreground" />
                     </div>
                   </div>
                 </CardContent>
@@ -1207,12 +1208,12 @@ const CallReports = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-green-100 text-sm font-medium">Toplam Görüşme</p>
-                      <p className="text-4xl font-bold text-white mt-1">
+                      <p className="text-4xl font-bold text-foreground mt-1">
                         {weeklyEmployeeStats.reduce((sum, s) => sum + s.total, 0)}
                       </p>
                     </div>
                     <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <TrendingUp className="w-7 h-7 text-white" />
+                      <TrendingUp className="w-7 h-7 text-foreground" />
                     </div>
                   </div>
                 </CardContent>
@@ -1221,21 +1222,21 @@ const CallReports = () => {
             </div>
 
             {/* Weekly Employee Table */}
-            <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+            <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
               <CardHeader className="pb-4">
-                <CardTitle className="text-white flex items-center gap-3">
+                <CardTitle className="text-foreground flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center">
-                    <BarChart3 className="w-5 h-5 text-white" />
+                    <BarChart3 className="w-5 h-5 text-foreground" />
                   </div>
                   Haftalık Personel İstatistikleri
                 </CardTitle>
-                <CardDescription className="text-slate-400">
+                <CardDescription className="text-muted-foreground">
                   Her personelin haftalık performans detayları
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {weeklyEmployeeStats.length === 0 ? (
-                  <div className="text-center py-12 text-slate-500">
+                  <div className="text-center py-12 text-muted-foreground">
                     <Activity className="w-12 h-12 mx-auto mb-3 opacity-50" />
                     <p>Bu hafta için rapor bulunmuyor</p>
                   </div>
@@ -1243,36 +1244,36 @@ const CallReports = () => {
                   <div className="overflow-x-auto rounded-xl">
                     <Table>
                       <TableHeader>
-                        <TableRow className="border-slate-700/50 hover:bg-transparent">
-                          <TableHead className="text-slate-300 font-semibold">Çalışan</TableHead>
-                          <TableHead className="text-slate-300 text-center" colSpan={4}>
+                        <TableRow className="border-border hover:bg-transparent">
+                          <TableHead className="text-muted-foreground font-semibold">Çalışan</TableHead>
+                          <TableHead className="text-muted-foreground text-center" colSpan={4}>
                             <Badge className="bg-blue-500/20 text-blue-300 border-blue-500/30">Danışan</Badge>
                           </TableHead>
-                          <TableHead className="text-slate-300 text-center" colSpan={4}>
-                            <Badge className="bg-purple-500/20 text-purple-300 border-purple-500/30">Danışman</Badge>
+                          <TableHead className="text-muted-foreground text-center" colSpan={4}>
+                            <Badge className="bg-purple-500/20 text-primary border-purple-500/30">Danışman</Badge>
                           </TableHead>
-                          <TableHead className="text-slate-300 font-semibold text-right">Toplam</TableHead>
+                          <TableHead className="text-muted-foreground font-semibold text-right">Toplam</TableHead>
                         </TableRow>
-                        <TableRow className="border-slate-700/50 hover:bg-transparent">
-                          <TableHead className="text-slate-500 text-sm"></TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Açmadı</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Vazgeçti</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Yanlış</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Yönlendirme</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Açmadı</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Bilgi</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Kayıt</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Eski Bilgi</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-right"></TableHead>
+                        <TableRow className="border-border hover:bg-transparent">
+                          <TableHead className="text-muted-foreground text-sm"></TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Açmadı</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Vazgeçti</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Yanlış</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Yönlendirme</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Açmadı</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Bilgi</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Kayıt</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Eski Bilgi</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-right"></TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {weeklyEmployeeStats.map((stat, index) => (
-                          <TableRow key={stat.name} className="border-slate-700/30 hover:bg-slate-700/30">
-                            <TableCell className="text-white font-medium">
+                          <TableRow key={stat.name} className="border-border hover:bg-muted">
+                            <TableCell className="text-foreground font-medium">
                               <div className="flex items-center gap-2">
                                 {index === 0 && <span className="text-yellow-400">🥇</span>}
-                                {index === 1 && <span className="text-gray-300">🥈</span>}
+                                {index === 1 && <span className="text-muted-foreground">🥈</span>}
                                 {index === 2 && <span className="text-amber-600">🥉</span>}
                                 {stat.name}
                               </div>
@@ -1281,18 +1282,18 @@ const CallReports = () => {
                             <TableCell className="text-center text-blue-300">{stat.danisan_vazgecti || '-'}</TableCell>
                             <TableCell className="text-center text-blue-300">{stat.danisan_yanlis || '-'}</TableCell>
                             <TableCell className="text-center text-blue-300 font-semibold">{stat.danisan_yonlendirme || '-'}</TableCell>
-                            <TableCell className="text-center text-purple-300">{stat.danisma_acmadi || '-'}</TableCell>
-                            <TableCell className="text-center text-purple-300">{stat.danisma_bilgi_verildi || '-'}</TableCell>
-                            <TableCell className="text-center text-purple-300 font-semibold">{stat.danisma_kayit || '-'}</TableCell>
-                            <TableCell className="text-center text-purple-300">{stat.danisma_eski_bilgilendirme || '-'}</TableCell>
+                            <TableCell className="text-center text-primary">{stat.danisma_acmadi || '-'}</TableCell>
+                            <TableCell className="text-center text-primary">{stat.danisma_bilgi_verildi || '-'}</TableCell>
+                            <TableCell className="text-center text-primary font-semibold">{stat.danisma_kayit || '-'}</TableCell>
+                            <TableCell className="text-center text-primary">{stat.danisma_eski_bilgilendirme || '-'}</TableCell>
                             <TableCell className="text-right">
-                              <span className="text-white font-bold text-lg">{stat.total}</span>
+                              <span className="text-foreground font-bold text-lg">{stat.total}</span>
                             </TableCell>
                           </TableRow>
                         ))}
                         {/* Totals Row */}
-                        <TableRow className="border-slate-700/50 bg-slate-700/20">
-                          <TableCell className="text-white font-bold">TOPLAM</TableCell>
+                        <TableRow className="border-border bg-card">
+                          <TableCell className="text-foreground font-bold">TOPLAM</TableCell>
                           <TableCell className="text-center text-blue-300 font-bold">
                             {weeklyEmployeeStats.reduce((sum, s) => sum + s.danisan_acmadi, 0)}
                           </TableCell>
@@ -1305,16 +1306,16 @@ const CallReports = () => {
                           <TableCell className="text-center text-blue-300 font-bold">
                             {weeklyEmployeeStats.reduce((sum, s) => sum + s.danisan_yonlendirme, 0)}
                           </TableCell>
-                          <TableCell className="text-center text-purple-300 font-bold">
+                          <TableCell className="text-center text-primary font-bold">
                             {weeklyEmployeeStats.reduce((sum, s) => sum + s.danisma_acmadi, 0)}
                           </TableCell>
-                          <TableCell className="text-center text-purple-300 font-bold">
+                          <TableCell className="text-center text-primary font-bold">
                             {weeklyEmployeeStats.reduce((sum, s) => sum + s.danisma_bilgi_verildi, 0)}
                           </TableCell>
-                          <TableCell className="text-center text-purple-300 font-bold">
+                          <TableCell className="text-center text-primary font-bold">
                             {weeklyEmployeeStats.reduce((sum, s) => sum + s.danisma_kayit, 0)}
                           </TableCell>
-                          <TableCell className="text-center text-purple-300 font-bold">
+                          <TableCell className="text-center text-primary font-bold">
                             {weeklyEmployeeStats.reduce((sum, s) => sum + s.danisma_eski_bilgilendirme, 0)}
                           </TableCell>
                           <TableCell className="text-right">
@@ -1332,11 +1333,11 @@ const CallReports = () => {
 
             {/* Weekly Bar Chart */}
             {weeklyEmployeeStats.length > 0 && (
-              <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+              <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-white flex items-center gap-3">
+                  <CardTitle className="text-foreground flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
-                      <TrendingUp className="w-5 h-5 text-white" />
+                      <TrendingUp className="w-5 h-5 text-foreground" />
                     </div>
                     Haftalık Performans Grafiği
                   </CardTitle>
@@ -1371,7 +1372,7 @@ const CallReports = () => {
           {/* Daily Statistics Tab */}
           <TabsContent value="daily" className="mt-0 space-y-6">
             {/* Day Navigation */}
-            <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+            <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
               <CardContent className="pt-6">
                 <div className="flex flex-wrap gap-4 items-center justify-between">
                   <div className="flex items-center gap-4">
@@ -1379,15 +1380,15 @@ const CallReports = () => {
                       variant="outline"
                       size="icon"
                       onClick={() => setSelectedDailyDate(subDays(selectedDailyDate, 1))}
-                      className="bg-slate-900/50 border-slate-600/50 text-white hover:bg-slate-800 rounded-xl h-11 w-11"
+                      className="bg-card border-border text-foreground hover:bg-muted rounded-xl h-11 w-11"
                     >
                       <ArrowLeft className="w-5 h-5" />
                     </Button>
                     <div className="text-center min-w-[200px]">
-                      <p className="text-xl font-bold text-white">
+                      <p className="text-xl font-bold text-foreground">
                         {format(selectedDailyDate, 'd MMMM yyyy', { locale: tr })}
                       </p>
-                      <p className="text-sm text-slate-400 mt-1">
+                      <p className="text-sm text-muted-foreground mt-1">
                         {format(selectedDailyDate, 'EEEE', { locale: tr })}
                       </p>
                     </div>
@@ -1395,7 +1396,7 @@ const CallReports = () => {
                       variant="outline"
                       size="icon"
                       onClick={() => setSelectedDailyDate(addDays(selectedDailyDate, 1))}
-                      className="bg-slate-900/50 border-slate-600/50 text-white hover:bg-slate-800 rounded-xl h-11 w-11"
+                      className="bg-card border-border text-foreground hover:bg-muted rounded-xl h-11 w-11"
                     >
                       <ArrowRight className="w-5 h-5" />
                     </Button>
@@ -1403,7 +1404,7 @@ const CallReports = () => {
                   <Button
                     variant="outline"
                     onClick={() => setSelectedDailyDate(new Date())}
-                    className="bg-slate-900/50 border-slate-600/50 text-white hover:bg-slate-800 rounded-xl h-11"
+                    className="bg-card border-border text-foreground hover:bg-muted rounded-xl h-11"
                   >
                     Bugün
                   </Button>
@@ -1418,12 +1419,12 @@ const CallReports = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-blue-100 text-sm font-medium">Danışan Arama</p>
-                      <p className="text-4xl font-bold text-white mt-1">
+                      <p className="text-4xl font-bold text-foreground mt-1">
                         {dailyTotals.danisan.acmadi + dailyTotals.danisan.vazgecti + dailyTotals.danisan.yanlis + dailyTotals.danisan.yonlendirme}
                       </p>
                     </div>
                     <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <Users className="w-6 h-6 text-white" />
+                      <Users className="w-6 h-6 text-foreground" />
                     </div>
                   </div>
                 </CardContent>
@@ -1434,13 +1435,13 @@ const CallReports = () => {
                 <CardContent className="pt-6 relative z-10">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-purple-100 text-sm font-medium">Danışman Arama</p>
-                      <p className="text-4xl font-bold text-white mt-1">
+                      <p className="text-primary text-sm font-medium">Danışman Arama</p>
+                      <p className="text-4xl font-bold text-foreground mt-1">
                         {dailyTotals.danisma.acmadi + dailyTotals.danisma.bilgiVerildi + dailyTotals.danisma.kayit + dailyTotals.danisma.eskiBilgilendirme}
                       </p>
                     </div>
                     <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <UserCheck className="w-6 h-6 text-white" />
+                      <UserCheck className="w-6 h-6 text-foreground" />
                     </div>
                   </div>
                 </CardContent>
@@ -1452,10 +1453,10 @@ const CallReports = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-green-100 text-sm font-medium">Yönlendirme</p>
-                      <p className="text-4xl font-bold text-white mt-1">{dailyTotals.danisan.yonlendirme}</p>
+                      <p className="text-4xl font-bold text-foreground mt-1">{dailyTotals.danisan.yonlendirme}</p>
                     </div>
                     <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <TrendingUp className="w-6 h-6 text-white" />
+                      <TrendingUp className="w-6 h-6 text-foreground" />
                     </div>
                   </div>
                 </CardContent>
@@ -1467,10 +1468,10 @@ const CallReports = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-amber-100 text-sm font-medium">Kayıt</p>
-                      <p className="text-4xl font-bold text-white mt-1">{dailyTotals.danisma.kayit}</p>
+                      <p className="text-4xl font-bold text-foreground mt-1">{dailyTotals.danisma.kayit}</p>
                     </div>
                     <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center">
-                      <BarChart3 className="w-6 h-6 text-white" />
+                      <BarChart3 className="w-6 h-6 text-foreground" />
                     </div>
                   </div>
                 </CardContent>
@@ -1480,9 +1481,9 @@ const CallReports = () => {
 
             {/* Daily Charts */}
             <div className="grid lg:grid-cols-2 gap-6">
-              <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+              <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-white flex items-center gap-2">
+                  <CardTitle className="text-foreground flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-blue-500"></div>
                     Danışan Dağılımı
                   </CardTitle>
@@ -1517,7 +1518,7 @@ const CallReports = () => {
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="h-[280px] flex items-center justify-center text-slate-500">
+                    <div className="h-[280px] flex items-center justify-center text-muted-foreground">
                       <div className="text-center">
                         <Activity className="w-12 h-12 mx-auto mb-3 opacity-50" />
                         <p>Bu gün için danışan verisi yok</p>
@@ -1527,9 +1528,9 @@ const CallReports = () => {
                 </CardContent>
               </Card>
 
-              <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+              <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-white flex items-center gap-2">
+                  <CardTitle className="text-foreground flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-purple-500"></div>
                     Danışman Dağılımı
                   </CardTitle>
@@ -1564,7 +1565,7 @@ const CallReports = () => {
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="h-[280px] flex items-center justify-center text-slate-500">
+                    <div className="h-[280px] flex items-center justify-center text-muted-foreground">
                       <div className="text-center">
                         <Activity className="w-12 h-12 mx-auto mb-3 opacity-50" />
                         <p>Bu gün için danışman verisi yok</p>
@@ -1576,21 +1577,21 @@ const CallReports = () => {
             </div>
 
             {/* Daily Employee Stats */}
-            <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+            <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
               <CardHeader className="pb-4">
-                <CardTitle className="text-white flex items-center gap-3">
+                <CardTitle className="text-foreground flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center">
-                    <BarChart3 className="w-5 h-5 text-white" />
+                    <BarChart3 className="w-5 h-5 text-foreground" />
                   </div>
                   Günlük Personel İstatistikleri
                 </CardTitle>
-                <CardDescription className="text-slate-400">
+                <CardDescription className="text-muted-foreground">
                   {format(selectedDailyDate, 'd MMMM yyyy', { locale: tr })} tarihindeki performans detayları
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {dailyEmployeeStats.length === 0 ? (
-                  <div className="text-center py-12 text-slate-500">
+                  <div className="text-center py-12 text-muted-foreground">
                     <Activity className="w-12 h-12 mx-auto mb-3 opacity-50" />
                     <p>Bu gün için rapor bulunmuyor</p>
                   </div>
@@ -1598,36 +1599,36 @@ const CallReports = () => {
                   <div className="overflow-x-auto rounded-xl">
                     <Table>
                       <TableHeader>
-                        <TableRow className="border-slate-700/50 hover:bg-transparent">
-                          <TableHead className="text-slate-300 font-semibold">Çalışan</TableHead>
-                          <TableHead className="text-slate-300 text-center" colSpan={4}>
+                        <TableRow className="border-border hover:bg-transparent">
+                          <TableHead className="text-muted-foreground font-semibold">Çalışan</TableHead>
+                          <TableHead className="text-muted-foreground text-center" colSpan={4}>
                             <Badge className="bg-blue-500/20 text-blue-300 border-blue-500/30">Danışan</Badge>
                           </TableHead>
-                          <TableHead className="text-slate-300 text-center" colSpan={4}>
-                            <Badge className="bg-purple-500/20 text-purple-300 border-purple-500/30">Danışman</Badge>
+                          <TableHead className="text-muted-foreground text-center" colSpan={4}>
+                            <Badge className="bg-purple-500/20 text-primary border-purple-500/30">Danışman</Badge>
                           </TableHead>
-                          <TableHead className="text-slate-300 font-semibold text-right">Toplam</TableHead>
+                          <TableHead className="text-muted-foreground font-semibold text-right">Toplam</TableHead>
                         </TableRow>
-                        <TableRow className="border-slate-700/50 hover:bg-transparent">
-                          <TableHead className="text-slate-500 text-sm"></TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Açmadı</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Vazgeçti</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Yanlış</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Yönlendirme</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Açmadı</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Bilgi</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Kayıt</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-center">Eski Bilgi</TableHead>
-                          <TableHead className="text-slate-500 text-sm text-right"></TableHead>
+                        <TableRow className="border-border hover:bg-transparent">
+                          <TableHead className="text-muted-foreground text-sm"></TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Açmadı</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Vazgeçti</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Yanlış</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Yönlendirme</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Açmadı</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Bilgi</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Kayıt</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-center">Eski Bilgi</TableHead>
+                          <TableHead className="text-muted-foreground text-sm text-right"></TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {dailyEmployeeStats.map((stat, index) => (
-                          <TableRow key={stat.name} className="border-slate-700/30 hover:bg-slate-700/30">
-                            <TableCell className="text-white font-medium">
+                          <TableRow key={stat.name} className="border-border hover:bg-muted">
+                            <TableCell className="text-foreground font-medium">
                               <div className="flex items-center gap-2">
                                 {index === 0 && <span className="text-yellow-400">🥇</span>}
-                                {index === 1 && <span className="text-gray-300">🥈</span>}
+                                {index === 1 && <span className="text-muted-foreground">🥈</span>}
                                 {index === 2 && <span className="text-amber-600">🥉</span>}
                                 {stat.name}
                               </div>
@@ -1636,18 +1637,18 @@ const CallReports = () => {
                             <TableCell className="text-center text-blue-300">{stat.danisan_vazgecti || '-'}</TableCell>
                             <TableCell className="text-center text-blue-300">{stat.danisan_yanlis || '-'}</TableCell>
                             <TableCell className="text-center text-blue-300 font-semibold">{stat.danisan_yonlendirme || '-'}</TableCell>
-                            <TableCell className="text-center text-purple-300">{stat.danisma_acmadi || '-'}</TableCell>
-                            <TableCell className="text-center text-purple-300">{stat.danisma_bilgi_verildi || '-'}</TableCell>
-                            <TableCell className="text-center text-purple-300 font-semibold">{stat.danisma_kayit || '-'}</TableCell>
-                            <TableCell className="text-center text-purple-300">{stat.danisma_eski_bilgilendirme || '-'}</TableCell>
+                            <TableCell className="text-center text-primary">{stat.danisma_acmadi || '-'}</TableCell>
+                            <TableCell className="text-center text-primary">{stat.danisma_bilgi_verildi || '-'}</TableCell>
+                            <TableCell className="text-center text-primary font-semibold">{stat.danisma_kayit || '-'}</TableCell>
+                            <TableCell className="text-center text-primary">{stat.danisma_eski_bilgilendirme || '-'}</TableCell>
                             <TableCell className="text-right">
-                              <span className="text-white font-bold text-lg">{stat.total}</span>
+                              <span className="text-foreground font-bold text-lg">{stat.total}</span>
                             </TableCell>
                           </TableRow>
                         ))}
                         {/* Totals Row */}
-                        <TableRow className="border-slate-700/50 bg-slate-700/20">
-                          <TableCell className="text-white font-bold">TOPLAM</TableCell>
+                        <TableRow className="border-border bg-card">
+                          <TableCell className="text-foreground font-bold">TOPLAM</TableCell>
                           <TableCell className="text-center text-blue-300 font-bold">
                             {dailyEmployeeStats.reduce((sum, s) => sum + s.danisan_acmadi, 0)}
                           </TableCell>
@@ -1660,16 +1661,16 @@ const CallReports = () => {
                           <TableCell className="text-center text-blue-300 font-bold">
                             {dailyEmployeeStats.reduce((sum, s) => sum + s.danisan_yonlendirme, 0)}
                           </TableCell>
-                          <TableCell className="text-center text-purple-300 font-bold">
+                          <TableCell className="text-center text-primary font-bold">
                             {dailyEmployeeStats.reduce((sum, s) => sum + s.danisma_acmadi, 0)}
                           </TableCell>
-                          <TableCell className="text-center text-purple-300 font-bold">
+                          <TableCell className="text-center text-primary font-bold">
                             {dailyEmployeeStats.reduce((sum, s) => sum + s.danisma_bilgi_verildi, 0)}
                           </TableCell>
-                          <TableCell className="text-center text-purple-300 font-bold">
+                          <TableCell className="text-center text-primary font-bold">
                             {dailyEmployeeStats.reduce((sum, s) => sum + s.danisma_kayit, 0)}
                           </TableCell>
-                          <TableCell className="text-center text-purple-300 font-bold">
+                          <TableCell className="text-center text-primary font-bold">
                             {dailyEmployeeStats.reduce((sum, s) => sum + s.danisma_eski_bilgilendirme, 0)}
                           </TableCell>
                           <TableCell className="text-right">
@@ -1687,11 +1688,11 @@ const CallReports = () => {
 
             {/* Daily Bar Chart */}
             {dailyEmployeeStats.length > 0 && (
-              <Card className="bg-slate-800/40 backdrop-blur-xl border-slate-700/50 shadow-xl">
+              <Card className="bg-card backdrop-blur-xl border-border shadow-xl">
                 <CardHeader className="pb-4">
-                  <CardTitle className="text-white flex items-center gap-3">
+                  <CardTitle className="text-foreground flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
-                      <TrendingUp className="w-5 h-5 text-white" />
+                      <TrendingUp className="w-5 h-5 text-foreground" />
                     </div>
                     Günlük Performans Grafiği
                   </CardTitle>

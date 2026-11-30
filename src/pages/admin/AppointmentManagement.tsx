@@ -1,3 +1,4 @@
+import "../panel-refresh.css";
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -511,7 +512,7 @@ const AppointmentManagement = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4">
+    <div className="pr-page min-h-screen p-4">
       <div className="container mx-auto max-w-7xl">
         <AdminBackButton />
 

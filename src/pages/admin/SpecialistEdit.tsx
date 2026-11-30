@@ -1,3 +1,4 @@
+import "../panel-refresh.css";
 import { useState, useEffect } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -333,7 +334,7 @@ const SpecialistEdit = () => {
 
   if (!currentUser || loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="pr-page min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
           <p className="text-gray-600">Yükleniyor...</p>
@@ -344,7 +345,7 @@ const SpecialistEdit = () => {
 
   if (!specialist) {
     return (
-      <div className="min-h-screen bg-gray-50 p-4">
+      <div className="pr-page min-h-screen p-4">
         <div className="container mx-auto max-w-4xl">
           <div className="text-center py-8">
             <p className="text-gray-600">Uzman bulunamadı.</p>
@@ -363,7 +364,7 @@ const SpecialistEdit = () => {
   const profileLink = generateProfileLink();
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
+    <div className="pr-page min-h-screen p-4">
       <div className="container mx-auto max-w-4xl">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-4">

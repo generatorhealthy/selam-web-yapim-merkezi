@@ -1,3 +1,4 @@
+import "../panel-refresh.css";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -680,7 +681,7 @@ const BlogManagement = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50/40 p-4">
+    <div className="pr-page min-h-screen p-4">
       <div className="container mx-auto max-w-7xl">
         <AdminBackButton />
 
@@ -867,7 +868,7 @@ const BlogManagement = () => {
               <Loader2 className="w-6 h-6 animate-spin mx-auto mb-3" /> Blog yazıları yükleniyor...
             </div>
           ) : (
-            <Table>
+            <Table className="bm-grid">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-12">
