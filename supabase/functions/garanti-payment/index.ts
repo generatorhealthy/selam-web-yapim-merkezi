@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
       const patch: Record<string, unknown> = { last_query: { at: now(), summary }, updated_at: now() };
       // Resolve an unknown outcome only from the bank's own answer.
       if (row.status === "initializing" || (row.status === "failed" && !row.confirmed_failed)) {
-        if (summary.returnCode === "00" && summary.authAmount === toKurus(Number(row.amount))) Object.assign(patch, { status: "paid", auth_code: summary.authCode, host_ref: summary.retref, error_message: null });
+        if ((summary.returnCode === "00" || (!summary.returnCode && String(summary.status ?? "").toUpperCase() === "APPROVED")) && summary.authAmount === toKurus(Number(row.amount))) Object.assign(patch, { status: "paid", auth_code: summary.authCode || row.auth_code, host_ref: summary.retref || row.host_ref, error_message: null });
         else if (summary.returnCode) Object.assign(patch, { status: "failed", confirmed_failed: true, proc_return_code: summary.returnCode, error_message: (summary.errorMsg || summary.sysErr || summary.message || "Bankada onaylı satış yok").slice(0, 300) });
       }
       await db.from(table).update(patch).eq("id", row.id);
