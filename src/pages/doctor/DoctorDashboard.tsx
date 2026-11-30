@@ -3,6 +3,7 @@ import "../panel-refresh.css";
 import "./doctor-panel.css";
 import { profileSections, paymentMethodLabel } from "@/lib/panelPresentation";
 import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
+import PaymentDueBanner from "@/components/PaymentDueBanner";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import PanelKpi from "@/components/admin/PanelKpi";
@@ -444,6 +445,15 @@ const DoctorDashboard = () => {
   const [isCreateTicketOpen, setIsCreateTicketOpen] = useState(false);
   const [isContractDialogOpen, setIsContractDialogOpen] = useState(false);
   const [isPaymentChangeOpen, setIsPaymentChangeOpen] = useState(false);
+  // Direct link /doktor-paneli?odeme=kart opens the card switch/update dialog (kept across sign-in).
+  useEffect(() => {
+    if (!doctor) return;
+    const fromUrl = new URLSearchParams(window.location.search).get("odeme") === "kart";
+    if (!fromUrl && sessionStorage.getItem("dko_open_card") !== "1") return;
+    sessionStorage.removeItem("dko_open_card");
+    setActiveTab("subscription");
+    setIsPaymentChangeOpen(true);
+  }, [doctor?.id]);
   const [selectedContract, setSelectedContract] = useState<any>(null);
   const [contractType, setContractType] = useState<'preInfo' | 'distanceSales'>('preInfo');
   const [newTicket, setNewTicket] = useState({
@@ -1029,6 +1039,7 @@ const DoctorDashboard = () => {
   }
 
   if (!doctor) {
+    if (new URLSearchParams(window.location.search).get("odeme") === "kart") sessionStorage.setItem("dko_open_card", "1");
     return <Navigate to="/giris-yap" replace />;
   }
 
@@ -1050,6 +1061,7 @@ const DoctorDashboard = () => {
           <header className="dp-topbar"><Button variant="ghost" size="icon" className="dp-hamburger" title="Menü" aria-label="Menü" onClick={()=>setMenuOpen(true)}><Menu size={20}/></Button><img src="/logo.webp" alt="Doktorum Ol" className="dp-mobile-logo"/><div className="dp-greeting"><h2>Hoş geldiniz, {doctor.name?.split(' ')[0]}</h2><p>{doctor.specialty} · Uzman Paneli</p></div><nav className="dp-site-nav">{[['/','Anasayfa'],['/uzmanlar','Uzmanlar'],['/kayit-linki','Fiyatlandırma'],['/blog','Blog'],['/iletisim','İletişim']].map(([href,label])=><a key={href} href={href}>{label}</a>)}</nav><div className="pr-actions"><Button variant="outline" size="icon" title="Bildirimler" aria-label="Bildirimler" onClick={()=>selectTab('blog')} className="relative h-9 w-9"><Bell size={17}/>{unreadNotifications>0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive"/>}</Button><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="dp-avatar-menu"><span className="pr-avatar">{doctor.profile_picture ? <img src={doctor.profile_picture} alt=""/> : doctor.name?.[0]}</span><span>{doctor.name}</span></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={()=>selectTab('profile')}>Profil Düzenle</DropdownMenuItem><DropdownMenuItem onSelect={()=>selectTab('subscription')}>Aboneliğim</DropdownMenuItem><DropdownMenuItem onSelect={handleLogout}>Çıkış Yap</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div></header>
           <div className="dp-content">
             {!doctor.is_active && <MembershipRequiredBanner/>}
+            <PaymentDueBanner orders={contracts} onChangeCard={()=>{selectTab('subscription');setIsPaymentChangeOpen(true);}}/>
             <Tabs value={activeTab} onValueChange={selectTab}>
               <TabsContent value="dashboard" className="mt-0">
                 <div className="dp-page-title"><div><h1>Gösterge Paneli</h1><p>Bugün {appointments.filter(a=>a.appointment_date===todayDate && a.status!=='cancelled').length} randevunuz var, profiliniz %{strength} tamamlandı.</p></div><div className="pr-actions"><Button variant="outline" onClick={()=>selectTab('blog')}><PenLine size={16}/>Blog Yaz</Button><Button className="pr-primary" onClick={()=>setIsAppointmentOpen(true)}><Plus size={16}/>Randevu Ekle</Button></div></div>

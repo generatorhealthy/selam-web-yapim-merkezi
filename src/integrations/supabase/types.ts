@@ -5259,6 +5259,8 @@ export type Database = {
           last_error_code: string | null
           last_query: Json | null
           last_reconciled_at: string | null
+          missed_charge_for: string | null
+          missed_sms_sent_for: string | null
           monthly_amount: number
           next_charge_at: string | null
           order_id: string | null
@@ -5267,6 +5269,7 @@ export type Database = {
           recurring_cancel_note: string | null
           recurring_status: string
           refunded_amount: number
+          replaced_by: string | null
           status: string
           total_payments: number
           updated_at: string
@@ -5285,6 +5288,8 @@ export type Database = {
           last_error_code?: string | null
           last_query?: Json | null
           last_reconciled_at?: string | null
+          missed_charge_for?: string | null
+          missed_sms_sent_for?: string | null
           monthly_amount: number
           next_charge_at?: string | null
           order_id?: string | null
@@ -5293,6 +5298,7 @@ export type Database = {
           recurring_cancel_note?: string | null
           recurring_status?: string
           refunded_amount?: number
+          replaced_by?: string | null
           status?: string
           total_payments?: number
           updated_at?: string
@@ -5311,6 +5317,8 @@ export type Database = {
           last_error_code?: string | null
           last_query?: Json | null
           last_reconciled_at?: string | null
+          missed_charge_for?: string | null
+          missed_sms_sent_for?: string | null
           monthly_amount?: number
           next_charge_at?: string | null
           order_id?: string | null
@@ -5319,6 +5327,7 @@ export type Database = {
           recurring_cancel_note?: string | null
           recurring_status?: string
           refunded_amount?: number
+          replaced_by?: string | null
           status?: string
           total_payments?: number
           updated_at?: string

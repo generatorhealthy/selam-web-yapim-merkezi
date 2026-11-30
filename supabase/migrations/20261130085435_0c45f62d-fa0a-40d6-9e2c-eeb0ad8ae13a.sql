@@ -1,0 +1,1 @@
+ALTER TABLE public.garanti_subscriptions ADD COLUMN IF NOT EXISTS missed_charge_for date, ADD COLUMN IF NOT EXISTS missed_sms_sent_for date, ADD COLUMN IF NOT EXISTS replaced_by uuid;

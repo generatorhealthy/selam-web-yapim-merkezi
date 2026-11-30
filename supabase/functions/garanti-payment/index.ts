@@ -67,6 +67,20 @@ async function start(orderId: string, req: Request, adminId: string | null, tota
   return json(await oosForm({ orderId: bankOrderId, amountTl: amount, email: o.customer_email ?? "", ip: ipOf(req), recurring: true, provUser: OOS_USER, totalPayments: existing?.total_payments ?? totalPayments }));
 }
 
+/** Pending order for the month a card charge missed, created from the subscription's first order when the monthly cron made none. */
+async function missedMonthOrder(email: string) {
+  const { data: subs } = await db.from("garanti_subscriptions").select("*").ilike("customer_email", email).eq("is_test", false).eq("status", "paid").not("missed_charge_for", "is", null).limit(1);
+  const s = subs?.[0];
+  if (!s?.order_id) return null;
+  const { data: first } = await db.from("orders").select("*").eq("id", s.order_id).maybeSingle();
+  if (!first) return null;
+  const month = Number(first.subscription_month || 1) + Number(s.paid_count || 0);
+  const { id: _i, created_at: _c, updated_at: _u, package_features: _p, invoice_number: _n, invoice_sent: _s, approved_by: _b, approved_at: _a, payment_transaction_id: _t, ...copy } = first as any;
+  const { data: row } = await db.from("orders").insert({ ...copy, id: crypto.randomUUID(), status: "pending", payment_status: "pending", is_first_order: false,
+    subscription_month: month, amount: s.monthly_amount }).select("id,subscription_month,amount").maybeSingle();
+  return row;
+}
+
 /** Signed-in specialist switches from bank transfer to Garanti recurring card for the rest of the contract year. */
 async function switchCard(req: Request) {
   const token = req.headers.get("Authorization")?.replace("Bearer ", "");
@@ -75,10 +89,12 @@ async function switchCard(req: Request) {
   if (!email) return json({ error: "Oturum doğrulanamadı" }, 401);
   const { data: pend } = await db.from("orders").select("id,subscription_month,amount").ilike("customer_email", email).eq("status", "pending")
     .is("deleted_at", null).order("created_at", { ascending: false }).limit(1);
-  const o = pend?.[0];
+  let o = pend?.[0];
+  if (!o) o = await missedMonthOrder(email) ?? undefined;
   if (!o) return json({ error: "Şu an bekleyen ödemeniz yok. Bir sonraki ödeme döneminiz geldiğinde kredi kartına geçebilirsiniz." }, 409);
-  const { data: active } = await db.from("garanti_subscriptions").select("id").ilike("customer_email", email).eq("is_test", false).eq("status", "paid").limit(1);
-  if (active?.length) return json({ error: "Kartınızla otomatik ödeme talimatınız zaten aktif." }, 409);
+  const { data: active } = await db.from("garanti_subscriptions").select("id,missed_charge_for").ilike("customer_email", email).eq("is_test", false).eq("status", "paid").limit(1);
+  // A missed monthly charge lets the specialist give a new card; the old instruction is replaced once the new first charge succeeds.
+  if (active?.length && !active[0].missed_charge_for) return json({ error: "Kartınızla otomatik ödeme talimatınız zaten aktif." }, 409);
   const total = remainingPayments(Number(o.subscription_month || 1));
   if (total < 1) return json({ error: "Kalan ödeme ayı hesaplanamadı" }, 409);
   return start(o.id, req, null, total);
@@ -117,6 +133,9 @@ async function callback(req: Request) {
   await db.from("garanti_subscriptions").update({ status: "paid", paid_count: 1, recurring_status: "requested", next_charge_at: next.toISOString().slice(0, 10),
     auth_code: fields.auth_code, host_ref: fields.host_ref, last_error: null, last_error_code: null, updated_at: now() }).eq("id", s.id).eq("status", "initializing");
   if (s.order_id) await db.from("orders").update({ status: "approved", payment_status: "paid", payment_method: "credit_card", approved_at: now(), payment_transaction_id: oid }).eq("id", s.order_id).eq("status", "pending");
+  if (s.customer_email && !s.is_test) await db.from("garanti_subscriptions").update({ status: "replaced", replaced_by: s.id, recurring_status: "cancel_needed",
+    recurring_cancel_note: "Kart değiştirildi: eski talimatı Garanti panelinden iptal edin", updated_at: now() })
+    .ilike("customer_email", s.customer_email).eq("is_test", false).eq("status", "paid").neq("id", s.id).not("missed_charge_for", "is", null);
   return go("ok");
 }
 
@@ -136,6 +155,29 @@ async function settleMonths(s: any, from: number, to: number) {
     await db.from("orders").insert({ ...copy, id: crypto.randomUUID(), status: "approved", payment_status: "paid", payment_method: "credit_card", approved_at: now(),
       payment_transaction_id: ref, is_first_order: false, subscription_month: month, amount: s.monthly_amount });
   }
+}
+
+const isMissed = (due: string | null) => !!due && Date.now() >= new Date(due + "T00:00:00+03:00").getTime() + 86400000;
+
+/** One SMS per missed due date: claim first, then send once, never retry after an unknown result. */
+async function notifyMissed(s: any) {
+  const { data: claim } = await db.from("garanti_subscriptions").update({ missed_sms_sent_for: s.next_charge_at }).eq("id", s.id)
+    .or(`missed_sms_sent_for.is.null,missed_sms_sent_for.neq.${s.next_charge_at}`).select("id");
+  if (!claim?.length) return;
+  const name = String(s.customer_name || "").trim() || "Uzmanımız";
+  const message = `Sayın ${name}, Doktorum Ol aylık abonelik ödemeniz kartınızdan tahsil edilememiştir. Kart limitinizi kontrol edebilir veya kartınızı ${SITE}/doktor-paneli?odeme=kart adresinden güncelleyebilirsiniz. Dilerseniz banka havalesi ile de ödeyebilirsiniz. DOKTORUM OL BİLGİ VE TEKNOLOJİ HİZMETLERİ`;
+  try { await db.functions.invoke("send-sms-via-static-proxy", { body: { phone: s.customer_phone, message } }); } catch { console.error("missed SMS failed", s.bank_order_id); }
+}
+
+/** Signed-in specialist: whether their card charge was missed (no bank details returned). */
+async function myStatus(req: Request) {
+  const token = req.headers.get("Authorization")?.replace("Bearer ", "");
+  const { data: u } = token ? await db.auth.getUser(token) : { data: { user: null } };
+  const email = u?.user?.email?.toLowerCase().trim();
+  if (!email) return json({ error: "Oturum doğrulanamadı" }, 401);
+  const { data } = await db.from("garanti_subscriptions").select("missed_charge_for,monthly_amount").ilike("customer_email", email).eq("is_test", false).eq("status", "paid")
+    .not("missed_charge_for", "is", null).limit(1);
+  return json({ missed: !!data?.length, missedFor: data?.[0]?.missed_charge_for ?? null, amount: data?.[0]?.monthly_amount ?? null });
 }
 
 /** Read-only: orderhistoryinq; records only bank-confirmed (ReturnCode 00, non-voided) sales. Never charges. */
@@ -159,7 +201,13 @@ async function reconcile(s: any, ip: string) {
     const next = new Date(s.created_at); next.setMonth(next.getMonth() + paid);
     Object.assign(patch, { paid_count: paid, next_charge_at: paid >= s.total_payments ? null : next.toISOString().slice(0, 10), status: paid >= s.total_payments ? "completed" : (patch.status ?? s.status) });
   }
+  if (paid > s.paid_count) patch.missed_charge_for = null;
+  else if (!s.is_test && s.status === "paid" && isMissed(s.next_charge_at)) {
+    patch.missed_charge_for = s.next_charge_at;
+    patch.last_error = "Aylık kart çekimi yapılamadı";
+  }
   await db.from("garanti_subscriptions").update(patch).eq("id", s.id);
+  if (patch.missed_charge_for && s.customer_phone && s.missed_sms_sent_for !== s.next_charge_at) await notifyMissed(s);
   return { sales: sales.length, paid: Math.max(paid, s.paid_count), summary: summarize(raw) };
 }
 
@@ -175,6 +223,7 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("reconcile_all") }),
   z.object({ action: z.literal("availability") }),
   z.object({ action: z.literal("switch_card") }),
+  z.object({ action: z.literal("my_status") }),
 ]);
 
 Deno.serve(async (req) => {
@@ -197,6 +246,7 @@ Deno.serve(async (req) => {
     const pp = (st?.package_providers ?? {}) as Record<string, string>;
     return json({ expert_os_plus: !!st?.enabled && pp.expert_os_plus === "garanti", expert_os: !!st?.enabled && pp.expert_os === "garanti" });
   }
+  if (b.action === "my_status") return myStatus(req);
   if (b.action === "switch_card") {
     const { data: st } = await db.from("garanti_settings").select("enabled").maybeSingle();
     if (!st?.enabled) return json({ error: "Kartla ödeme şu an kapalı" }, 403);
