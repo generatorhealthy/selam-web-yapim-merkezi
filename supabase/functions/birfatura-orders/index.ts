@@ -106,6 +106,8 @@ serve(async (req) => {
       .lte('invoice_date', endIso)
       .in('status', statusFilter)
       .eq('invoice_sent', true)
+      // Orders already issued directly via birfatura-issue-invoice must not be offered for a second, manual invoice.
+      .or('invoice_number.is.null,invoice_number.like.INV-%')
       .order('invoice_date', { ascending: false })
       .limit(100);
 

@@ -15,6 +15,17 @@ serve(async (req) => {
   try {
     const body = await req.json();
     if (typeof body?.orderId !== 'string') return json({ error: 'invalid_order' }, 400);
+    // Try direct e-Arşiv/e-Fatura issuance first; on any failure the existing manual queue below still runs.
+    let autoIssued: unknown = null;
+    try {
+      const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/birfatura-issue-invoice`, {
+        method: 'POST', signal: AbortSignal.timeout(50000),
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
+        body: JSON.stringify({ orderId: body.orderId }),
+      });
+      const j = await r.json().catch(() => null);
+      autoIssued = { ok: j?.ok === true, invoiceNo: j?.invoiceNo ?? null, error: j?.ok ? null : (j?.error ?? r.status) };
+    } catch { autoIssued = { ok: false, error: 'timeout' }; }
     const supabase = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
     const result = await queueInvoice(body.orderId, {
       read: async (id) => {
@@ -33,7 +44,7 @@ serve(async (req) => {
         return (data?.length ?? 0) === 1;
       },
     });
-    return json({ ...result, message: result.success ? 'Fatura aktarım kuyruğunda; sağlayıcı düzenleme teyidi değildir.' : 'Fatura aktarımı doğrulanamadı.' });
+    return json({ ...result, autoIssued, message: result.success ? 'Fatura aktarım kuyruğunda; sağlayıcı düzenleme teyidi değildir.' : 'Fatura aktarımı doğrulanamadı.' });
   } catch {
     return json({ success: false, error: 'invoice_queue_unavailable' }, 503);
   }

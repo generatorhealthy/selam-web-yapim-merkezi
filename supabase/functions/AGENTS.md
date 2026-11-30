@@ -1,1 +1,2 @@
 - specialist-invoice-pdf: streams the BirFatura PDF to the order owner only, no DB writes — keeps links private.
+- birfatura-issue-invoice issues approved orders' invoices directly (SendBasicInvoiceFromModel) from create-birfatura-invoice; deterministic order ETTN and real-number skip prevent double invoices, and the pull feed hides issued orders — failures fall back to the manual queue.
