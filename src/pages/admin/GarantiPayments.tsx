@@ -53,7 +53,11 @@ const GarantiPayments = () => {
     if (bankNote.trim().length < 5) { toast({ title: "Bankanın canlı kontrol işlemine izin verdiğini not olarak yazın", variant: "destructive" }); return; }
     if (!confirm(`GERÇEK ${amount} TL tek seferlik kontrol tahsilatı yapılacak (${ctrlUser}). Abonelik veya 12 aylık talimat oluşmaz. Onaylıyor musunuz?`)) return;
     const { data, error } = await supabase.functions.invoke("garanti-payment", { body: { action: "start_control", amount, provUser: ctrlUser, confirm: true, bankApprovalNote: bankNote.trim() } });
-    if (error || !data?.action) { toast({ title: "Başlatılamadı", description: data?.error, variant: "destructive" }); return; }
+    if (error || !data?.action) {
+      let msg: string | undefined = data?.error;
+      try { const ctx = (error as { context?: Response } | null)?.context; if (!msg && ctx) msg = (await ctx.json())?.error; } catch { /* ignore */ }
+      toast({ title: "Başlatılamadı", description: msg ?? "Bağlantı hatası", variant: "destructive" }); return;
+    }
     const f = document.createElement("form");
     f.method = "POST"; f.action = data.action;
     Object.entries(data.fields as Record<string, string>).forEach(([k, v]) => { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; f.appendChild(i); });
