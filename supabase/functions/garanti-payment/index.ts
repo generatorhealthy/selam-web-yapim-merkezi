@@ -72,6 +72,7 @@ async function callback(req: Request) {
   try { (await req.formData()).forEach((v, k) => { form[k] = String(v); }); } catch { return go("hata"); }
   const oid = form["oid"] || form["orderid"] || "";
   const verified = await verifyResponseHash(form, Deno.env.get("GARANTI_STORE_KEY") ?? "");
+  if (!verified) console.log("Garanti hash unverified; params:", form["hashparams"] ?? "-", "hashLen:", (form["hash"] ?? "").length, "valMatch:", form["hashparamsval"] !== undefined && form["hashparamsval"] === (form["hashparams"] ?? "").split(":").filter(Boolean).map((k) => form[k] ?? "").join(""));
   const fields = { hash_verified: verified, proc_return_code: form["procreturncode"] ?? null, md_status: form["mdstatus"] ?? null, auth_code: form["authcode"] ?? null, host_ref: form["hostrefnum"] ?? null };
   const errText = (ok: boolean) => ok ? null : (form["errmsg"] || form["mderrormessage"] || (!verified ? "Hash doğrulanamadı" : "Tutar uyuşmadı")).slice(0, 300);
 
