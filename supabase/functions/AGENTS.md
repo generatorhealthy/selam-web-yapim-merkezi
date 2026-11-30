@@ -1,0 +1,1 @@
+- specialist-invoice-pdf: streams the BirFatura PDF to the order owner only, no DB writes — keeps links private.
