@@ -98,7 +98,7 @@ async function callback(req: Request) {
   const next = new Date(); next.setMonth(next.getMonth() + 1);
   await db.from("garanti_subscriptions").update({ status: "paid", paid_count: 1, recurring_status: "requested", next_charge_at: next.toISOString().slice(0, 10),
     auth_code: fields.auth_code, host_ref: fields.host_ref, last_error: null, last_error_code: null, updated_at: now() }).eq("id", s.id).eq("status", "initializing");
-  if (s.order_id) await db.from("orders").update({ payment_status: "paid", payment_transaction_id: oid }).eq("id", s.order_id);
+  if (s.order_id) await db.from("orders").update({ status: "approved", payment_status: "paid", approved_at: now(), payment_transaction_id: oid }).eq("id", s.order_id).eq("status", "pending");
   return go("ok");
 }
 
@@ -116,7 +116,7 @@ async function reconcile(s: any, ip: string) {
     // Bank history confirmed the first charge although the callback could not be verified.
     Object.assign(patch, { status: "paid", recurring_status: "requested", last_error: null, last_error_code: null });
     await db.from("garanti_transactions").update({ success: true, error_message: null }).eq("subscription_id", s.id).eq("kind", "initial").eq("proc_return_code", "00");
-    if (s.order_id) await db.from("orders").update({ payment_status: "paid", payment_transaction_id: s.bank_order_id }).eq("id", s.order_id);
+    if (s.order_id) await db.from("orders").update({ status: "approved", payment_status: "paid", approved_at: now(), payment_transaction_id: s.bank_order_id }).eq("id", s.order_id).eq("status", "pending");
   }
   if (paid > s.paid_count) {
     const next = new Date(s.created_at); next.setMonth(next.getMonth() + paid);
