@@ -1732,30 +1732,30 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
 
         {!isStaff && (
           <div className="om-kpis">
-            <div className="om-kpi om-kpi-blue">
+            <button type="button" aria-label="Tüm siparişleri göster" onClick={() => { setQuickChip('all'); setStatusFilter('all'); }} className="om-kpi om-kpi-blue om-kpi-click">
               <div className="om-kpi-ic"><Users className="w-5 h-5" /></div>
               <div className="om-kpi-label">Toplam sipariş</div>
               <div className="om-kpi-val">{Number(orderStats?.total_count ?? 0).toLocaleString('tr-TR')}</div>
               <span className="om-kpi-tag">Tüm zamanlar</span>
-            </div>
-            <div className="om-kpi">
+            </button>
+            <button type="button" aria-label="Onaylanan siparişleri göster" onClick={() => { setQuickChip('all'); setStatusFilter('approved'); }} className="om-kpi om-kpi-click">
               <div className="om-kpi-ic om-ic-green"><CheckCircle className="w-5 h-5" /></div>
               <div className="om-kpi-label">Onaylanan</div>
               <div className="om-kpi-val">{Number(orderStats?.approved_count ?? 0).toLocaleString('tr-TR')}</div>
               <span className="om-kpi-tag om-tag-green">%{pct(orderStats?.approved_count)}</span>
-            </div>
-            <div className="om-kpi">
+            </button>
+            <button type="button" aria-label="Bekleyen siparişleri göster" onClick={() => { setQuickChip('all'); setStatusFilter('pending'); }} className="om-kpi om-kpi-click">
               <div className="om-kpi-ic om-ic-peach"><Clock className="w-5 h-5" /></div>
               <div className="om-kpi-label">Bekleyen</div>
               <div className="om-kpi-val">{Number(orderStats?.pending_count ?? 0).toLocaleString('tr-TR')}</div>
               <span className="om-kpi-tag om-tag-peach">%{pct(orderStats?.pending_count)}</span>
-            </div>
-            <div className="om-kpi">
+            </button>
+            <button type="button" aria-label="Bekleyen tutardaki siparişleri göster" onClick={() => { setQuickChip('all'); setStatusFilter('pending'); }} className="om-kpi om-kpi-click">
               <div className="om-kpi-ic om-ic-purple"><DollarSign className="w-5 h-5" /></div>
               <div className="om-kpi-label">Bekleyen tutar</div>
               <div className="om-kpi-val">{Number(orderStats?.pending_amount ?? 0).toLocaleString('tr-TR')} ₺</div>
               <span className="om-kpi-tag om-tag-purple">{Number(orderStats?.pending_count ?? 0).toLocaleString('tr-TR')} siparişte</span>
-            </div>
+            </button>
           </div>
         )}
 

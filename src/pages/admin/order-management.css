@@ -86,3 +86,4 @@
   .om-grid{grid-template-columns:minmax(0,1fr)}
   .om-bulk{bottom:84px}.om-hide-xs{display:none}
 }
+.om-kpi-click{text-align:left;width:100%;cursor:pointer;font:inherit;color:inherit;transition:transform .15s ease,box-shadow .15s ease}.om-kpi-click:hover{transform:translateY(-2px)}.om-kpi-click:focus-visible{outline:2px solid hsl(var(--primary));outline-offset:2px}
