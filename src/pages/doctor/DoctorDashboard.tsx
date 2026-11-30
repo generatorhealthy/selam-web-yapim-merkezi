@@ -1477,6 +1477,12 @@ const DoctorDashboard = () => {
                                 <p className="text-xs text-muted-foreground">
                                   {new Date(order.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}
                                 </p>
+                                {order.invoice_number && (order.status === 'approved' || order.status === 'completed') && (
+                                  <button type="button" onClick={() => openInvoicePdf(order.id)}
+                                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
+                                    <FileText className="h-3.5 w-3.5" /> Faturayı görüntüle
+                                  </button>
+                                )}
                               </div>
                             </div>
                           );
@@ -1568,5 +1574,28 @@ const DoctorDashboard = () => {
     </div>
   );
 };
+
+async function openInvoicePdf(orderId: string) {
+  const win = window.open('', '_blank');
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/specialist-invoice-pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${session?.access_token ?? ''}` },
+      body: JSON.stringify({ orderId }),
+    });
+    if (!res.ok || !(res.headers.get('content-type') || '').includes('application/pdf')) {
+      const body = await res.json().catch(() => ({}));
+      win?.close();
+      window.alert(body.message || body.error || 'Fatura şu anda açılamadı, lütfen daha sonra tekrar deneyin.');
+      return;
+    }
+    const url = URL.createObjectURL(await res.blob());
+    if (win) win.location.href = url; else window.location.href = url;
+  } catch {
+    win?.close();
+    window.alert('Fatura şu anda açılamadı, lütfen daha sonra tekrar deneyin.');
+  }
+}
 
 export default DoctorDashboard;
