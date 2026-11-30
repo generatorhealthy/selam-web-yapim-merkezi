@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { CreditCard, AlertTriangle, Loader2, ShieldCheck } from "lucide-react";
+import { CreditCard, Loader2, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -12,178 +12,61 @@ interface PaymentMethodChangeDialogProps {
   currentPaymentMethod?: string | null;
 }
 
-export const PaymentMethodChangeDialog = ({
-  open,
-  onClose,
-  currentPaymentMethod,
-}: PaymentMethodChangeDialogProps) => {
+/** Switches the signed-in specialist to Garanti BBVA recurring card payment for the remaining months of the contract year. */
+export const PaymentMethodChangeDialog = ({ open, onClose }: PaymentMethodChangeDialogProps) => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [checkoutHtml, setCheckoutHtml] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  const isBankTransfer = currentPaymentMethod === "bank_transfer" || currentPaymentMethod === "banka_havalesi";
-  const titleText = isBankTransfer
-    ? "Kredi Kartı ile Ödemeye Geç"
-    : "Kredi Kartını Değiştir";
-
-  // Iyzico HTML içindeki <script> tag'leri React tarafından çalıştırılmaz.
-  // Manuel olarak parse edip DOM'a inject ediyoruz.
-  useEffect(() => {
-    if (!checkoutHtml || !containerRef.current) return;
-
-    const container = containerRef.current;
-    container.innerHTML = "";
-
-    // Iyzico'nun mount noktası
-    const mountDiv = document.createElement("div");
-    mountDiv.id = "iyzipay-checkout-form";
-    mountDiv.className = "responsive";
-    container.appendChild(mountDiv);
-
-    // HTML'i parse edip non-script node'ları ekle, script'leri ayrı çalıştır
-    const temp = document.createElement("div");
-    temp.innerHTML = checkoutHtml;
-
-    const scripts: HTMLScriptElement[] = [];
-    Array.from(temp.childNodes).forEach((node) => {
-      if (node.nodeName === "SCRIPT") {
-        scripts.push(node as HTMLScriptElement);
-      } else {
-        container.appendChild(node);
-      }
-    });
-
-    // Script'leri sırayla yeniden oluştur ve çalıştır
-    const addedScripts: HTMLScriptElement[] = [];
-    scripts.forEach((oldScript) => {
-      const newScript = document.createElement("script");
-      Array.from(oldScript.attributes).forEach((attr) => {
-        newScript.setAttribute(attr.name, attr.value);
-      });
-      if (oldScript.src) {
-        newScript.src = oldScript.src;
-      } else {
-        newScript.text = oldScript.textContent || "";
-      }
-      document.body.appendChild(newScript);
-      addedScripts.push(newScript);
-    });
-
-    return () => {
-      // Cleanup: eklenen script'leri ve global iyzi değişkenlerini temizle
-      addedScripts.forEach((s) => {
-        if (s.parentNode) s.parentNode.removeChild(s);
-      });
-      try {
-        // @ts-ignore
-        if (typeof window !== "undefined") {
-          // @ts-ignore
-          delete window.iyziInit;
-          // @ts-ignore
-          delete window.iyziUcsInit;
-          // @ts-ignore
-          delete window.iyziSubscriptionInit;
-        }
-      } catch {}
-    };
-  }, [checkoutHtml]);
 
   const handleStart = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("change-payment-method");
-      if (error) throw error;
-      if (!data?.success || !data?.checkoutFormContent) {
-        throw new Error(data?.error || "Ödeme formu yüklenemedi");
-      }
-      setCheckoutHtml(data.checkoutFormContent);
-    } catch (err: any) {
-      toast({
-        title: "Hata",
-        description: err.message || "İşlem başlatılamadı. Lütfen tekrar deneyin.",
-        variant: "destructive",
+      const { data, error } = await supabase.functions.invoke("garanti-payment", { body: { action: "switch_card" } });
+      let message = data?.error as string | undefined;
+      if (error && !message) { try { message = (await (error as any).context?.json())?.error; } catch { /* ignore */ } }
+      if (error || !data?.action || !data?.fields) throw new Error(message || "Ödeme sayfası açılamadı");
+      const form = document.createElement("form");
+      form.method = "POST"; form.action = data.action;
+      Object.entries(data.fields as Record<string, string>).forEach(([k, v]) => {
+        const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; form.appendChild(i);
       });
-    } finally {
+      document.body.appendChild(form);
+      form.submit();
+    } catch (err: any) {
+      toast({ title: "İşlem başlatılamadı", description: err.message, variant: "destructive" });
       setLoading(false);
     }
   };
 
-  const handleClose = () => {
-    setCheckoutHtml(null);
-    onClose();
-  };
-
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && !loading && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-primary" />
-            {titleText}
-          </DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><CreditCard className="w-5 h-5 text-primary" />Kredi Kartı ile Ödemeye Geç</DialogTitle>
           <DialogDescription>
-            {isBankTransfer
-              ? "Banka havalesi yerine kredi kartı ile ödemeye geçebilirsiniz. Sonraki aylarda kart bilgileriniz ile otomatik tahsilat yapılacaktır."
-              : "Mevcut kayıtlı kartınızı yeni bir kart ile değiştirebilirsiniz. Sonraki aylarda yeni kartınızdan tahsilat yapılacaktır."}
+            Bekleyen ayınızın ödemesi kartınızdan alınır; sözleşme yılınızın kalan aylarında aynı tutar her ay otomatik çekilir.
           </DialogDescription>
         </DialogHeader>
-
-        {!checkoutHtml ? (
-          <div className="space-y-4">
-            <Alert>
-              <ShieldCheck className="h-4 w-4" />
-              <AlertDescription>
-                Kart bilgileriniz Iyzico'nun güvenli ödeme sayfasında girilir. Sistemimiz hiçbir kart bilgisini saklamaz.
-              </AlertDescription>
-            </Alert>
-
-            {!isBankTransfer && (
-              <Alert variant="default" className="border-amber-200 bg-amber-50">
-                <AlertTriangle className="h-4 w-4 text-amber-600" />
-                <AlertDescription className="text-amber-800">
-                  <strong>Önemli:</strong> Yeni kart eklendikten sonra eski kartınızdan otomatik tahsilat durdurulacak ve sonraki ödemeler yeni kartınızdan alınacaktır. Bu ayın ödemesi alınmış ise tekrar tahsilat yapılmaz.
-                </AlertDescription>
-              </Alert>
-            )}
-
-            <div className="bg-muted/40 rounded-lg p-4 space-y-2 text-sm">
-              <p className="font-medium">Nasıl çalışır?</p>
-              <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
-                <li>"Devam Et" butonuna tıklayın</li>
-                <li>Iyzico'nun güvenli ödeme formunda yeni kart bilgilerinizi girin</li>
-                <li>Onaylayın - sistem otomatik olarak güncellenir</li>
-                <li>Sonraki aylarda yeni kartınızdan ödeme alınır</li>
-              </ol>
-            </div>
-
-            <DialogFooter>
-              <Button variant="outline" onClick={handleClose} disabled={loading}>
-                İptal
-              </Button>
-              <Button onClick={handleStart} disabled={loading}>
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Yükleniyor...
-                  </>
-                ) : (
-                  "Devam Et"
-                )}
-              </Button>
-            </DialogFooter>
+        <div className="space-y-4">
+          <Alert>
+            <ShieldCheck className="h-4 w-4" />
+            <AlertDescription>Kart bilgileriniz Garanti BBVA'nın güvenli ödeme sayfasında girilir. Sistemimiz hiçbir kart bilgisini saklamaz.</AlertDescription>
+          </Alert>
+          <div className="bg-muted/40 rounded-lg p-4 space-y-2 text-sm">
+            <p className="font-medium">Nasıl çalışır?</p>
+            <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
+              <li>"Devam Et" butonuna tıklayın</li>
+              <li>Garanti BBVA ödeme sayfasında kart bilgilerinizi girip 3D Secure ile onaylayın</li>
+              <li>Bu ayın ödemesi alınır, siparişiniz otomatik onaylanır</li>
+              <li>Kalan aylarınızda ödeme kartınızdan otomatik çekilir</li>
+            </ol>
           </div>
-        ) : (
-          <div className="space-y-3">
-            <Alert>
-              <ShieldCheck className="h-4 w-4" />
-              <AlertDescription>
-                Kart bilgilerinizi aşağıdaki güvenli formda girin. İşlem tamamlandığında otomatik yönlendirileceksiniz.
-              </AlertDescription>
-            </Alert>
-            <div ref={containerRef} className="iyzico-checkout-container min-h-[500px]" />
-          </div>
-        )}
+          <DialogFooter>
+            <Button variant="outline" onClick={onClose} disabled={loading}>İptal</Button>
+            <Button onClick={handleStart} disabled={loading}>
+              {loading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Yönlendiriliyor...</> : "Devam Et"}
+            </Button>
+          </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );
