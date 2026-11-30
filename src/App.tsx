@@ -141,7 +141,8 @@ const AppContent = () => {
   const { pathname: currentPath } = useLocation();
   useEffect(() => {
     const on = currentPath === "/divan_paneli" || currentPath.startsWith("/divan_paneli/");
-    document.documentElement.classList.toggle("divan-panel-text", on);
+    const doc = currentPath === "/doktor-paneli" || currentPath.startsWith("/doktor-paneli/");
+    document.documentElement.classList.toggle("divan-panel-text", on || doc);
   }, [currentPath]);
 
   return (
