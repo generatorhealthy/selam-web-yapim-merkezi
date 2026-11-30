@@ -122,8 +122,6 @@ const GarantiPayments = () => {
           <TabsList>
             <TabsTrigger value="subs">Abonelikler ({subs.length})</TabsTrigger>
             <TabsTrigger value="txns">Tahsilatlar ({txns.length})</TabsTrigger>
-            <TabsTrigger value="settings">Ayarlar</TabsTrigger>
-            <TabsTrigger value="control">Kontrol ödemeleri ({controls.length})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="subs">
