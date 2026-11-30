@@ -13,7 +13,7 @@ async function request(body:Record<string,unknown>){
 export default function ProfileVideos({specialistId,editable=false,poster}:{specialistId:string;editable?:boolean;poster?:string}){
  const [videos,setVideos]=useState<Video[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const input=useRef<HTMLInputElement>(null),lock=useRef(false);const {toast}=useToast();
- const load=async()=>{try{const data=await request({action:editable?'mine':'list',specialistId});setVideos(data.videos||[]);setError('');}catch(e){setError(e instanceof Error?e.message:'Videolar yüklenemedi');}finally{setLoading(false);}};
+ const load=async()=>{try{const data=await request({action:editable?'mine':'list',specialistId});setVideos(data.videos||[]);setError('');if(editable)window.dispatchEvent(new Event('profile-videos-changed'));}catch(e){setError(e instanceof Error?e.message:'Videolar yüklenemedi');}finally{setLoading(false);}};
  useEffect(()=>{setVideos([]);setLoading(true);void load();},[specialistId,editable]);
  const fail=(e:unknown)=>toast({title:'Video işlemi tamamlanamadı',description:e instanceof Error?e.message:'Tekrar deneyin',variant:'destructive'});
  const upload=async(file:File)=>{

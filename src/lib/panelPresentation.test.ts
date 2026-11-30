@@ -13,4 +13,8 @@ test("hukuki süreç görünümü mevcut durumu izler", () => {
 test("ödeme yöntemi Türkçe gösterilir", () => {
   assert.equal(paymentMethodLabel("bank_transfer"), "Banka Havalesi");
   assert.equal(paymentMethodLabel("credit_card"), "Kredi Kartı");
+});test("profil videosu profil gücüne sayılır", () => {
+  const video = (n: number) => profileSections({ video_count: n }).find(s => s.label === "Profil videosu")?.complete;
+  assert.equal(video(0), false);
+  assert.equal(video(1), true);
 });

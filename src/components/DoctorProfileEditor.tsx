@@ -17,6 +17,7 @@ import TestManagement from "@/components/TestManagement";
 import InterestsSelector from "@/components/InterestsSelector";
 import { Heart } from "lucide-react";
 import ProfileVideos from '@/components/ProfileVideos';
+import { useProfileVideoCount } from '@/hooks/useProfileVideoCount';
 
 interface FAQItem {
   question: string;
@@ -26,6 +27,7 @@ interface FAQItem {
 const DoctorProfileEditor = ({ initialTab = "about", onNavigate }: { initialTab?: string; onNavigate?: (tab: string) => void }) => {
   const { toast } = useToast();
   const [specialist, setSpecialist] = useState<any>(null);
+  const videoCount = useProfileVideoCount(specialist?.id);
   const [appointments, setAppointments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -289,7 +291,7 @@ const DoctorProfileEditor = ({ initialTab = "about", onNavigate }: { initialTab?
   ];
   const selectedSlots = specialist?.available_time_slots || [];
 
-  const sections=profileSections({...specialist,faq:JSON.stringify(faqItems.filter(item=>item.question.trim() && item.answer.trim()))});
+  const sections=profileSections({...specialist,video_count:videoCount,faq:JSON.stringify(faqItems.filter(item=>item.question.trim() && item.answer.trim()))});
   const strength=Math.round(sections.filter(section=>section.complete).length/sections.length*100);
   const profileHref=specialist.slug ? `/${createSpecialtySlug(specialist.specialty)}/${specialist.slug}` : "";
   const certificates=String(specialist.certifications || "").split("\n").filter(Boolean);

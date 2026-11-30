@@ -20,6 +20,7 @@ export function profileSections(profile: Record<string, unknown>) {
     { label: "İletişim", tab: "contact", complete: hasText(profile.email) && hasText(profile.phone) },
     { label: "Randevu saatleri", tab: "contact", complete: hasItems(profile.available_time_slots) },
     { label: "İlgi alanları", tab: "about", complete: hasItems(profile.interests) },
+    { label: "Profil videosu", tab: "about", complete: Number(profile.video_count) > 0 },
   ];
 }
 

@@ -29,6 +29,7 @@ import ContractDialog from "@/components/ContractDialog";
 import { PaymentMethodChangeDialog } from "@/components/PaymentMethodChangeDialog";
 import { ClientPortfolio } from "@/components/ClientPortfolio";
 import SpecialistReferralsPanel from "@/components/SpecialistReferralsPanel";
+import { useProfileVideoCount } from "@/hooks/useProfileVideoCount";
 import { createDoctorSlug, createSpecialtySlug } from "@/utils/doctorUtils";
 
 // Appointment Form Component
@@ -426,6 +427,7 @@ const MembershipRequiredBanner = () => {
 
 const DoctorDashboard = () => {
   const [doctor, setDoctor] = useState<any>(null);
+  const videoCount = useProfileVideoCount(doctor?.id);
   const [blogPosts, setBlogPosts] = useState<any[]>([]);
   const [appointments, setAppointments] = useState<any[]>([]);
   const [supportTickets, setSupportTickets] = useState<any[]>([]);
@@ -1030,7 +1032,7 @@ const DoctorDashboard = () => {
     return <Navigate to="/giris-yap" replace />;
   }
 
-  const sections=profileSections(doctor);
+  const sections=profileSections({...doctor,video_count:videoCount});
   const strength=Math.round(sections.filter(section=>section.complete).length/sections.length*100);
   const profileHref=`/${createSpecialtySlug(doctor.specialty)}/${doctor.slug || createDoctorSlug(doctor.name)}`;
   const selectTab=(tab: string)=>{setActiveTab(tab);setMenuOpen(false);window.scrollTo({top:0});};
