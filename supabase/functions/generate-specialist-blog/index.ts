@@ -168,7 +168,8 @@ KESİN KURALLAR:
 6. Profesyonel, saygılı, akademik dil. Küfür/argo YASAK.
 7. ZORUNLU UZUNLUK: 600-750 kelime arası. Daha az KABUL DEĞİL.
 8. HTML formatı: <h2>, <h3>, <p>, <ul>, <li>, <strong>.
-9. YAPI: Giriş paragrafı + en az 4 <h2> alt başlık + en az 1 <ul> liste + Sonuç paragrafı.
+9. YAPI: Giriş paragrafı + en az 4 <h2> alt başlık + en az 2 <ul> liste + Sonuç paragrafı.
+9b. KONTROL LİSTESİ: En az 2 adet madde listesi (<ul>) kullan; her liste 4-6 madde olsun ve her madde "<li><strong>Kısa Başlık:</strong> 1-2 cümlelik açıklama</li>" biçiminde yazılsın. Listeden önce konuyu tanıtan bir <p> paragrafı bulunsun.
 10. Yazı uzmanın branşı, deneyimi ve şehri dikkate alarak özgün ve doğal bir biçimde yazılsın. Uzmanın adından bahsedebilirsin ama abartısız.
 11. Klişe başlık YASAK ("X Nedir?", "Sonuç" vb.). Özgün, merak uyandıran başlıklar kur.
 12. İçerik %100 özgün olsun, internette kopyala-yapıştır olmasın.`;

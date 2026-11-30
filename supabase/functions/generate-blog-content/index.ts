@@ -39,7 +39,8 @@ YAZI KURALLARI:
 - Minimum 300 kelime yaz, daha uzun olabilir.
 - Profesyonel, bilimsel ve güvenilir bir dil kullan.
 - Okuyucuyu bilgilendir, eğit ve farkındalık oluştur.
-- HTML formatında yaz (h2, h3, p, ul, li etiketleri kullan).
+- HTML formatında yaz (h2, h3, p, ul, li, strong etiketleri kullan).
+- KONTROL LİSTESİ: En az 2 adet madde listesi (<ul>) kullan; her liste 4-6 madde olsun ve her madde "<li><strong>Kısa Başlık:</strong> 1-2 cümlelik açıklama</li>" biçiminde yazılsın. Listeden önce konuyu tanıtan bir <p> paragrafı bulunsun.
 - Paragraflar arasında boşluk bırak.
 - İçeriği yapılandırılmış ve okunabilir yap.
 
