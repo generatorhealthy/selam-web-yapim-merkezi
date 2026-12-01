@@ -170,7 +170,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
           const lastDate = new Date(lastReferralDate);
           const diffMs = today.getTime() - lastDate.getTime();
           daysSinceLastReferral = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-          hasReferralInCycle = daysSinceLastReferral < 20;
+          hasReferralInCycle = daysSinceLastReferral < 10;
         }
 
         return {
