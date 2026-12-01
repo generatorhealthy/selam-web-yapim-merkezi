@@ -360,7 +360,7 @@ async function main() {
     const url = `${SITE}${path}`;
     const cities = [...new Set(p.list.map((s) => s.city).filter(Boolean))];
     const title = clip(`${p.name} Uzmanları - Online ve Yüz Yüze Randevu | Doktorum Ol`, 70);
-    const description = clip(`${p.name} alanında ${p.list.length} uzmanın profilini inceleyin${cities.length ? ` (${cities.slice(0, 4).join(", ")}${cities.length > 4 ? " ve diğer şehirler" : ""})` : ""}. Doktorum Ol ile online veya yüz yüze randevu alın.`, 158);
+    const description = clip(`${p.name} alanında uzman profillerini inceleyin${cities.length ? ` (${cities.slice(0, 4).join(", ")}${cities.length > 4 ? " ve diğer şehirler" : ""})` : ""}. Doktorum Ol ile online veya yüz yüze randevu alın.`, 158);
     const trail = [["Ana Sayfa", "/"], ["Uzmanlar", "/uzmanlar"], [p.name, path]];
     const body = `
       ${crumbs(trail.map(([n, u], i) => [n, i < 2 ? u : null]))}
@@ -430,7 +430,7 @@ async function main() {
   {
     const url = `${SITE}/uzmanlar`;
     const title = "Uzmanlar - Psikolog ve Aile Danışmanı Randevusu | Doktorum Ol";
-    const description = clip(`Doktorum Ol'daki ${specialists.length} uzmanın profillerini inceleyin: psikolog, klinik psikolog, aile danışmanı ve psikolojik danışmanlar. Online veya yüz yüze randevu alın.`, 158);
+    const description = clip(`Doktorum Ol uzmanlarının profillerini inceleyin: psikolog, klinik psikolog, aile danışmanı ve psikolojik danışmanlar. Online veya yüz yüze randevu alın.`, 158);
     const body = `
       ${crumbs([["Ana Sayfa", "/"], ["Uzmanlar", null]])}
       <h1>Uzmanlarımız</h1>

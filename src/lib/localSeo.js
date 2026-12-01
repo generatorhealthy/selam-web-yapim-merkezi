@@ -99,12 +99,10 @@ export const localTitle = (p) =>
 
 export const localHeading = (p) => (p.kind === "online" ? `Online ${p.branch.name}` : `${p.city.name} ${p.branch.name}`);
 
-export const localDescription = (p) => {
-  const n = p.list.length;
-  return p.kind === "online"
-    ? `Online görüşme yapan ${n} ${p.branch.name.toLocaleLowerCase("tr")} profilini inceleyin. Bulunduğunuz yerden görüntülü görüşmeyle randevu alın.`
-    : `${p.city.name} şehrindeki ${n} ${p.branch.name.toLocaleLowerCase("tr")} profilini inceleyin, uzmanlık alanlarını karşılaştırın ve online ya da yüz yüze randevu alın.`;
-};
+export const localDescription = (p) =>
+  p.kind === "online"
+    ? `Online görüşme yapan ${p.branch.name.toLocaleLowerCase("tr")} profillerini inceleyin. Bulunduğunuz yerden görüntülü görüşmeyle randevu alın.`
+    : `${p.city.name} şehrindeki ${p.branch.name.toLocaleLowerCase("tr")} profillerini inceleyin, uzmanlık alanlarını karşılaştırın ve online ya da yüz yüze randevu alın.`;
 
 /** Sayfaya özgü sık sorulan sorular — yalnız platformda doğru olan genel bilgiler. */
 export const localFaq = (p) => {
