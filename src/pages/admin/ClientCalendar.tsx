@@ -136,6 +136,32 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
         if (!approvedOrders || approvedOrders.length < 1000) break;
       }
 
+      // Siparişte e-posta tek harf hatalı yazılmış olabilir (ör. ebayindirci / ebayindirici):
+      // aynı alan adında, kullanıcı adı en fazla 1 harf farklıysa eşleşme sayılır.
+      const oneEditApart = (a: string, b: string) => {
+        if (a === b) return true;
+        if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 6) return false;
+        let i = 0, j = 0, diff = 0;
+        while (i < a.length && j < b.length) {
+          if (a[i] === b[j]) { i++; j++; continue; }
+          if (++diff > 1) return false;
+          if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+        }
+        return diff + (a.length - i) + (b.length - j) <= 1;
+      };
+      const approvedEmailList = Array.from(approvedEmails);
+      const hasApprovedEmail = (email?: string | null) => {
+        const e = (email || '').trim().toLowerCase();
+        if (!e) return false;
+        if (approvedEmails.has(e)) return true;
+        const [local, domain] = e.split('@');
+        if (!local || !domain) return false;
+        return approvedEmailList.some((o) => {
+          const [ol, od] = o.split('@');
+          return od === domain && !!ol && oneEditApart(local, ol);
+        });
+      };
+
       // Son 3 ayın yönlendirmelerini çek (referred_at ile birlikte)
       const threeMonthsAgo = new Date();
       threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
@@ -167,7 +193,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
       //  "Uzm. Psk. Dan. İlknur Ünal" #1155 - yönlendirme istemiyor)
       const visibleSpecialists = (specialistsData || []).filter(
         (s) =>
-          (approvedEmails.has((s.email || '').trim().toLowerCase()) ||
+          (hasApprovedEmail(s.email) ||
             (!!normPhone(s.phone) && approvedPhones.has(normPhone(s.phone)))) &&
           s.name?.trim() !== "Faydalı Bilgiler" &&
           String(s.internal_number || "").trim() !== "0000" &&
