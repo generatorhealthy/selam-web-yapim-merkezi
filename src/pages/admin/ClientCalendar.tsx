@@ -105,12 +105,28 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
 
       const { data: specialistsData, error: specialistsError } = await supabase
         .from('specialists')
-        .select('id, name, specialty, city, online_consultation, face_to_face_consultation, payment_day, internal_number, created_at')
+        .select('id, name, specialty, city, online_consultation, face_to_face_consultation, payment_day, internal_number, created_at, email')
         .eq('is_active', true)
         .not('payment_day', 'is', null)
         .order('payment_day', { ascending: true });
 
       if (specialistsError) throw specialistsError;
+
+      // Yalnızca onaylanmış siparişi olan uzmanlar takvimde görünür
+      const specEmails = Array.from(new Set((specialistsData || []).map((s) => (s.email || '').trim().toLowerCase()).filter(Boolean)));
+      const approvedEmails = new Set<string>();
+      if (specEmails.length) {
+        const { data: approvedOrders, error: ordersError } = await supabase
+          .from('orders')
+          .select('customer_email')
+          .is('deleted_at', null)
+          .in('status', ['approved', 'completed'])
+          .in('customer_email', specEmails);
+        if (ordersError) throw ordersError;
+        (approvedOrders || []).forEach((o: { customer_email: string | null }) => {
+          if (o.customer_email) approvedEmails.add(o.customer_email.trim().toLowerCase());
+        });
+      }
 
       // Son 3 ayın yönlendirmelerini çek (referred_at ile birlikte)
       const threeMonthsAgo = new Date();
@@ -143,6 +159,7 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
       //  "Uzm. Psk. Dan. İlknur Ünal" #1155 - yönlendirme istemiyor)
       const visibleSpecialists = (specialistsData || []).filter(
         (s) =>
+          approvedEmails.has((s.email || '').trim().toLowerCase()) &&
           s.name?.trim() !== "Faydalı Bilgiler" &&
           String(s.internal_number || "").trim() !== "0000" &&
           String(s.internal_number || "").trim() !== "111111111111" &&
