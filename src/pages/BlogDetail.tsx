@@ -16,6 +16,7 @@ import { SafeHtmlContent } from "@/components/SafeHtmlContent";
 import { Capacitor } from "@capacitor/core";
 import { EDITOR_LABEL, authorDisplayName, isEditorName } from "@/lib/authorLabel";
 import { blogCategoryOf } from "@/lib/blogCategory";
+import { blogShareImage } from "@/lib/blogShareImage";
 import { iconUrl } from "@/components/home/media";
 import { createSpecialtySlug } from "@/utils/doctorUtils";
 import { ChevronRight, Link2, Bookmark, Lightbulb, BadgeCheck, ArrowRight, ArrowUpRight, FileText } from "lucide-react";
@@ -389,7 +390,7 @@ const BlogDetail = () => {
     );
   }
 
-  const ogImage = blog.featured_image || 'https://doktorumol.com.tr/logo.png';
+  const ogImage = blogShareImage(blog.featured_image);
   const stripHtmlSnippet = (html: string, len = 155) => {
     const text = (html || '')
       .replace(/<style[\s\S]*?<\/style>/gi, '')
@@ -440,7 +441,7 @@ const BlogDetail = () => {
         <meta property="og:url" content={`https://doktorumol.com.tr/blog/${blog.slug}`} />
         <meta property="og:title" content={blog.title} />
         <meta property="og:description" content={ogDescription} />
-        <meta property="og:image" content={ogImage} />
+        {ogImage && <meta property="og:image" content={ogImage} />}
         <meta property="og:site_name" content="Doktorum Ol" />
         
         {/* Twitter Card */}
@@ -448,7 +449,7 @@ const BlogDetail = () => {
         <meta name="twitter:site" content="@Doktorum_Ol" />
         <meta name="twitter:title" content={blog.title} />
         <meta name="twitter:description" content={ogDescription} />
-        <meta name="twitter:image" content={ogImage} />
+        {ogImage && <meta name="twitter:image" content={ogImage} />}
         
         {/* Article specific */}
         <meta property="article:published_time" content={blog.published_at} />

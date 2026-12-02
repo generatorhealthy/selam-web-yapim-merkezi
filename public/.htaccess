@@ -333,6 +333,8 @@ RewriteRule ^[^/]+/[^/]+/(?:uzmani-degerlendir|test/[^/]+)$ /index.html [END,QSA
 # specialists, new specialty pages) has no generated file yet; let the app
 # render it from live data instead of a dead 404 until the next deploy.
 RewriteRule ^(?:uzmanlar|blog)$ /index.html [END,QSA]
+RewriteCond %{DOCUMENT_ROOT}/blog-share.php -f
+RewriteRule ^blog/([A-Za-z0-9_-]+)$ /blog-share.php?slug=$1 [END]
 RewriteRule ^blog/[A-Za-z0-9_-]+$ /index.html [END,QSA]
 RewriteRule ^uzmanlik/[a-z0-9-]+$ /index.html [END,QSA]
 RewriteRule ^[a-z0-9-]+/[A-Za-z0-9_-]+$ /index.html [END,QSA]

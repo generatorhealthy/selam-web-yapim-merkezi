@@ -1,0 +1,1 @@
+- blog-share.php is the Hostinger read-only fallback for posts without prerendered files; use only fixed-origin anonymous published-blog reads with bounded headers/body and no redirects, preserving the SPA shell — new posts must not inherit homepage share metadata between releases.

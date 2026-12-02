@@ -18,6 +18,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { resolve, dirname } from "path";
 import { buildLocalPages, localTitle, localHeading, localDescription, localFaq } from "../src/lib/localSeo.js";
 import { authorDisplayName } from "../src/lib/authorLabel.js";
+import { blogShareImage } from "../src/lib/blogShareImage.js";
 
 import { approvedLegalPages } from "./legalPublication.mjs";
 import { staticLegalFiles } from "./legal-static-package.mjs";
@@ -58,7 +59,7 @@ const ldScript = (obj) =>
   `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, "\\u003c")}</script>\n`;
 
 function setMeta(html, { title, description, url, image, type, robots }) {
-  const rep = (re, val) => (html = re.test(html) ? html.replace(re, val) : html);
+  const rep = (re, val) => (html = re.test(html) ? html.replace(re, val) : html.replace('</head>', `${val}\n</head>`));
   rep(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`);
   rep(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(description)}" />`);
   html = html.replace(/<meta name="keywords"[^>]*>\s*/, "");
@@ -74,8 +75,12 @@ function setMeta(html, { title, description, url, image, type, robots }) {
   rep(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${esc(title)}" />`);
   rep(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${esc(description)}" />`);
   if (image) {
+    html = html.replace(/<meta property="og:image:(?:alt|type|width|height)"[^>]*>\s*/g, '');
     rep(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${esc(image)}" />`);
     rep(/<meta name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${esc(image)}" />`);
+    rep(/<meta property="og:image:alt"[^>]*>/, `<meta property="og:image:alt" content="${esc(title)}" />`);
+  } else if (type === 'article') {
+    html = html.replace(/<meta (?:property="og:image(?::[^"]+)?"|name="twitter:image")[^>]*>\s*/g, '');
   }
   return html;
 }
@@ -489,7 +494,7 @@ async function main() {
         <ul>${specialtyPages.slice(0, 6).map((x) => `<li><a href="/uzmanlik/${x.slug}">${esc(x.name)} uzmanları</a></li>`).join("")}</ul>
       </aside>
       ${NAV}`;
-    const html = setMeta(template, { title, description, url, image: p.featured_image, type: "article" });
+    const html = setMeta(template, { title, description, url, image: blogShareImage(p.featured_image), type: "article" });
     write(`blog/${p.slug}.html`, setRoot(html, body, ldScript(ld)));
     const lastmod = p.updated_at || date;
     sm(path, { lastmod: lastmod ? new Date(lastmod).toISOString().slice(0, 10) : undefined, changefreq: "monthly", priority: "0.6" });
