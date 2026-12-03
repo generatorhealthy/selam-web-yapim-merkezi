@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 export function useLiveRefresh(
   tables: string[],
   refresh: () => unknown | Promise<unknown>,
-  { enabled = true, intervalMs = 15000 }: { enabled?: boolean; intervalMs?: number } = {},
+  { enabled = true, intervalMs = 5000 }: { enabled?: boolean; intervalMs?: number } = {},
 ) {
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;

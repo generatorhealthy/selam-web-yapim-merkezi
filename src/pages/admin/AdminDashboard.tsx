@@ -174,7 +174,7 @@ const AdminDashboard = () => {
   const kpis = useQuery({
     queryKey: ["adb-kpis", user?.id],
     enabled: isAdmin,
-    refetchInterval: 15000,
+    refetchInterval: 5000,
     refetchIntervalInBackground: false,
     queryFn: () => loadDashboardMetrics(supabase),
   });
