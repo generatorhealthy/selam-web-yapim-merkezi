@@ -1807,7 +1807,6 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                 ['all', 'Tümü', orderStats?.total_count],
                 ['approved', 'Onaylanan', orderStats?.approved_count],
                 ['pending', 'Bekleyen', orderStats?.pending_count],
-                ['invoice', 'Fatura bekleyen', invoicePendingCount],
               ] as const).map(([key, label, count]) => {
                 const active = key === 'invoice' ? quickChip === 'invoice' : quickChip !== 'invoice' && statusFilter === key;
                 return (
