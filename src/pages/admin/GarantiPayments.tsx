@@ -93,6 +93,8 @@ const GarantiPayments = () => {
 
   const liveSubs = subs.filter((s) => !s.archived_at);
   const archivedSubs = subs.filter((s) => s.archived_at);
+  const paidSubs = liveSubs.filter((s) => s.status === "paid");
+  const pendingSubs = liveSubs.filter((s) => s.status !== "paid");
   const archive = (id: string, archived: boolean) => {
     if (archived && !confirm("Bu abonelik arşive taşınsın mı? Banka talimatı değişmez, kayıt silinmez.")) return;
     void call({ action: "archive", kind: "subscription", id, archived }, archived ? "Arşive taşındı" : "Arşivden çıkarıldı");
@@ -169,12 +171,14 @@ const GarantiPayments = () => {
 
         <Tabs defaultValue="subs" className="gp-tabs">
           <TabsList>
-            <TabsTrigger value="subs">Abonelikler ({liveSubs.length})</TabsTrigger>
+            <TabsTrigger value="subs">Abonelikler ({paidSubs.length})</TabsTrigger>
+            <TabsTrigger value="pending">Ödeme bekleniyor ({pendingSubs.length})</TabsTrigger>
             <TabsTrigger value="txns">Tahsilatlar ({txns.length})</TabsTrigger>
             <TabsTrigger value="archive">Arşiv ({archivedSubs.length})</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="subs">{renderSubs(liveSubs, "Henüz Garanti BBVA aboneliği yok.")}</TabsContent>
+          <TabsContent value="subs">{renderSubs(paidSubs, "Henüz ödenmiş abonelik yok.")}</TabsContent>
+          <TabsContent value="pending">{renderSubs(pendingSubs, "Ödeme bekleyen abonelik yok.")}</TabsContent>
           <TabsContent value="archive">{renderSubs(archivedSubs, "Arşivde kayıt yok.")}</TabsContent>
 
           <TabsContent value="txns">
