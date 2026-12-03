@@ -66,6 +66,7 @@ const QUICK = [
   { title: "Uzman Başvuruları", route: "/divan_paneli/specialist-applications" },
   { title: "E-posta Logları", route: "/divan_paneli/email-logs" },
   { title: "Santral Hizmeti", route: "/divan_paneli/pbx-management" },
+  { title: "Kullanıcı Yönetimi", route: "/divan_paneli/users" },
 ];
 
 const FAVORITES = ADMIN_FAVORITES;
