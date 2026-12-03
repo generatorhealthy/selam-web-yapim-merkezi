@@ -1,3 +1,4 @@
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 
 
 import { useState, useEffect, useRef, useCallback, useMemo, useDeferredValue } from "react";
@@ -1667,6 +1668,12 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
         return "secondary";
     }
   };
+
+  useLiveRefresh(["orders", "order_notes"], () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["orders"] }),
+    queryClient.invalidateQueries({ queryKey: ["order_stats"] }),
+    queryClient.invalidateQueries({ queryKey: ["order_notes"] }),
+  ]));
 
   // Observer for infinite scroll
   useEffect(() => {

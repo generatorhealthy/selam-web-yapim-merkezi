@@ -1,3 +1,5 @@
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
+import { useQueryClient as useQueryClientLive } from "@tanstack/react-query";
 import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { announceNewOrder } from "@/lib/orderAnnouncer";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -168,12 +170,16 @@ const AdminDashboard = () => {
   const isMuhasebe = userProfile?.role === 'muhasebe';
 
   // Live summaries: admin only (same data visibility as before — other roles never saw these counts).
+  const queryClientLive = useQueryClientLive();
   const kpis = useQuery({
     queryKey: ["adb-kpis", user?.id],
     enabled: isAdmin,
-    refetchInterval: 60000,
+    refetchInterval: 15000,
+    refetchIntervalInBackground: false,
     queryFn: () => loadDashboardMetrics(supabase),
   });
+
+  useLiveRefresh(["orders", "uzman_basvurulari", "client_referrals", "user_profiles"], () => queryClientLive.invalidateQueries({ queryKey: ["adb-kpis"] }), { enabled: isAdmin, intervalMs: 60000 });
 
   const pending = useQuery({
     queryKey: ["adb-pending", user?.id],

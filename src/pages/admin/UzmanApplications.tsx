@@ -1,3 +1,4 @@
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -169,8 +170,9 @@ Sağlıklı günler dileriz.`;
     }
   };
 
-  const fetchLeads = useCallback(async () => {
-    setLoading(true);
+  const fetchLeads = useCallback(async (opts?: { silent?: boolean }) => {
+    const silent = opts?.silent === true;
+    if (!silent) setLoading(true);
     const pageSize = 1000;
     let from = 0;
     const all: UzmanLead[] = [];
@@ -191,7 +193,7 @@ Sağlıklı günler dileriz.`;
       from += pageSize;
     }
     if (fetchError) {
-      toast({ title: "Hata", description: "Başvurular yüklenemedi.", variant: "destructive" });
+      if (!silent) toast({ title: "Hata", description: "Başvurular yüklenemedi.", variant: "destructive" });
     } else {
       setLeads(all);
       setLastLoaded(new Date());
@@ -202,6 +204,8 @@ Sağlıklı günler dileriz.`;
   useEffect(() => {
     fetchLeads();
   }, [fetchLeads]);
+
+  useLiveRefresh(["uzman_basvurulari"], () => fetchLeads({ silent: true }));
 
   const copyContact = async (lead: UzmanLead) => {
     const text = `${lead.full_name} - ${lead.phone}`;

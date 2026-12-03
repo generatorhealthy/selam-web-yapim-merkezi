@@ -1,3 +1,4 @@
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { isCallbackDue } from "@/lib/panelListFilters";
 import "./panel-pages.css";
 import { LayoutGrid, List } from "lucide-react";
@@ -283,6 +284,10 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
   useEffect(() => {
     fetchLeads();
   }, [fetchLeads]);
+
+  useLiveRefresh(["danisan_basvurulari"], async () => {
+    try { setLeads(await loadAllLeads(true)); } catch { /* sessiz */ }
+  });
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const copyContact = async (lead: Lead) => {

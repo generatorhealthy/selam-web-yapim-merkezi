@@ -1,3 +1,4 @@
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import PanelKpi from "@/components/admin/PanelKpi";
 import "./panel-pages.css";
 import { useState, useEffect } from "react";
@@ -344,6 +345,10 @@ const ClientCalendar = ({ embedded = false }: { embedded?: boolean } = {}) => {
       fetchUrgentNotes();
     }
   }, [canAccess, currentMonth, currentYear]);
+
+  useLiveRefresh(["client_referrals", "urgent_referral_notes", "orders", "specialists"], async () => {
+    await Promise.all([fetchSpecialistsWithReferrals(), fetchUrgentNotes()]);
+  }, { enabled: !!canAccess });
 
   const goToPreviousMonth = () => {
     setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
