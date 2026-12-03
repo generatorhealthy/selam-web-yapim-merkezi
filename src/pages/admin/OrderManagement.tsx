@@ -1808,11 +1808,10 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                 ['approved', 'Onaylanan', orderStats?.approved_count],
                 ['pending', 'Bekleyen', orderStats?.pending_count],
               ] as const).map(([key, label, count]) => {
-                const active = key === 'invoice' ? quickChip === 'invoice' : quickChip !== 'invoice' && statusFilter === key;
+                const active = quickChip !== 'invoice' && statusFilter === key;
                 return (
                   <button key={key} type="button" className={`om-chip ${active ? 'is-active' : ''}`} onClick={() => {
-                    if (key === 'invoice') { setQuickChip('invoice'); setStatusFilter('all'); }
-                    else { setQuickChip('all'); setStatusFilter(key); }
+                    setQuickChip('all'); setStatusFilter(key);
                   }}>
                     {label}{count != null && <span className="om-chip-n">{count}</span>}
                   </button>
