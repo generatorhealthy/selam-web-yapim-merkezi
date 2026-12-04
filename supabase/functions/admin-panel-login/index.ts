@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { signChallenge, verifyChallenge, digest } from '../_shared/adminLoginChallenge.ts';
-import { verifyTotp, sha256Hex, signGateTicket, verifyGateTicket, jwtSessionId, GATE_SESSION_HOURS } from '../_shared/totp.ts';
+import { verifyTotp, sha256Hex, signGateTicket, verifyGateTicket, jwtSessionId, GATE_SESSION_HOURS, isGatePausedToday } from '../_shared/totp.ts';
 
 const bodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('challenge') }).strict(),
@@ -24,9 +24,9 @@ Deno.serve(async req => {
     if (!parsed.success) return reply({ error: failureMessage }, 400);
     if (parsed.data.action === 'challenge') return reply(await signChallenge(secret));
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: gateCfg, error: gateErr } = await admin.from('panel_gate_config').select('enabled,totp_secret,backup_code_hashes').eq('id', 1).maybeSingle();
+    const { data: gateCfg, error: gateErr } = await admin.from('panel_gate_config').select('enabled,totp_secret,backup_code_hashes,paused_on').eq('id', 1).maybeSingle();
     if (gateErr) return reply({ error: failureMessage }, 503);
-    const gateOn = gateCfg?.enabled === true && !!gateCfg.totp_secret;
+    const gateOn = gateCfg?.enabled === true && !!gateCfg.totp_secret && !isGatePausedToday(gateCfg.paused_on);
     if (parsed.data.action === 'gate_status') return reply({ required: gateOn });
     if (parsed.data.action === 'gate') {
       if (!gateOn) return reply({ ticket: await signGateTicket(secret) });

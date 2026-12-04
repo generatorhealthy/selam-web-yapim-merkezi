@@ -6338,6 +6338,7 @@ export type Database = {
           backup_code_hashes: string[]
           enabled: boolean
           id: number
+          paused_on: string | null
           pending_secret: string | null
           totp_secret: string | null
           updated_at: string
@@ -6347,6 +6348,7 @@ export type Database = {
           backup_code_hashes?: string[]
           enabled?: boolean
           id?: number
+          paused_on?: string | null
           pending_secret?: string | null
           totp_secret?: string | null
           updated_at?: string
@@ -6355,6 +6357,7 @@ export type Database = {
           backup_code_hashes?: string[]
           enabled?: boolean
           id?: number
+          paused_on?: string | null
           pending_secret?: string | null
           totp_secret?: string | null
           updated_at?: string

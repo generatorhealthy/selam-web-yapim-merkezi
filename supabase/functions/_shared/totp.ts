@@ -83,10 +83,17 @@ export const GATED_ROLES = ["admin", "staff", "legal", "muhasebe", "partner"];
 // deno-lint-ignore no-explicit-any
 export async function panelGateOk(svc: any, userId: string, role: string | undefined, accessToken: string): Promise<boolean> {
   if (!role || !GATED_ROLES.includes(role)) return true;
-  const { data: cfg } = await svc.from("panel_gate_config").select("enabled").eq("id", 1).maybeSingle();
-  if (!cfg?.enabled) return true;
+  const { data: cfg } = await svc.from("panel_gate_config").select("enabled,paused_on").eq("id", 1).maybeSingle();
+  if (!cfg?.enabled || isGatePausedToday(cfg.paused_on)) return true;
   const sid = jwtSessionId(accessToken);
   if (!sid) return false;
   const { data } = await svc.from("panel_gate_sessions").select("expires_at").eq("session_id", sid).eq("user_id", userId).maybeSingle();
   return !!data && new Date(data.expires_at).getTime() > Date.now();
+}
+
+// Gate is skipped for the whole Europe/Istanbul calendar day stored in paused_on.
+export function isGatePausedToday(pausedOn: string | null | undefined, now = new Date()): boolean {
+  if (!pausedOn) return false;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(now);
+  return pausedOn === today;
 }
