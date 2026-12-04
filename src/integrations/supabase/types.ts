@@ -8296,6 +8296,7 @@ export type Database = {
           package_price: number | null
           payment_day: number | null
           phone: string | null
+          profile_only: boolean
           profile_picture: string | null
           rating: number | null
           referral_signup_code: string | null
@@ -8339,6 +8340,7 @@ export type Database = {
           package_price?: number | null
           payment_day?: number | null
           phone?: string | null
+          profile_only?: boolean
           profile_picture?: string | null
           rating?: number | null
           referral_signup_code?: string | null
@@ -8381,6 +8383,7 @@ export type Database = {
           package_price?: number | null
           payment_day?: number | null
           phone?: string | null
+          profile_only?: boolean
           profile_picture?: string | null
           rating?: number | null
           referral_signup_code?: string | null
@@ -9872,6 +9875,10 @@ export type Database = {
         Returns: boolean
       }
       is_patient_user: { Args: { p_user_id: string }; Returns: boolean }
+      is_specialist_booking_closed: {
+        Args: { p_specialist_id: string }
+        Returns: boolean
+      }
       is_specialist_owner: {
         Args: { _specialist_user_id: string }
         Returns: boolean
