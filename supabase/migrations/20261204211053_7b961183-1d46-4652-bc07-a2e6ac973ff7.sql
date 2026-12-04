@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.block_profile_only_appointments() FROM public, anon, authenticated;
