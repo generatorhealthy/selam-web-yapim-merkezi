@@ -68,6 +68,12 @@ const BookAppointment = () => {
         return;
       }
 
+      const { data: closed } = await supabase.rpc('is_specialist_booking_closed' as any, { p_specialist_id: foundSpecialist.id });
+      if (closed === true) {
+        toast.error('Bu uzman şu anda yeni randevu kabul etmemektedir.');
+        navigate(`/${specialtySlug}/${doctorName}`, { replace: true });
+        return;
+      }
       console.log('Setting specialist data:', foundSpecialist);
       setSpecialist(foundSpecialist);
       

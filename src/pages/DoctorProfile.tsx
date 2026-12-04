@@ -92,6 +92,7 @@ const DoctorProfile = () => {
   const [loading, setLoading] = useState(true);
   const [blogLoading, setBlogLoading] = useState(false);
   const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [bookingClosed, setBookingClosed] = useState(false);
 
   useEffect(() => {
     console.log('DoctorProfile mounted, specialtySlug:', specialtySlug, 'doctorName:', doctorName);
@@ -135,6 +136,8 @@ const DoctorProfile = () => {
 
       console.log('Setting specialist data:', foundSpecialist);
       setSpecialist(foundSpecialist);
+      supabase.rpc('is_specialist_booking_closed' as any, { p_specialist_id: foundSpecialist.id })
+        .then(({ data }) => setBookingClosed(data === true));
       
       // Track recently viewed
       addToRecentlyViewed({
@@ -446,10 +449,14 @@ const DoctorProfile = () => {
               </div>
               <div className="dp-chips">{types.map((t) => <span key={t} className={`dp-chip ${t === "Online" ? "dp-chip-blue" : "dp-chip-green"}`}>{t}</span>)}</div>
               <div className="dp-actions">
-                <Link to={bookPath} className="dp-btn dp-btn-primary"><Calendar size={17} /> Randevu Al</Link>
+                {bookingClosed ? (
+                  <p className="text-sm text-muted-foreground">Bu uzman şu anda yeni randevu kabul etmemektedir.</p>
+                ) : (
+                  <Link to={bookPath} className="dp-btn dp-btn-primary"><Calendar size={17} /> Randevu Al</Link>
+                )}
                 <div className="dp-actions-row">
-                  <button type="button" onClick={handlePhoneCall} className="dp-btn dp-btn-outline"><Phone size={17} /> Ara</button>
-                  <button type="button" onClick={handleWhatsApp} className="dp-btn dp-btn-wa"><MessageCircle size={17} /> WhatsApp</button>
+                  {!bookingClosed && <button type="button" onClick={handlePhoneCall} className="dp-btn dp-btn-outline"><Phone size={17} /> Ara</button>}
+                  {!bookingClosed && <button type="button" onClick={handleWhatsApp} className="dp-btn dp-btn-wa"><MessageCircle size={17} /> WhatsApp</button>}
                   <button type="button" onClick={share} className="dp-icon-btn" aria-label="Paylaş"><Share2 size={17} /></button>
                 </div>
               </div>
@@ -546,12 +553,14 @@ const DoctorProfile = () => {
         </main>
 
         <aside className="dp-side">
+{!bookingClosed && (
           <div className="dp-card dp-book">
             <div className="flex items-center gap-3"><img src={iconUrl} alt="" width={44} height={44} className="rounded-xl" /><div><strong>Randevu oluştur</strong><small className="block">Uygun gün ve saati seçin</small></div></div>
             <div className="dp-toggle">{types.map((t) => <span key={t}>{t}</span>)}</div>
             <Link to={bookPath} className="dp-btn dp-btn-primary w-full"><Calendar size={17} /> Randevu Al</Link>
             <div className="dp-actions-row"><button type="button" onClick={handlePhoneCall} className="dp-btn dp-btn-outline flex-1"><Phone size={16} /> Ara</button><button type="button" onClick={handleWhatsApp} className="dp-btn dp-btn-wa flex-1"><MessageCircle size={16} /> WhatsApp</button></div>
           </div>
+          )}
           {(specialist.city || specialist.address) && (
             <div className="dp-card dp-loc">
               <div className="dp-loc-map"><span><img src={iconUrl} alt="" /></span></div>
