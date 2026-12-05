@@ -17,16 +17,8 @@ export default function MobileSpecialistContracts() {
     let cancelled = false;
 
     // 0) Cache'ten anında doldur
-    try {
-      const cached = sessionStorage.getItem("mobile_contracts");
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setContracts(parsed);
-          setLoading(false);
-        }
-      }
-    } catch (_) {}
+    // Kişisel sözleşme/ödeme verisi cihazda önbelleğe alınmaz (paylaşılan cihaz güvenliği)
+    try { sessionStorage.removeItem("mobile_contracts"); } catch (_) {}
 
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -45,7 +37,6 @@ export default function MobileSpecialistContracts() {
       const initial = (data || []).slice(0, 1);
       if (initial.length > 0) {
         setContracts(initial);
-        try { sessionStorage.setItem("mobile_contracts", JSON.stringify(initial)); } catch (_) {}
       }
       setLoading(false);
 
@@ -67,7 +58,6 @@ export default function MobileSpecialistContracts() {
         ).sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
         const finalList = merged.slice(0, 1);
         setContracts(finalList);
-        try { sessionStorage.setItem("mobile_contracts", JSON.stringify(finalList)); } catch (_) {}
       } catch {}
     })();
     return () => { cancelled = true; };

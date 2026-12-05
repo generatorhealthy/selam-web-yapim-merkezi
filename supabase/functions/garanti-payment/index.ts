@@ -52,8 +52,17 @@ async function xml(type: XmlReq["type"], orderId: string, amountKurus: string, i
 async function start(orderId: string, req: Request, adminId: string | null, totalPayments = CFG.totalPayments) {
   const { data: s } = await db.from("garanti_settings").select("enabled").maybeSingle();
   if (!s?.enabled) return json({ error: "Garanti BBVA ödemesi henüz aktif değil" }, 403); // real 7.500 TL test stays locked until activation
-  const { data: o } = await db.from("orders").select("id,status,amount,customer_name,customer_email,customer_phone,package_name").eq("id", orderId).maybeSingle();
+  const { data: o } = await db.from("orders").select("id,status,amount,customer_name,customer_email,customer_phone,package_name,created_at").eq("id", orderId).maybeSingle();
   if (!o || o.status !== "pending") return json({ error: "Sipariş ödemeye uygun değil" }, 409);
+  // Ownership mitigation: card start is only allowed right after checkout creates the order (2h window),
+  // and a signed-in caller may only start orders on their own e-mail.
+  if (!o.created_at || Date.now() - new Date(o.created_at).getTime() > 2 * 3600_000) return json({ error: "Sipariş süresi doldu, lütfen yeniden sipariş oluşturun" }, 409);
+  const auth = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+  if (auth) {
+    const { data: u } = await db.auth.getUser(auth);
+    const em = u?.user?.email?.toLowerCase();
+    if (em && o.customer_email && em !== String(o.customer_email).toLowerCase()) return json({ error: "Sipariş bu hesaba ait değil" }, 403);
+  }
   const amount = Number(o.amount);
   if (!(amount > 0)) return json({ error: "Tutar doğrulanamadı" }, 409);
   const { data: existing } = await db.from("garanti_subscriptions").select("status,bank_order_id,total_payments").eq("order_id", o.id).maybeSingle();

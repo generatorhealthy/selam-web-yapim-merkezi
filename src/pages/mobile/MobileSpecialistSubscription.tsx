@@ -19,21 +19,8 @@ export default function MobileSpecialistSubscription() {
     let cancelled = false;
 
     // 0) Cache'ten anında doldur — kullanıcı bekletilmesin
-    try {
-      const cachedOrders = sessionStorage.getItem("mobile_sub_orders");
-      const cachedSub = sessionStorage.getItem("mobile_sub_auto");
-      if (cachedOrders) {
-        const parsed = JSON.parse(cachedOrders);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setOrders(parsed);
-          setLoading(false);
-        }
-      }
-      if (cachedSub) {
-        const parsedSub = JSON.parse(cachedSub);
-        if (parsedSub) setSub(parsedSub);
-      }
-    } catch (_) {}
+    // Kişisel sözleşme/ödeme verisi cihazda önbelleğe alınmaz (paylaşılan cihaz güvenliği)
+    try { sessionStorage.removeItem("mobile_sub_orders"); sessionStorage.removeItem("mobile_sub_auto"); } catch (_) {}
 
     (async () => {
       try {
@@ -112,7 +99,6 @@ export default function MobileSpecialistSubscription() {
 
         const subValue = autoByEmailRes.data || autoByNameRes.data || null;
         setSub(subValue);
-        try { sessionStorage.setItem("mobile_sub_auto", JSON.stringify(subValue)); } catch (_) {}
 
         const merged = new Map<string, any>();
         const mergeOrders = (list: any[]) => {
@@ -128,7 +114,6 @@ export default function MobileSpecialistSubscription() {
           (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
         );
         setOrders(sortedOrders);
-        try { sessionStorage.setItem("mobile_sub_orders", JSON.stringify(sortedOrders)); } catch (_) {}
         setLoading(false);
 
         // Referans özeti (paralel, hata olursa sessizce geç)
@@ -162,7 +147,6 @@ export default function MobileSpecialistSubscription() {
               (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
             );
             setOrders(mergedSorted);
-            try { sessionStorage.setItem("mobile_sub_orders", JSON.stringify(mergedSorted)); } catch (_) {}
           } catch {}
         }
       } catch (error) {
