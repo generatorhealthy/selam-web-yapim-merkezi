@@ -8,7 +8,10 @@ import { panelGateOk } from "./totp.ts";
 //  - a signed-in specialist — only to their own phone or to a patient phone
 //    that belongs to one of their own appointments.
 // Anonymous visitors can never send.
-const PANEL_ROLES = ["admin", "staff", "muhasebe", "legal"];
+const PANEL_ROLES = ["admin", "staff"];
+// Hukuk/muhasebe yalnız şirket içi bildirim numarasına SMS gönderebilir.
+const INTERNAL_ROLES = ["muhasebe", "legal"];
+const INTERNAL_NOTIFY_PHONE = "5316852275";
 
 export function phoneKey(raw: string | null | undefined): string {
   const d = String(raw || "").replace(/\D/g, "");
@@ -52,6 +55,9 @@ export async function verifySmsCaller(
   }
   if (profile && PANEL_ROLES.includes(profile.role) && profile.is_approved === true) {
     return { ok: true };
+  }
+  if (profile && INTERNAL_ROLES.includes(profile.role) && profile.is_approved === true) {
+    return phoneKey(phone) === INTERNAL_NOTIFY_PHONE ? { ok: true } : { ok: false, status: 403, error: "Bu işlem için yetkiniz yok" };
   }
 
   const target = phoneKey(phone);
