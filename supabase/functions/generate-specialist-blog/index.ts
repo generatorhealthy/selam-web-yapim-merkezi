@@ -314,12 +314,12 @@ Başlık örneğin "${sp.name} ile ${consultationFocus} Sürecinde Nelere Dikkat
     if (postErr) throw postErr;
 
     // 7. Doki'den uzmana WhatsApp bildirimi (WAHA üzerinden) — hata olursa sessizce geç
-    console.log(`[Doki WA] Başlıyor: specialist=${sp.name}, phone=${sp.phone || "YOK"}`);
+    console.log(`[Doki WA] Başlıyor: specialist=${sp.id}, phone=${sp.phone ? "var" : "YOK"}`);
     try {
       const waPhone = normalizePhoneToWa(sp.phone);
       if (waPhone) {
         const sessionName = await getWorkingSessionName(supabase);
-        console.log(`[Doki WA] sessionName=${sessionName || "YOK"}, waPhone=${waPhone}`);
+        console.log(`[Doki WA] sessionName=${sessionName || "YOK"}, waPhone=${waPhone ? "***" + String(waPhone).slice(-2) : "YOK"}`);
         if (sessionName) {
           const blogUrl = `https://doktorumol.com.tr/blog/${finalSlug}`;
           const dokiText =
@@ -346,13 +346,13 @@ Başlık örneğin "${sp.name} ile ${consultationFocus} Sürecinde Nelere Dikkat
           if (waRes.error) {
             console.error(`[Doki WA] waha-proxy hatası:`, waRes.error);
           } else {
-            console.log(`[Doki WA] ✅ Mesaj gönderildi: ${sp.name} (${waPhone})`);
+            console.log(`[Doki WA] ✅ Mesaj gönderildi: ${sp.id}`);
           }
         } else {
           console.log("[Doki WA] ❌ WORKING session bulunamadı, mesaj atlandı");
         }
       } else {
-        console.log(`[Doki WA] ❌ Geçersiz telefon: "${sp.phone}", mesaj atlandı`);
+        console.log(`[Doki WA] ❌ Geçersiz telefon, mesaj atlandı`);
       }
     } catch (waErr) {
       console.error("[Doki WA] ❌ Beklenmeyen hata:", waErr);

@@ -206,7 +206,7 @@ const SpecialistEdit = () => {
     setSaving(true);
     try {
       console.log('🔄 Starting specialist update for ID:', specialist.id);
-      console.log('👤 Current user:', currentUser);
+      
       
       // Test if user can actually update specialists table
       const { data: testData, error: testError } = await supabase
@@ -225,7 +225,7 @@ const SpecialistEdit = () => {
         return;
       }
       
-      console.log('✅ Can read specialist:', testData);
+      console.log('✅ Can read specialist');
       
       // FAQ'ları JSON string olarak hazırla
       const validFaqItems = faqItems.filter(item => item.question.trim() && item.answer.trim());
@@ -248,7 +248,7 @@ const SpecialistEdit = () => {
         return;
       }
 
-      console.log('✅ Permission test passed:', permissionTest);
+      console.log('✅ Permission test passed');
 
       // Now do the actual update
       const { data: updateResult, error } = await supabase
@@ -308,7 +308,7 @@ const SpecialistEdit = () => {
       if (verifyError) {
         console.error('❌ Verification error:', verifyError);
       } else {
-        console.log('✅ Verification data:', verification);
+        
         console.log('📊 Updated_at comparison - Before:', specialist.updated_at, 'After:', verification.updated_at);
       }
 

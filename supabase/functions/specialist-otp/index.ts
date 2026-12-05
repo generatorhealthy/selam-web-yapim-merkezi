@@ -113,8 +113,9 @@ serve(async (req) => {
       }
 
       // Mutable profile email never determines an Auth account.
+      // Kayıtlı hesap olup olmadığı dışarıya belli edilmez; aynı yanıt döner, SMS gitmez.
       if (!specialistUserId) {
-        return new Response(JSON.stringify({ success: false, error: 'Hesap doğrulanamadı' }), { status: 200, headers: corsHeaders });
+        return new Response(JSON.stringify({ success: true, message: 'OTP gönderildi' }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
       const { data: authData, error: authError } = await supabase.auth.admin.getUserById(specialistUserId);
       if (authError || !authData?.user?.email || authData.user.id !== specialistUserId) {

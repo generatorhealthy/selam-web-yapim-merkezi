@@ -214,7 +214,7 @@ const normalizePicturePayload = (data: unknown) => {
 };
 
 const fetchWahaResult = async (wahaUrl: string, endpoint: string, options: RequestInit) => {
-  console.log(`WAHA Proxy: ${options.method ?? 'GET'} ${wahaUrl}${endpoint}`);
+  console.log(`WAHA Proxy: ${options.method ?? 'GET'} ${endpoint.replace(/\d{6,}/g, '***')}`);
   const response = await fetch(`${wahaUrl}${endpoint}`, options);
   const parsed = await parseResponse(response);
 

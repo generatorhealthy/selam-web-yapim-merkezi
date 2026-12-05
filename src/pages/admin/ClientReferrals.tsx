@@ -220,7 +220,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
     month: number,
     newCount: number
   ) => {
-    console.log('🔔 [DIALOG] requestConfirm çağrıldı:', { specialistName, specialistPhone, month, newCount });
+    console.log('🔔 [DIALOG] requestConfirm çağrıldı:', { month, newCount });
     setPendingAction({ specialistId, specialistName, specialistPhone, month, newCount });
     setClientInfo({ client_name: '', client_surname: '', client_contact: '', consultation_type: 'online' });
     setConfirmOpen(true);

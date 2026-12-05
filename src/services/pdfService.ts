@@ -66,7 +66,7 @@ export const generatePreInfoPDF = async (orderId: string) => {
       throw new Error('Sipariş bulunamadı');
     }
 
-    console.log('📊 Sipariş verisi alındı:', orderData);
+    console.log('📊 Sipariş verisi alındı');
 
     // Form içeriğini al
     const { data: formData, error: formError } = await supabase

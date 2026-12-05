@@ -153,7 +153,7 @@ serve(async (req) => {
       results,
       timestamp: new Date().toISOString(),
     };
-    console.log("Başarısız ödeme bildirimi sonucu:", JSON.stringify(result));
+    console.log("Başarısız ödeme bildirimi tamamlandı");
 
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

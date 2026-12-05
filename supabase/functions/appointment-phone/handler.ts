@@ -25,7 +25,8 @@ export async function handler(req: Request): Promise<Response> {
    const challengeId=crypto.randomUUID();
    const code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
    const {error}=await db.rpc('appointment_phone_send',{p_id:challengeId,p_phone:body.phone,p_name:body.name,p_email:body.email,p_code_hash:await sha256(`${challengeId}:${code}`)});
-   if(error) return reply(429,{error:error.message.includes('blocked_visitor')?'Bu bilgilerle randevu oluşturulamıyor.':'Kod gönderilemedi; biraz bekleyip tekrar deneyin.'});
+   // Engelli listesi dışarıya belli edilmez: kod gönderilmiş gibi yanıt verilir, SMS gitmez.
+   if(error) return error.message.includes('blocked_visitor')?reply(200,{challengeId}):reply(429,{error:'Kod gönderilemedi; biraz bekleyip tekrar deneyin.'});
    // Existing trusted SMS relay. No code, phone, body or provider result is logged.
    const response=await fetch(`${url}/functions/v1/send-sms-via-static-proxy`,{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},
     body:JSON.stringify({phone:body.phone,message:`Doktorumol ${body.purpose==='question'?'soru':'randevu'} dogrulama kodunuz: ${code}. 5 dakika gecerlidir. Kodu kimseyle paylasmayin.`}),signal:AbortSignal.timeout(15000)});
