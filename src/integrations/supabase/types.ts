@@ -4064,6 +4064,33 @@ export type Database = {
         }
         Relationships: []
       }
+      consent_write_receipts: {
+        Row: {
+          log_id: string
+          recorded_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          log_id: string
+          recorded_at?: string
+          user_id: string
+        }
+        Update: {
+          log_id?: string
+          recorded_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consent_write_receipts_log_id_fkey"
+            columns: ["log_id"]
+            isOneToOne: true
+            referencedRelation: "user_consent_logs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       danisan_basvurulari: {
         Row: {
           assigned_specialist_id: string | null
@@ -9827,6 +9854,10 @@ export type Database = {
       get_specialist_follower_count: {
         Args: { p_specialist_id: string }
         Returns: number
+      }
+      has_receipted_advertising_consent: {
+        Args: { p_user: string }
+        Returns: boolean
       }
       has_reels_team_access: {
         Args: Record<PropertyKey, never>
