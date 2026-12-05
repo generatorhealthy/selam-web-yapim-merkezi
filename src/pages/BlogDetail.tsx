@@ -17,6 +17,7 @@ import { Capacitor } from "@capacitor/core";
 import { EDITOR_LABEL, authorDisplayName, isEditorName } from "@/lib/authorLabel";
 import { blogCategoryOf } from "@/lib/blogCategory";
 import { blogShareImage } from "@/lib/blogShareImage";
+import { BlogNotice } from "@/components/BlogNotice";
 import { iconUrl } from "@/components/home/media";
 import { createSpecialtySlug } from "@/utils/doctorUtils";
 import { ChevronRight, Link2, Bookmark, Lightbulb, BadgeCheck, ArrowRight, ArrowUpRight, FileText } from "lucide-react";
@@ -590,6 +591,8 @@ const BlogDetail = () => {
             {isNativeApp && (
               <div className="bd-note bd-note-warn"><Lightbulb size={20} /><p><strong>Tıbbi Uyarı:</strong> Bu yazıdaki bilgiler genel bilgilendirme amaçlıdır ve profesyonel tıbbi tavsiye, tanı veya tedavi yerine geçmez. Sağlığınızla ilgili herhangi bir karar almadan önce mutlaka uzman bir hekime danışın. Acil durumlarda 112'yi arayın.</p></div>
             )}
+
+            <BlogNotice />
 
             {tags.length > 0 && <div className="bd-tags">{tags.map((t) => <span key={t}>#{t}</span>)}</div>}
 

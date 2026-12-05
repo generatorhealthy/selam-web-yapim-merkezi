@@ -58,6 +58,9 @@
 .seo-pre a { color: hsl(var(--primary)); }
 .seo-pre nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .seo-pre img { max-width: 100%; height: auto; }
+.seo-pre .blog-notice { margin-top: 32px; padding: 20px 24px; border: 1px solid hsl(var(--border)); border-radius: 16px; background: hsl(var(--muted)); }
+.seo-pre .blog-notice h2 { font-size: 17px; margin: 0 0 8px; }
+.seo-pre .blog-notice p { margin: 0; font-size: 15px; }
 .seo-pre .seo-home-hero { box-sizing: border-box; min-height: 70vh; padding: 64px 24px 40px; text-align: center; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .seo-home-hero > * { max-width: 1000px; margin-left: auto; margin-right: auto; }
 .seo-home-hero p { max-width: 700px; }

@@ -49,6 +49,9 @@
 .bd-note{display:flex;gap:.8rem;margin-top:2rem;padding:1.2rem;border-radius:22px;background:hsl(var(--home-mint));color:hsl(var(--home-green));font-size:.92rem;line-height:1.6}
 .bd-note svg{flex:none}
 .bd-note-warn{background:hsl(var(--home-peach));color:hsl(var(--home-rust))}
+.bd-notice{margin-top:2rem;padding:1.2rem 1.4rem;border-radius:22px;border:1px solid hsl(var(--home-line));background:hsl(var(--home-page))}
+.bd-notice h2{font-size:.95rem;font-weight:800;letter-spacing:-.01em;color:hsl(var(--home-copy))}
+.bd-notice p{margin-top:.4rem;font-size:.9rem;line-height:1.65;color:hsl(var(--home-copy))}
 .bd-tags{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:2rem}
 .bd-tags span{padding:.4rem .9rem;border-radius:999px;background:hsl(var(--home-page));font-size:.85rem;font-weight:600;color:hsl(var(--home-copy))}
 .bd-cta{display:flex;align-items:center;gap:1.4rem;margin-top:2rem;padding:1.8rem;border-radius:32px;background:var(--home-button-gradient);color:hsl(var(--primary-foreground))}

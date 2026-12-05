@@ -19,6 +19,7 @@ import { resolve, dirname } from "path";
 import { buildLocalPages, localTitle, localHeading, localDescription, localFaq } from "../src/lib/localSeo.js";
 import { authorDisplayName } from "../src/lib/authorLabel.js";
 import { blogShareImage } from "../src/lib/blogShareImage.js";
+import { blogNoticeHtml } from "../src/lib/blogNotice.js";
 
 import { approvedLegalPages } from "./legalPublication.mjs";
 import { staticLegalFiles } from "./legal-static-package.mjs";
@@ -488,6 +489,7 @@ async function main() {
         ${date ? `<p><time datetime="${esc(date)}">${new Date(date).toLocaleDateString("tr-TR", { year: "numeric", month: "long", day: "numeric" })}</time></p>` : ""}
         ${p.featured_image ? `<img src="${esc(p.featured_image)}" alt="${esc(p.title)}" />` : ""}
         ${cleanContents[i]}
+        ${blogNoticeHtml()}
       </article>
       <aside>
         <h2>İlgili Yazılar</h2>

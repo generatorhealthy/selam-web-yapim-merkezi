@@ -6,6 +6,7 @@ import { SafeHtmlContent } from "@/components/SafeHtmlContent";
 import { Clock, Eye, Share2, BookOpen } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { authorDisplayName } from "@/lib/authorLabel";
+import { BLOG_NOTICE_TEXT, BLOG_NOTICE_TITLE } from "@/lib/blogNotice";
 
 const isNativeApp = Capacitor.isNativePlatform();
 
@@ -257,6 +258,21 @@ export default function MobileBlogDetail() {
               }}
             >
               <SafeHtmlContent content={blog.content.replace(/\n/g, "<br>")} />
+            </div>
+          </div>
+
+          {/* Sonda her yazının ortak "Önemli Bilgilendirme" notu */}
+          <div className="px-5 mt-6">
+            <div
+              className="rounded-2xl p-4"
+              style={{ background: "hsl(var(--m-surface))", border: "1px solid hsl(var(--m-border))", boxShadow: "var(--m-shadow-sm)" }}
+            >
+              <h3 className="font-bold text-[13px] mb-1.5" style={{ color: "hsl(var(--m-text-primary))" }}>
+                {BLOG_NOTICE_TITLE}
+              </h3>
+              <p className="text-[12.5px] leading-relaxed" style={{ color: "hsl(var(--m-text-secondary))" }}>
+                {BLOG_NOTICE_TEXT}
+              </p>
             </div>
           </div>
 
