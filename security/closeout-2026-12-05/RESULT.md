@@ -51,46 +51,46 @@ Aşağıdaki tablo son kayıtlı listedeki her bulguyu içerir. Ayrıntıları t
 
 | Bulgu | Öncelik | Durum / sıradaki işlem |
 |---|---|---|
-| Approved staff can send unverified SMS blog alerts (`lov_finding_0496d001d7771f5c_8a841cd3`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Approved staff can send unverified WhatsApp blog alerts (`lov_finding_0496d001d7771f5c_db8f050a`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Any specialist can see patient phone numbers in the console (`lov_finding_0950835016ded82e`) | Uyarı | Kaynak düzeltildi; yeniden tarama bekleniyor. |
-| Any signed-in user can place markup in support alerts (`lov_finding_18d138829d6389b6_f0cc164c`) | Uyarı | Her erişimde yetki doğrulama ve eski link kabulü ayrıca tasarlanacak. |
-| Staff can send the WhatsApp welcome message to any number (`lov_finding_3a483012e9cf9289`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Staff and accounting teammates can see bank transfer alerts (`lov_finding_5d86bbbc9273b63a`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Imported sheet can select WhatsApp recipients (`lov_finding_5de2f18b82f10527_5f6da76f`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Admin-selected sheet controls connector fetch target (`lov_finding_5de2f18b82f10527_b4b52cea`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Bulk email sends caller-selected messages to anyone (`lov_finding_63050d3b8aa66d17`) | Kritik | Admin kontrolü uygulandı; serbest alıcı/içerik için ayrı işlem yetkisi gerekiyor. |
-| Specialists can send arbitrary SMS text to their patients (`lov_finding_64fc927688158e9c`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Any signed-in user can claim another visitor's signup record (`lov_finding_675305db83439848`) | Uyarı | Canlı tanım okundu; oturum sahipliği geçiş paketi gerekiyor. |
-| Anyone can open the voice bridge connection (`lov_finding_7fa8f1074a7d6630`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Specialists can send arbitrary SMS text to their patients (`lov_finding_7fc53f9c77a40bee`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Anyone can rewrite another visitor’s marketing attribution (`lov_finding_8c7ef6ba7b039090`) | Uyarı | Canlı tanım okundu; oturum sahipliği geçiş paketi gerekiyor. |
-| A former administrator can still view pending profile videos (`lov_finding_a055daa808969852`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Anyone can keep viewing videos after a specialist is deactivated (`lov_finding_a4a47eb75eed5d2f`) | Uyarı | Her erişimde yetki doğrulama ve eski link kabulü ayrıca tasarlanacak. |
-| Any referral admin can see specialists’ phone numbers (`lov_finding_a718b81f51ddd054`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Any staff member can inflate partner commissions (`lov_finding_ad725b1041f852d4`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Any signed-in team member can keep watching reels videos (`lov_finding_c1272631810fab7f`) | Uyarı | Her erişimde yetki doğrulama ve eski link kabulü ayrıca tasarlanacak. |
-| Approved staff or admins can send WhatsApp messages to anyone (`lov_finding_c43994680432b082`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Former staff can still view share records (`lov_finding_c793d0d6fd35dd76`) | Uyarı | Kaynak düzeltildi; yeniden tarama bekleniyor. |
-| Anyone can start payment for any pending order (`lov_finding_cb86600ecf5bd08e`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Unbounded sheet selection sends WhatsApp messages (`lov_finding_cf655602faca0c75`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Anyone with server-log access can see WhatsApp phone numbers (`lov_finding_d7ff6b916ab367d5`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Bot test mode sends to a caller-chosen number (`lov_finding_da0e9ad67226b504`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Staff can direct branded SMS messages to arbitrary numbers (`lov_finding_db18590140e99890_048b5c0c`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Staff can direct branded WhatsApp messages to arbitrary numbers (`lov_finding_db18590140e99890_8c64376a`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Any staff member using order messaging can see customer details (`lov_finding_dea48695a8463174`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Staff can send welcome messages to arbitrary numbers (`lov_finding_e0e8a1700026eab7`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Someone with a saved link can still open accounting files (`lov_finding_e129e7e3270c4dca`) | Uyarı | Her erişimde yetki doğrulama ve eski link kabulü ayrıca tasarlanacak. |
-| Test mode calls arbitrary caller-selected numbers (`lov_finding_f059d853d720f848`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Staff can publish arbitrary posts through LinkedIn (`lov_finding_f46babaecb8a5bf2_6503d3ea`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Staff can publish arbitrary posts through Tumblr (`lov_finding_f46babaecb8a5bf2_8b9867e3`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Staff can publish arbitrary posts through X (`lov_finding_f46babaecb8a5bf2_bc7871f2`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Anyone can put a formula in exported orders (`lov_finding_f53a3e26da692e19`) | Uyarı | Kaynak düzeltildi; yeniden tarama bekleniyor. |
-| Specialists can send arbitrary SMS text to appointment patients (`lov_finding_fa148bd2b072cef5`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Anyone can start a card payment for another customer's order (`lov_finding_fa28a14092d85785`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
-| Caller input shapes the commands a database function runs (`lov_db_function_definer_executable_v1_09158617335e80be`) | Uyarı | Canlı tanım okundu; yönetici kapısı mevcut, yerel rol/parametre testi gerekiyor. |
-| Caller input shapes the commands restore_from_backup runs (`lov_db_function_definer_executable_v1_ed891ce8f73a5af0`) | Uyarı | Canlı tanım okundu; yönetici kapısı mevcut, yerel rol/parametre testi gerekiyor. |
-| Anyone can add any record to test_results (`lov_db_rls_tautology_permissive_v1_6b2486cb09b6ac24`) | Uyarı | Eski mobil uyumluluğu ve onaylı sağlık belge/işlem geçişi bekleniyor. |
+| Blog SMS bildirimi gerçek yazıyla eşleştirilmiyor (`lov_finding_0496d001d7771f5c_8a841cd3`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Blog WhatsApp bildirimi gerçek yazıyla eşleştirilmiyor (`lov_finding_0496d001d7771f5c_db8f050a`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Danışan telefonu tarayıcı günlüğüne yazılıyor (`lov_finding_0950835016ded82e`) | Uyarı | Kaynak düzeltildi; yeniden tarama bekleniyor. |
+| Destek e-postasına zararlı biçimlendirme eklenebiliyor (`lov_finding_18d138829d6389b6_f0cc164c`) | Uyarı | Mevcut destek işleyicisinde kaçış ve sahiplik koruması okundu; giriş noktası ve tarama kanıtı karşılaştırılacak. |
+| Başvuru WhatsApp alıcısı kayda bağlanmıyor (`lov_finding_3a483012e9cf9289`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Havale bildiriminde ekran ve veri yetkisi farklı (`lov_finding_5d86bbbc9273b63a`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| İçe aktarılan tablo WhatsApp alıcısını belirliyor (`lov_finding_5de2f18b82f10527_5f6da76f`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| İçe aktarımda tablo kaynağı serbest seçiliyor (`lov_finding_5de2f18b82f10527_b4b52cea`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Toplu e-postada alıcı ve mesaj serbest (`lov_finding_63050d3b8aa66d17`) | Kritik | Admin kontrolü uygulandı; serbest alıcı/içerik için ayrı işlem yetkisi gerekiyor. |
+| SMS metni sınırlandırılmıyor — ilk aktarım (`lov_finding_64fc927688158e9c`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Başkasının ziyaret oturumu kayıt yapan hesaba bağlanabiliyor (`lov_finding_675305db83439848`) | Uyarı | Canlı tanım okundu; oturum sahipliği geçiş paketi gerekiyor. |
+| Ses köprüsüne kimlik kontrolsüz bağlanılabiliyor (`lov_finding_7fa8f1074a7d6630`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| SMS metni sınırlandırılmıyor — statik aktarım (`lov_finding_7fc53f9c77a40bee`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Başkasının reklam atfı değiştirilebiliyor (`lov_finding_8c7ef6ba7b039090`) | Uyarı | Canlı tanım okundu; oturum sahipliği geçiş paketi gerekiyor. |
+| Yönetici onayı kaldırılınca eski video linki açık kalıyor (`lov_finding_a055daa808969852`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Uzman pasifleştirilince eski kamu video linki açık kalıyor (`lov_finding_a4a47eb75eed5d2f`) | Uyarı | Her erişimde yetki doğrulama ve eski link kabulü ayrıca tasarlanacak. |
+| Yönlendirme ekranında uzman telefonları görülebiliyor (`lov_finding_a718b81f51ddd054`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Personel ortaklık komisyonunu artırabiliyor (`lov_finding_ad725b1041f852d4`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Ekipten çıkarılınca eski Reels linki açık kalıyor (`lov_finding_c1272631810fab7f`) | Uyarı | Her erişimde yetki doğrulama ve eski link kabulü ayrıca tasarlanacak. |
+| WAHA mesaj alıcısı kayıtla sınırlandırılmıyor (`lov_finding_c43994680432b082`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Onayı kaldırılan personel paylaşım kayıtlarını okuyabiliyor (`lov_finding_c793d0d6fd35dd76`) | Uyarı | Kaynak düzeltildi; yeniden tarama bekleniyor. |
+| Başkasının bekleyen siparişiyle Garanti başlatılabiliyor (`lov_finding_cb86600ecf5bd08e`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Uzman aday aktarımı WhatsApp alıcısını serbest belirliyor (`lov_finding_cf655602faca0c75`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| WhatsApp telefonları sunucu günlüğüne yazılıyor (`lov_finding_d7ff6b916ab367d5`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Bot test alıcısı serbest seçiliyor (`lov_finding_da0e9ad67226b504`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Danışan SMS alıcısı kayıtla sınırlandırılmıyor (`lov_finding_db18590140e99890_048b5c0c`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Danışan WhatsApp alıcısı kayıtla sınırlandırılmıyor (`lov_finding_db18590140e99890_8c64376a`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Sipariş mesajlarında müşteri bilgisi görülebiliyor (`lov_finding_dea48695a8463174`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Aday karşılama mesajında alıcı serbest (`lov_finding_e0e8a1700026eab7`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Muhasebe yetkisi kaldırılınca eski dosya linki açık kalıyor (`lov_finding_e129e7e3270c4dca`) | Uyarı | Her erişimde yetki doğrulama ve eski link kabulü ayrıca tasarlanacak. |
+| Arama testinde numara serbest seçiliyor (`lov_finding_f059d853d720f848`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| LinkedIn paylaşımı gerçek blogla sınırlandırılmıyor (`lov_finding_f46babaecb8a5bf2_6503d3ea`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Tumblr paylaşımı gerçek blogla sınırlandırılmıyor (`lov_finding_f46babaecb8a5bf2_8b9867e3`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| X paylaşımı gerçek blogla sınırlandırılmıyor (`lov_finding_f46babaecb8a5bf2_bc7871f2`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Sipariş dışa aktarımında hücre formülü çalışabiliyor (`lov_finding_f53a3e26da692e19`) | Uyarı | Kaynak düzeltildi; yeniden tarama bekleniyor. |
+| Randevu SMS metni sınırlandırılmıyor — doğrudan aktarım (`lov_finding_fa148bd2b072cef5`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Başkasının siparişiyle Garanti aboneliği oluşturulabiliyor (`lov_finding_fa28a14092d85785`) | Uyarı | İnceleme bekliyor; mevcut iş akışı ve gerçek yetki sınırı doğrulanacak. |
+| Yedekleme komutlarında parametre/yetki incelemesi (`lov_db_function_definer_executable_v1_09158617335e80be`) | Uyarı | Canlı tanım okundu; yönetici kapısı mevcut, yerel rol/parametre testi gerekiyor. |
+| Geri yükleme komutlarında parametre/yetki incelemesi (`lov_db_function_definer_executable_v1_ed891ce8f73a5af0`) | Uyarı | Canlı tanım okundu; yönetici kapısı mevcut, yerel rol/parametre testi gerekiyor. |
+| Test sonuçlarında koşulsuz ekleme kuralı (`lov_db_rls_tautology_permissive_v1_6b2486cb09b6ac24`) | Uyarı | Eski mobil uyumluluğu ve onaylı sağlık belge/işlem geçişi bekleniyor. |
 
 ## 6. Ayrı izleme bulguları
 Project monitoring ayrıca 5 işlevsel bulgu bildiriyor. Güvenlik taramasıyla aynı değildir; ödeme tekrar denemesi, Garanti bekleyen listesi ve kart değişimi dönüş ekranı gibi akışlar ayrıca doğrulanmalıdır. Bu aşamada kaynağı doğrulanmamış veya düzeltilmiş sayılmadı.
