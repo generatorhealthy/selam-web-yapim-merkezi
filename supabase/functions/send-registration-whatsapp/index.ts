@@ -73,7 +73,7 @@ async function getWorkingSessionName(supabase: ReturnType<typeof createClient>) 
   }
 
   if (!workingSession) {
-    console.error("No active WORKING WhatsApp session found", { sessionCandidates, activePhones: [...activePhones], sessions });
+    console.error("No active WORKING WhatsApp session found", { candidates: sessionCandidates.length, activeLines: activePhones.size });
     return { sessionName: null, error: "Bağlı/çalışan aktif WhatsApp hattı bulunamadı" };
   }
 

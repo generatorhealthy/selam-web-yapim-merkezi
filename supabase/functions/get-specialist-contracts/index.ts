@@ -54,7 +54,7 @@ serve(async (req) => {
     const isAdminStaff = !!profile && ['admin', 'staff'].includes(profile.role) && profile.is_approved === true;
 
     let { email, name }: RequestBody = await req.json();
-    console.log('get-specialist-contracts called with:', { email, name, isAdminStaff });
+    console.log('get-specialist-contracts called', { isAdminStaff });
 
     // Admin/staff dışındaki kullanıcılar yalnızca KENDİ e-postalarının sözleşmelerini görebilir.
     // İsim bazlı bulanık arama (enumeration riski) sadece admin/staff için açıktır.
@@ -124,7 +124,7 @@ serve(async (req) => {
     // Deduplicate by id
     const uniqueById = Array.from(new Map(aggregated.map((o) => [o.id, o])).values());
 
-    console.log(`Returning ${uniqueById.length} order(s) for ${email || name}`);
+    console.log(`Returning ${uniqueById.length} order(s)`);
 
     return new Response(JSON.stringify(uniqueById), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }

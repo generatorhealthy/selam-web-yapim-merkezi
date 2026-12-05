@@ -1,0 +1,3 @@
+ALTER POLICY "Admin and staff can insert social shares" ON public.social_shares WITH CHECK (EXISTS (SELECT 1 FROM public.user_profiles up WHERE up.user_id = auth.uid() AND up.role = ANY (ARRAY['admin'::user_role,'staff'::user_role]) AND up.is_approved = true));
+ALTER POLICY "Admin and staff can update social shares" ON public.social_shares USING (EXISTS (SELECT 1 FROM public.user_profiles up WHERE up.user_id = auth.uid() AND up.role = ANY (ARRAY['admin'::user_role,'staff'::user_role]) AND up.is_approved = true));
+ALTER POLICY "Admin and staff can view all social shares" ON public.social_shares USING (EXISTS (SELECT 1 FROM public.user_profiles up WHERE up.user_id = auth.uid() AND up.role = ANY (ARRAY['admin'::user_role,'staff'::user_role]) AND up.is_approved = true));

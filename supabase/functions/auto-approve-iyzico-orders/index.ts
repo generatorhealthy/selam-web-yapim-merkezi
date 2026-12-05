@@ -184,7 +184,7 @@ serve(async (req) => {
           .eq('id', order.id);
 
         if (!updateError) {
-          console.log(`Marked payment as failed for ${order.customer_name} (${email})`);
+          console.log(`Marked payment as failed for order ${order.id}`);
           failedMarkedCount++;
         }
       }
@@ -201,7 +201,7 @@ serve(async (req) => {
       timestamp: new Date().toISOString(),
     };
 
-    console.log('Auto-approve result:', result);
+    console.log('Auto-approve finished');
 
     return new Response(
       JSON.stringify(result),

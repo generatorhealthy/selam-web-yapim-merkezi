@@ -159,7 +159,7 @@ const handler = async (req: Request): Promise<Response> => {
         }
       );
       const uploadText = await uploadResp.text();
-      console.log('Verimor announcement upload status:', uploadResp.status, 'body:', uploadText);
+      console.log('Verimor announcement upload status:', uploadResp.status);
       if (!uploadResp.ok) {
         throw new Error(`Verimor announcement upload error (${uploadResp.status}): ${uploadText}`);
       }
