@@ -49,7 +49,7 @@ export default function GrowthTarget() {
       if (error) throw error; return data as Stats;
     },
   });
-  useLiveRefresh(["automatic_orders"], () => refetch(), { enabled: isAdmin, intervalMs: 30000 });
+  useLiveRefresh(["specialists"], () => refetch(), { enabled: isAdmin, intervalMs: 30000 });
 
   const today = istanbulDay();
   const ym = today.slice(0, 7);
