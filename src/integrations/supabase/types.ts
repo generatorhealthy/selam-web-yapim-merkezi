@@ -10912,7 +10912,7 @@ export type Database = {
         Returns: undefined
       }
       restore_from_backup: {
-        Args: { p_backup_id: number; p_table_name: string }
+        Args: { p_backup_id: number; p_table_name?: string }
         Returns: undefined
       }
       restore_from_backup_impl: {
