@@ -40,7 +40,7 @@ function setup(options: { missingIdentity?: boolean; inactive?: boolean; claimEr
     },
   };
   let handler: Handler | undefined;
-  const source = new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync('security/remaining-2026-12-05/specialist-otp.candidate.ts', 'utf8').replace(/^import .*;$/gm, ''));
+  const source = new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync('supabase/functions/specialist-otp/index.ts', 'utf8').replace(/^import .*;$/gm, ''));
   new Function('serve', 'createClient', 'Deno', 'sendOtpSms', source)(
     (h: Handler) => { handler = h; }, () => client,
     { env: { get: () => 'synthetic' } }, () => { throw new Error('No provider calls allowed'); },
@@ -106,7 +106,7 @@ test('caller-editable profile email cannot inject a victim into send lookup', as
       return chain;
     },
   };
-  const source = new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync('security/remaining-2026-12-05/specialist-otp.candidate.ts', 'utf8').replace(/^import .*;$/gm, ''));
+  const source = new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync('supabase/functions/specialist-otp/index.ts', 'utf8').replace(/^import .*;$/gm, ''));
   new Function('serve', 'createClient', 'Deno', 'sendOtpSms', source)(
     (h: Handler) => { handler = h; }, () => client, { env: { get: () => 'synthetic' } }, () => { sent++; },
   );

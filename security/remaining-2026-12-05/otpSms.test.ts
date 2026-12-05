@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test';
-import { otpSmsPort } from './otpSms.candidate';
+import { otpSmsPort } from '../../supabase/functions/specialist-otp/otpSms';
 const config: Record<string, string> = { SUPABASE_URL: 'https://irnfwewabogveofwemvg.supabase.co', SUPABASE_ANON_KEY: 'synthetic-anon', CRON_SECRET: 'synthetic-internal' };
 const payload = ['05320000001', 'Doktorumol giris kodunuz: 123456 (5 dakika gecerli)'] as const;
 test('OTP adapter never forwards service-role caller credentials', async () => {

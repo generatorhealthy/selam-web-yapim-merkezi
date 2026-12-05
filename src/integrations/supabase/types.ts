@@ -9534,6 +9534,10 @@ export type Database = {
         Args: { p_token_hash: string; p_user_id: string }
         Returns: Json
       }
+      consume_specialist_otp: {
+        Args: { p_code: string; p_phone: string }
+        Returns: string
+      }
       create_full_database_backup: {
         Args: {
           p_backup_type?: string
@@ -9918,6 +9922,10 @@ export type Database = {
         Returns: boolean
       }
       is_user_approved: { Args: { user_id: string }; Returns: boolean }
+      issue_specialist_otp: {
+        Args: { p_code: string; p_phone: string; p_user_id: string }
+        Returns: boolean
+      }
       link_partner_user: {
         Args: { p_email: string; p_partner_id: string }
         Returns: boolean

@@ -1,3 +1,3 @@
 - Keep these integration candidates outside application/build imports and deployed functions until each live package receives approval; injected-port tests do not prove live or old-device acceptance.
-- OTP verification targets only the Auth user recorded on the challenge and consumes it conditionally before generating a link; mutable profile email is never query syntax or account authority.
+- Live OTP verification uses service-only issue/consume RPCs with per-phone transaction locks before generating links; mutable profile email is never query syntax or account authority, and actual-source tests do not certify real SMS acceptance.
 - Blog prerender sanitization requires a real DOMPurify adapter with DOM support; never replace it with regex or mark the production cleaner fixed before integration.

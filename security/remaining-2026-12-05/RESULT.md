@@ -1,7 +1,14 @@
 # Kalan güvenlik işleri — ilk hazırlık sonucu
 
 ## Durum
-**Canlıya uygulanmadı; bütün açıklar giderilmiş değildir.** Ana plan onayı hazırlık/test kapsamındadır; önceki paket başına canlı onay kuralı korunuyor.
+**SMS ile uzman girişi paketi ayrı onayla canlıya uygulandı; bütün açıklar giderilmiş değildir.** Blog ve diğer paketler henüz canlıya uygulanmadı; paket başına onay kuralı korunuyor.
+
+### SMS paketinin canlı doğrulaması
+- `issue_specialist_otp` / `consume_specialist_otp` migration'ı başarılı. Canlı metadata'da anon ve authenticated çalıştırma yetkisi false, service_role true; sabit search_path doğrulandı. otp_codes mevcut RLS/panel/saat kuralları değiştirilmedi.
+- `specialist-otp` gerçek handler ve `otpSms.ts` birlikte dağıtıldı. 14 test artık canlı kaynak dosyalarını enjekte edilen portlarla çalıştırır; 11 SQL kontrol grubu tekrar geçti.
+- Canlı malformed send çağrısı 400, `Geçersiz istek` döndü; kod veya mesaj üretilmedi. Son derleme başarılı. Başarılı gerçek SMS ve oturum kabulü **doğrulanmadı**; müşteri testi yapılmadı.
+- 164 önceki veritabanı danışmanı bildirimi migration tarafından oluşturulmadı; bu paket onları kapatmış sayılmaz.
+- Sonraki blog adapter adayı 43 sentetik içerikle Node + ortamda kurulu Chromium üzerinden geçti. Node paketinin kendi browser executable'ı sandbox'ta bulunmadığından ilk doğrudan Node denemesi başlayamadı; yerel wrapper kurulu Python Chromium'a yalnız localhost üzerinden bağlanarak aynı gerçek adapter testini çalıştırdı. CI browser kurulumu/yayını ayrı kabul gerektirir.
 
 ## Doğrulanan kritik kaynaklar
 - `specialist-otp`: değiştirilebilir profil e-postasının ham `.or()` sorgusuna katılması ve doğrulamada kayıtlı OTP `user_id` yerine telefonla yeniden hesap çözülmesi güncel kaynakta mevcut.
@@ -20,10 +27,10 @@
 - `python3 .../blog_html_test.py`: **5 test geçti**, gerçek Chromium ve projedeki DOMPurify; tüm dış istekler engellendi. Çift/tek/tırnaksız event, javascript entity/control karakterleri, script/SVG/iframe/object, biçim koruma ve eksik sanitizer reddi sınandı.
 - Mevcut yayın koruma testleri: retained-release **3 test**, deploy-deadlines **2 test** geçti. Bu testler GitHub'ın canlıda tamamlandığı anlamına gelmez; görüntüdeki eski iş yeni süre sınırlarını alamaz.
 - Canlı metadata: otp_codes gerekli sütun/default/nullability şeması yalnız SELECT ile doğrulandı. CRON_SECRET'in yapılandırıldığı yalnız ad listesinden doğrulandı; hiçbir sır değeri alınmadı.
-- Son gözlenen derleme başarılı. Uygulama/deploy dizinlerine hiçbir aday import edilmedi.
+- Son gözlenen derleme başarılı. Yalnız ayrı onaylı OTP handler/transport canlı dizine entegre edildi; diğer adaylar halen dışarıda.
 
 ## Canlı kabul ve geri dönüş
-İlk OTP paketi için migration + SMS adapter + handler birlikte ve ayrı açık onayla uygulanmalı. Mevcut eski kodlar 5 dakika içinde sona erer; yeni doğrulama eski OTP'de kayıtlı user_id varsa bunu kullanır, kimliksiz legacy kod için yeni kod gerekir. Gerçek SMS, Auth oturumu, recovery/telefon değişikliği ve eski müşteri yolu burada doğrulanmadı. Sorunda açık ham e-posta sorgusuna dönülmez: OTP yolu kontrollü geçici kapatılır, e-posta/parola girişi korunur; geçmiş kayıtlar geri yüklenmez veya silinmez.
+İlk OTP migration + SMS adapter + handler birlikte ve ayrı açık onayla uygulandı. Mevcut eski kodlar 5 dakika içinde sona erer; yeni doğrulama eski OTP'de kayıtlı user_id varsa bunu kullanır, kimliksiz legacy kod için yeni kod gerekir. Gerçek SMS, Auth oturumu, recovery/telefon değişikliği ve eski müşteri yolu burada doğrulanmadı. Sorunda açık ham e-posta sorgusuna dönülmez: OTP yolu kontrollü geçici kapatılır, e-posta/parola girişi korunur; geçmiş kayıtlar geri yüklenmez veya silinmez.
 
 ## Henüz yapılmayanlar / engeller
 Garanti sahiplik/imza/tutar/atomik mutabakat, havale/fatura yetki ve tekillik, panel/RPC/yedek kapıları, iletişim alıcı/içerik yetkileri, analitik/RLS/özel dosya geçişi, sağlık/eski mobil, bağımlılık/CSP/source map ve son tarama açık kalır. Her canlı paket ayrıca onaylanmalı. Sağlık için onaylı belgeler/eski cihaz; banka için doğrulanmış protokol; gerçek kabul için yetkili hesap/cihaz gerekir. GitHub/Hostinger ve dış sağlayıcı paneli anahtar/talimatları bu ortamdan doğrulanmadı.

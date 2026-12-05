@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { sendOtpSms } from "./otpSms.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -14,8 +15,12 @@ serve(async (req) => {
   try {
     const { action, phone, code } = await req.json();
     
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!supabaseUrl || !serviceRoleKey) throw new Error('Configuration missing');
+    if (!['send', 'verify'].includes(action) || typeof phone !== 'string' || !/^(?:\+?90|0)?5\d{9}$/.test(phone.replace(/\s/g, ''))) {
+      return new Response(JSON.stringify({ success: false, error: 'Geçersiz istek' }), { status: 400, headers: corsHeaders });
+    }
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     if (action === 'send') {
@@ -66,7 +71,7 @@ serve(async (req) => {
             const { data: specData } = await supabase
               .from('specialists')
               .select('email, user_id')
-              .or(`user_id.eq.${data[0].user_id},email.eq.${data[0].email}`)
+              .eq('user_id', data[0].user_id)
               .eq('is_active', true)
               .limit(1);
 
@@ -107,69 +112,26 @@ serve(async (req) => {
         }
       }
 
-      if (!specialistEmail) {
-        return new Response(JSON.stringify({ success: false, error: 'Bu telefon numarası ile kayıtlı bir uzman bulunamadı.' }), {
-          status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
-      }
-
-      // If no user_id on specialist, find from auth by email
+      // Mutable profile email never determines an Auth account.
       if (!specialistUserId) {
-        const { data: authUsers } = await supabase.auth.admin.listUsers();
-        const foundUser = authUsers?.users?.find(u => u.email === specialistEmail);
-        if (foundUser) specialistUserId = foundUser.id;
+        return new Response(JSON.stringify({ success: false, error: 'Hesap doğrulanamadı' }), { status: 200, headers: corsHeaders });
       }
-
-      if (!specialistUserId) {
-        return new Response(JSON.stringify({ success: false, error: 'Uzman hesabı bulunamadı. Lütfen admin ile iletişime geçin.' }), {
-          status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
+      const { data: authData, error: authError } = await supabase.auth.admin.getUserById(specialistUserId);
+      if (authError || !authData?.user?.email || authData.user.id !== specialistUserId) {
+        return new Response(JSON.stringify({ success: false, error: 'Hesap doğrulanamadı' }), { status: 200, headers: corsHeaders });
       }
-
-      // Clean expired OTPs
-      await supabase.from('otp_codes').delete().lt('expires_at', new Date().toISOString());
-
-      // Rate limit: max 3 OTPs per phone in 10 min
-      const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-      const { data: recentOtps } = await supabase
-        .from('otp_codes')
-        .select('id')
-        .eq('phone', cleaned)
-        .gte('created_at', tenMinAgo);
-
-      if (recentOtps && recentOtps.length >= 3) {
-        return new Response(JSON.stringify({ success: false, error: 'Çok fazla deneme. 10 dakika bekleyin.' }), {
-          status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
-      }
-
-      // Generate 6-digit OTP
+      // Atomic server budget: max 3 challenges per 10 minutes, same phone lock as consumption.
       const otpCode = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
-
-      // Save OTP
-      await supabase.from('otp_codes').insert({
-        phone: cleaned,
-        code: otpCode,
-        user_id: specialistUserId,
-        expires_at: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+      const { data: issued, error: issueError } = await supabase.rpc('issue_specialist_otp', {
+        p_phone: cleaned, p_user_id: specialistUserId, p_code: otpCode,
       });
+      if (issueError || issued !== true) return new Response(JSON.stringify({ success: false, error: 'Kod gönderilemedi. Bir süre sonra tekrar deneyin.' }), { status: 200, headers: corsHeaders });
 
-      // Send SMS via existing function
+      // Send SMS via injected server transport; never pass service role as caller token
       const smsPhone = '0' + cleaned.substring(2);
       const smsMessage = `Doktorumol giris kodunuz: ${otpCode} (5 dakika gecerli)`;
 
-      // Call SMS function internally
-      const smsResponse = await fetch(`${supabaseUrl}/functions/v1/send-sms-via-static-proxy`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${serviceRoleKey}`,
-        },
-        body: JSON.stringify({ phone: smsPhone, message: smsMessage }),
-      });
-
-      const smsResult = await smsResponse.text();
-      console.log('SMS result:', smsResult);
+      await sendOtpSms(smsPhone, smsMessage);
 
       return new Response(JSON.stringify({ success: true, message: 'OTP gönderildi' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -182,108 +144,14 @@ serve(async (req) => {
       if (cleaned.startsWith('0')) cleaned = '9' + cleaned;
       if (!cleaned.startsWith('90')) cleaned = '90' + cleaned;
 
-      // Find the latest active OTP for this phone (never search by code — that allows guessing)
-      const { data: otpData } = await supabase
-        .from('otp_codes')
-        .select('*')
-        .eq('phone', cleaned)
-        .eq('is_used', false)
-        .gte('expires_at', new Date().toISOString())
-        .order('created_at', { ascending: false })
-        .limit(1);
-
-      const otp = otpData?.[0];
-      const MAX_ATTEMPTS = 5;
-      if (!otp || (otp.failed_attempts ?? 0) >= MAX_ATTEMPTS) {
-        if (otp) await supabase.from('otp_codes').update({ is_used: true }).eq('id', otp.id);
-        return new Response(JSON.stringify({ success: false, error: 'Geçersiz veya süresi dolmuş kod. Yeni kod isteyin.' }), {
-          status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
-      }
-
-      if (String(code ?? '').trim() !== String(otp.code)) {
-        const attempts = (otp.failed_attempts ?? 0) + 1;
-        await supabase.from('otp_codes')
-          .update({ failed_attempts: attempts, is_used: attempts >= MAX_ATTEMPTS })
-          .eq('id', otp.id);
-        return new Response(JSON.stringify({ success: false, error: attempts >= MAX_ATTEMPTS ? 'Çok fazla hatalı deneme. Yeni kod isteyin.' : 'Geçersiz veya süresi dolmuş kod' }), {
-          status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
-      }
-
-      // Mark OTP as used
-      await supabase.from('otp_codes').update({ is_used: true }).eq('id', otp.id);
-
-      // Find user email from specialist or automatic_orders
-      const phoneVariants2 = [cleaned, '+' + cleaned, '0' + cleaned.substring(2), cleaned.substring(2)];
-      let userEmail = '';
-      
-      for (const variant of phoneVariants2) {
-        const { data } = await supabase
-          .from('specialists')
-          .select('email')
-          .eq('phone', variant)
-          .eq('is_active', true)
-          .limit(1);
-        if (data && data.length > 0 && data[0].email) {
-          userEmail = data[0].email;
-          break;
-        }
-      }
-
-      // If not found, check user_profiles
-      if (!userEmail) {
-        for (const variant of phoneVariants2) {
-          const { data } = await supabase
-            .from('user_profiles')
-            .select('user_id, email')
-            .eq('phone', variant)
-            .limit(1);
-          if (data && data.length > 0 && data[0].email) {
-            const { data: specData } = await supabase
-              .from('specialists')
-              .select('email')
-              .or(`user_id.eq.${data[0].user_id},email.eq.${data[0].email}`)
-              .eq('is_active', true)
-              .limit(1);
-            if (specData && specData.length > 0) {
-              userEmail = specData[0].email;
-              break;
-            }
-          }
-        }
-      }
-
-      // If not found, check automatic_orders
-      if (!userEmail) {
-        for (const variant of phoneVariants2) {
-          const { data } = await supabase
-            .from('automatic_orders')
-            .select('customer_email')
-            .eq('customer_phone', variant)
-            .eq('is_active', true)
-            .limit(1);
-          if (data && data.length > 0 && data[0].customer_email) {
-            // Verify specialist exists
-            const { data: specData } = await supabase
-              .from('specialists')
-              .select('email')
-              .eq('email', data[0].customer_email)
-              .eq('is_active', true)
-              .limit(1);
-            if (specData && specData.length > 0) {
-              userEmail = specData[0].email;
-              break;
-            }
-          }
-        }
-      }
-
-      if (!userEmail) {
-        return new Response(JSON.stringify({ success: false, error: 'Uzman bulunamadı' }), {
-          status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
-      }
+      // Server locks the challenge, counts wrong attempts, and consumes once.
+      const { data: boundUserId, error: consumeError } = await supabase.rpc('consume_specialist_otp', {
+        p_phone: cleaned, p_code: String(code ?? '').trim(),
+      });
+      if (consumeError || typeof boundUserId !== 'string') return new Response(JSON.stringify({ success: false, error: 'Geçersiz veya süresi dolmuş kod' }), { status: 200, headers: corsHeaders });
+      const { data: authData, error: authError } = await supabase.auth.admin.getUserById(boundUserId);
+      if (authError || authData?.user?.id !== boundUserId || !authData.user.email) return new Response(JSON.stringify({ success: false, error: 'Hesap doğrulanamadı' }), { status: 200, headers: corsHeaders });
+      const userEmail = authData.user.email;
 
       // Generate magic link for the user
       const { data: magicData, error: magicError } = await supabase.auth.admin.generateLink({
@@ -292,7 +160,7 @@ serve(async (req) => {
       });
 
       if (magicError || !magicData) {
-        console.error('Magic link error:', magicError);
+        console.error('Magic link generation failed');
         return new Response(JSON.stringify({ success: false, error: 'Oturum oluşturulamadı' }), {
           status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
         });
@@ -317,8 +185,8 @@ serve(async (req) => {
     }
 
   } catch (error) {
-    console.error('OTP error:', error);
-    return new Response(JSON.stringify({ error: error.message }), {
+    console.error('OTP operation failed');
+    return new Response(JSON.stringify({ error: 'İşlem tamamlanamadı' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
   }

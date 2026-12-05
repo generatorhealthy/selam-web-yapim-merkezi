@@ -1,0 +1,3 @@
+- Issue and consume login challenges through service-only atomic RPCs; never infer an account from editable profile email or re-resolve verification by phone.
+- SMS calls use the project anon key plus server cron authority, never a service-role caller token; provider uncertainty fails without blind retry.
+- Regression tests exercise this deployed handler with injected ports under security/remaining-2026-12-05; synthetic sessions never certify real SMS or legacy-device acceptance.
