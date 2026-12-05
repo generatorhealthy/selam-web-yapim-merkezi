@@ -7,7 +7,7 @@ export default function SpecialistQuestionsPanel({ specialistId }: { specialistI
   const { data = [], isLoading } = useQuery({
     queryKey: ["my-questions", specialistId],
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("specialist_questions").select("id,asker_name,asker_phone,question,created_at").eq("specialist_id", specialistId).eq("status", "approved").order("created_at", { ascending: false });
+      const { data, error } = await (supabase as any).from("specialist_questions").select("id,asker_name,question,created_at").eq("specialist_id", specialistId).eq("status", "approved").order("created_at", { ascending: false });
       if (error) throw error; return data as any[];
     },
   });
@@ -18,7 +18,7 @@ export default function SpecialistQuestionsPanel({ specialistId }: { specialistI
       {!isLoading && data.length === 0 && <p className="text-gray-500">Henüz onaylanmış soru yok.</p>}
       {data.map(q => (
         <div key={q.id} className="rounded-2xl border bg-white p-5">
-          <div className="text-sm text-gray-600"><b>{maskAskerName(q.asker_name)}</b> · <a className="underline" href={`tel:+${q.asker_phone}`}>{q.asker_phone}</a> · {new Date(q.created_at).toLocaleString("tr-TR")}</div>
+          <div className="text-sm text-gray-600"><b>{maskAskerName(q.asker_name)}</b> · {new Date(q.created_at).toLocaleString("tr-TR")}</div>
           <p className="mt-2 whitespace-pre-wrap">{q.question}</p>
         </div>
       ))}

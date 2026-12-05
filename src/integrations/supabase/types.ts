@@ -8926,7 +8926,7 @@ export type Database = {
       specialist_questions: {
         Row: {
           asker_name: string
-          asker_phone: string
+          asker_phone_hash: string | null
           created_at: string
           id: string
           question: string
@@ -8938,7 +8938,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           asker_name: string
-          asker_phone: string
+          asker_phone_hash?: string | null
           created_at?: string
           id?: string
           question: string
@@ -8949,7 +8949,7 @@ export type Database = {
         }
         Update: {
           asker_name?: string
-          asker_phone?: string
+          asker_phone_hash?: string | null
           created_at?: string
           id?: string
           question?: string

@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { maskAskerName } from "@/lib/askerMask";
 
-type Q = { id: string; asker_name: string; asker_phone: string; question: string; status: string; created_at: string; specialists: { name: string } | null };
+type Q = { id: string; asker_name: string; question: string; status: string; created_at: string; specialists: { name: string } | null };
 const LABEL: Record<string, string> = { pending: "Bekliyor", approved: "Onaylandı", rejected: "Reddedildi" };
 
 export default function QuestionApprovals() {
@@ -16,7 +16,7 @@ export default function QuestionApprovals() {
   const { data = [], isLoading } = useQuery({
     queryKey: ["specialist-questions"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("specialist_questions").select("id,asker_name,asker_phone,question,status,created_at,specialists(name)").order("created_at", { ascending: false }).limit(200);
+      const { data, error } = await (supabase as any).from("specialist_questions").select("id,asker_name,question,status,created_at,specialists(name)").order("created_at", { ascending: false }).limit(200);
       if (error) throw error; return data as Q[];
     },
   });
@@ -39,7 +39,7 @@ export default function QuestionApprovals() {
         {data.map(q => (
           <div key={q.id} className="rounded-2xl border bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-sm"><b>{maskAskerName(q.asker_name)}</b> · {q.asker_phone} → <b>{q.specialists?.name || "—"}</b> · {new Date(q.created_at).toLocaleString("tr-TR")}</div>
+              <div className="text-sm"><b>{maskAskerName(q.asker_name)}</b> → <b>{q.specialists?.name || "—"}</b> · {new Date(q.created_at).toLocaleString("tr-TR")}</div>
               <Badge variant={q.status === "pending" ? "secondary" : q.status === "approved" ? "default" : "destructive"}>{LABEL[q.status] || q.status}</Badge>
             </div>
             <p className="mt-3 whitespace-pre-wrap text-gray-800">{q.question}</p>
