@@ -1,3 +1,4 @@
+import { createCheckoutToken, sha256Hex } from "@/lib/checkoutToken";
 import "@/components/home/home.css";
 import { isValidTcNo, addressProblem } from "@/lib/billingValidation";
 import { useState, useEffect, useRef } from "react";
@@ -232,7 +233,14 @@ const Checkout = ({ fixedPackage }: { fixedPackage?: string } = {}) => {
         async () => {
           if (paymentMethod === 'credit_card') {
             const orderId = JSON.parse(localStorage.getItem('lastOrder') || '{}').id;
-            const { data, error } = await supabase.functions.invoke('garanti-payment', { body: { action: 'start', orderId } });
+            // One-time secret bound to this order; the server only accepts a card start from whoever created the order.
+            const checkoutToken = createCheckoutToken();
+            const { data: bound } = await supabase.rpc('register_garanti_checkout', { _order_id: orderId, _token_hash: await sha256Hex(checkoutToken) });
+            if (!bound) {
+              toast({ title: "Ödeme sayfası açılamadı", description: "Ödeme oturumu oluşturulamadı. Lütfen sayfayı yenileyip yeniden deneyin.", variant: "destructive" });
+              return;
+            }
+            const { data, error } = await supabase.functions.invoke('garanti-payment', { body: { action: 'start', orderId, checkoutToken } });
             if (error || !data?.action || !data?.fields) {
               toast({ title: "Ödeme sayfası açılamadı", description: await paymentErrorMessage(data, error), variant: "destructive" });
               return;

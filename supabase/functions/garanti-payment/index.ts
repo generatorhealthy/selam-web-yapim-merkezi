@@ -49,6 +49,19 @@ async function xml(type: XmlReq["type"], orderId: string, amountKurus: string, i
   return await res.text();
 }
 
+/** Exact (case-insensitive) e-mail match: ilike wildcards in an address must not widen the lookup to other customers. */
+const exactEmail = (e: string) => String(e).replace(/[\\%_]/g, (m) => "\\" + m);
+const sha256 = async (t: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, "0")).join("");
+
+/** Public card start: the caller must hold the one-time checkout secret bound to this order when it was created. */
+async function publicStart(orderId: string, token: unknown, req: Request) {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{32,128}$/.test(token)) return json({ error: "Ödeme oturumu doğrulanamadı" }, 403);
+  const { data: t } = await db.from("garanti_checkout_tokens").select("token_hash,created_at").eq("order_id", orderId).maybeSingle();
+  if (!t || t.token_hash !== await sha256(token) || Date.now() - new Date(t.created_at).getTime() > 2 * 3600_000)
+    return json({ error: "Ödeme oturumu doğrulanamadı" }, 403);
+  return start(orderId, req, null);
+}
+
 async function start(orderId: string, req: Request, adminId: string | null, totalPayments = CFG.totalPayments) {
   const { data: s } = await db.from("garanti_settings").select("enabled").maybeSingle();
   if (!s?.enabled) return json({ error: "Garanti BBVA ödemesi henüz aktif değil" }, 403); // real 7.500 TL test stays locked until activation
@@ -78,7 +91,7 @@ async function start(orderId: string, req: Request, adminId: string | null, tota
 
 /** Pending order for the month a card charge missed, created from the subscription's first order when the monthly cron made none. */
 async function missedMonthOrder(email: string) {
-  const { data: subs } = await db.from("garanti_subscriptions").select("*").ilike("customer_email", email).eq("is_test", false).eq("status", "paid").not("missed_charge_for", "is", null).limit(1);
+  const { data: subs } = await db.from("garanti_subscriptions").select("*").ilike("customer_email", exactEmail(email)).eq("is_test", false).eq("status", "paid").not("missed_charge_for", "is", null).limit(1);
   const s = subs?.[0];
   if (!s?.order_id) return null;
   const { data: first } = await db.from("orders").select("*").eq("id", s.order_id).maybeSingle();
@@ -96,12 +109,12 @@ async function switchCard(req: Request) {
   const { data: u } = token ? await db.auth.getUser(token) : { data: { user: null } };
   const email = u?.user?.email?.toLowerCase().trim();
   if (!email) return json({ error: "Oturum doğrulanamadı" }, 401);
-  const { data: pend } = await db.from("orders").select("id,subscription_month,amount").ilike("customer_email", email).eq("status", "pending")
+  const { data: pend } = await db.from("orders").select("id,subscription_month,amount").ilike("customer_email", exactEmail(email)).eq("status", "pending")
     .is("deleted_at", null).order("created_at", { ascending: false }).limit(1);
   let o = pend?.[0];
   if (!o) o = await missedMonthOrder(email) ?? undefined;
   if (!o) return json({ error: "Şu an bekleyen ödemeniz yok. Bir sonraki ödeme döneminiz geldiğinde kredi kartına geçebilirsiniz." }, 409);
-  const { data: active } = await db.from("garanti_subscriptions").select("id,missed_charge_for").ilike("customer_email", email).eq("is_test", false).eq("status", "paid").limit(1);
+  const { data: active } = await db.from("garanti_subscriptions").select("id,missed_charge_for").ilike("customer_email", exactEmail(email)).eq("is_test", false).eq("status", "paid").limit(1);
   // A missed monthly charge lets the specialist give a new card; the old instruction is replaced once the new first charge succeeds.
   if (active?.length && !active[0].missed_charge_for) return json({ error: "Kartınızla otomatik ödeme talimatınız zaten aktif." }, 409);
   const total = remainingPayments(Number(o.subscription_month || 1));
@@ -144,7 +157,7 @@ async function callback(req: Request) {
   if (s.order_id) await db.from("orders").update({ status: "approved", payment_status: "paid", payment_method: "credit_card", approved_at: now(), payment_transaction_id: oid }).eq("id", s.order_id).eq("status", "pending");
   if (s.customer_email && !s.is_test) await db.from("garanti_subscriptions").update({ status: "replaced", replaced_by: s.id, recurring_status: "cancel_needed",
     recurring_cancel_note: "Kart değiştirildi: eski talimatı Garanti panelinden iptal edin", updated_at: now() })
-    .ilike("customer_email", s.customer_email).eq("is_test", false).eq("status", "paid").neq("id", s.id).not("missed_charge_for", "is", null);
+    .ilike("customer_email", exactEmail(s.customer_email)).eq("is_test", false).eq("status", "paid").neq("id", s.id).not("missed_charge_for", "is", null);
   return go("ok");
 }
 
@@ -157,7 +170,7 @@ async function settleMonths(s: any, from: number, to: number) {
     const ref = `${s.bank_order_id}-${k}`;
     const { data: done } = await db.from("orders").select("id").eq("payment_transaction_id", ref).limit(1);
     if (done?.length) continue;
-    const { data: pend } = await db.from("orders").select("id").ilike("customer_email", first.customer_email).eq("status", "pending").is("deleted_at", null)
+    const { data: pend } = await db.from("orders").select("id").ilike("customer_email", exactEmail(first.customer_email)).eq("status", "pending").is("deleted_at", null)
       .eq("subscription_month", month).limit(1);
     if (pend?.[0]) { await db.from("orders").update({ status: "approved", payment_status: "paid", payment_method: "credit_card", approved_at: now(), payment_transaction_id: ref }).eq("id", pend[0].id).eq("status", "pending"); continue; }
     const { id: _i, created_at: _c, updated_at: _u, package_features: _p, invoice_number: _n, invoice_sent: _s, approved_by: _b, ...copy } = first as any;
@@ -184,7 +197,7 @@ async function myStatus(req: Request) {
   const { data: u } = token ? await db.auth.getUser(token) : { data: { user: null } };
   const email = u?.user?.email?.toLowerCase().trim();
   if (!email) return json({ error: "Oturum doğrulanamadı" }, 401);
-  const { data } = await db.from("garanti_subscriptions").select("missed_charge_for,monthly_amount").ilike("customer_email", email).eq("is_test", false).eq("status", "paid")
+  const { data } = await db.from("garanti_subscriptions").select("missed_charge_for,monthly_amount").ilike("customer_email", exactEmail(email)).eq("is_test", false).eq("status", "paid")
     .not("missed_charge_for", "is", null).limit(1);
   return json({ missed: !!data?.length, missedFor: data?.[0]?.missed_charge_for ?? null, amount: data?.[0]?.monthly_amount ?? null });
 }
@@ -221,7 +234,7 @@ async function reconcile(s: any, ip: string) {
 }
 
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("start"), orderId: z.string().uuid() }),
+  z.object({ action: z.literal("start"), orderId: z.string().uuid(), checkoutToken: z.string().regex(/^[A-Za-z0-9_-]{32,128}$/) }),
   z.object({ action: z.literal("settings"), enabled: z.boolean().optional(), package_providers: z.record(z.enum(["garanti", "bank_transfer"])).optional() }),
   z.object({ action: z.literal("start_control"), amount: z.literal(1), provUser: z.enum(["PROVAUT", "PROVOOS"]), confirm: z.literal(true),
     bankApprovalNote: z.string().trim().min(5).max(300) }),
@@ -262,7 +275,7 @@ Deno.serve(async (req) => {
     return switchCard(req);
   }
   const adminId = await isAdmin(req);
-  if (b.action === "start") return start(b.orderId, req, adminId);
+  if (b.action === "start") return publicStart(b.orderId, b.checkoutToken, req);
   if (!adminId) return json({ error: "Yetkisiz" }, 403);
 
   if (b.action === "settings") {

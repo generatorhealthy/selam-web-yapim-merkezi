@@ -5296,6 +5296,33 @@ export type Database = {
         }
         Relationships: []
       }
+      garanti_checkout_tokens: {
+        Row: {
+          created_at: string
+          order_id: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          order_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          order_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garanti_checkout_tokens_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       garanti_control_payments: {
         Row: {
           amount: number
@@ -10885,6 +10912,10 @@ export type Database = {
         Returns: undefined
       }
       reels_sync_jobs: { Args: { p_baseline?: boolean }; Returns: number }
+      register_garanti_checkout: {
+        Args: { _order_id: string; _token_hash: string }
+        Returns: boolean
+      }
       register_partner_referral:
         | {
             Args: {
