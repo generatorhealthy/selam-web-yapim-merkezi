@@ -1,6 +1,7 @@
 # 5 Aralık 2026 — Kalan tüm güvenlik işleri
 - [x] Önceki denetim ve güncel kayıtlı tarama/Project monitoring envanteri karşılaştırıldı; tarama kaydı tek başına güncel açık kanıtı sayılmaz.
-- [ ] Hesap erişimi ve blog içerik güvenliği: kaynak doğrulama, sentetik test, ayrı canlı paket onayı.
+- [x] İlk hesap/blog adayları ve SMS aktarım testi hazır: 14 Bun testi, 5 tarayıcı testi, 11 sentetik SQL kontrol grubu geçti; otp_codes şeması salt okunur doğrulandı.
+- [ ] İlk OTP canlı paketi: ayrı onay, SMS adapter entegrasyonu, yayın ve gerçek hesap/eski müşteri kabulü; blog DOM adapter entegrasyonu ayrıca bekliyor.
 - [ ] Garanti sahiplik, imza, tutar, atomik mutabakat ve ödeme dönüş/retry kabulü: ayrı canlı paket onayı ve banka protokol kanıtı.
 - [ ] Havale/BirFatura, panel RPC/yedek, iletişim, analitik, RLS/özel dosya paketleri: her paket için doğrulama ve ayrı canlı onay.
 - [ ] Sağlık ve eski mobil geçişi: onaylı belgeler, doğrulanmış kişi/işlem ve eski cihaz kabulü bekleniyor.

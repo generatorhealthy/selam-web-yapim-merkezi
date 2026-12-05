@@ -1,27 +1,23 @@
-# Kalan güvenlik işlerinin tamamlanması
+# İlk canlı güvenlik paketi: SMS ile uzman girişi
 
-## Amaç ve mevcut durum
-Ödeme, kayıt, uzman paneli ve personelin günlük işlerini koruyarak kalan güvenlik bulgularını tek tek doğrulamak ve gidermek.
+## Onay kapsamı
+Yalnız SMS ile uzman girişinin hesap eşleştirme ve tek kullanımlık kod güvenliği canlıya uygulanacak. Blog, Garanti, sağlık ve diğer güvenlik paketleri bu onayla yayımlanmayacak.
 
-İyzico/Hoppa aktif yollarının kaldırılması, Garanti iadesinin kapatılması ve iki personel mali yetkisi düzeltmesi daha önce uygulandı; bunlar yeniden açılmayacak. Son kayıtlı tarama 5 kritik ve 77 uyarı kaydı, ayrı veritabanı taraması 3 uyarı, Project monitoring ise 5 işlevsel bulgu içeriyor. Bu kayıtlar yinelenen veya eski kaynaklara ait olabilir; sayılar benzersiz ve doğrulanmış güncel açık sayısı değildir. Önceki 164 veritabanı danışmanı bildirimi de ayrı yeniden kontrol edilecek.
+## Değişiklik
+- Değiştirilebilir profil e-postası ham arama sorgusuna katılmayacak; profil yalnız kendi uzman hesabıyla eşleşecek.
+- Doğrulamada telefonla yeni hesap aramak yerine SMS kodunda kayıtlı hesabın kimliği kullanılacak; giriş e-postası Auth sisteminden okunacak.
+- Tek işlemle kilitlenen kod verme/doğrulama işlevleri: 10 dakikada en fazla 3 kod, 5 yanlış deneme, 5 dakika geçerlilik ve tek kullanım. Eşzamanlı çağrılar sınırı aşamayacak.
+- SMS aktarımı mevcut servise, proje anahtarı + sunucu gizli yetkisiyle yapılacak; service-role anahtarı çağıran token olarak aktarılmayacak. Başarısız veya belirsiz teslim başarılı sayılmayacak ve kör tekrar yapılmayacak.
+- Mevcut uzman/müşteri telefon eşleştirmesi, e-posta/parola girişi ve yanıt biçimi korunacak. Kimliği eksik eski kod yeniden istenecek. Sipariş, ödeme, üyelik, personel saatleri, Authenticator ve geçmiş kayıtlar değişmeyecek.
 
-## Uygulama sırası
-1. **Hesap erişimi ve blog güvenliği:** Başka uzman hesabına giriş ve telefonla parola değiştirme iddialarını güncel kaynakta doğrula; doğrulanmış kimliğe bağlı erişim uygula. Bloglarda zararlı içerik çalıştırılmasını engelle; mevcut yazıların görüntüsü, tikli listeler ve SEO korunsun.
-2. **Garanti BBVA:** Sipariş sahibini veya güvenli satın alma yetkisini doğrula; tutarı ve kalan ayları sunucudan al. Banka dönüşünün imzalı alanlarını, tutar/para birimi/sipariş bağını doğrula. Eksik kanıtı başarılı sayma; banka protokolü doğrulanmadan tahmini zorunlu alanlarla çalışan ödemeyi kesme. Tahsilat, sipariş ve üyelik güncellemelerini tekil ve atomik hale getir. Tekrar ödeme, bekleyen abonelik ve kart değiştirme dönüş ekranı bulgularını doğrula.
-3. **Havale ve BirFatura:** Ekran ve sunucu yetkilerini aynı tut; güncel personel onayını kontrol et. Dekont/PDF yalnız sahibine veya yetkiliye açılsın. Fatura oluşturmayı tekil işlemle koru; sağlayıcı zaman aşımında kör tekrar yapma. Gerçek fatura kesmeden test et.
-4. **Divan paneli ve yedekler:** Hesap yönetimi, AI, banka ve ayrıcalıklı işlemlerde güncel rol/onay, personel saatleri ve Authenticator kapısını tutarlı uygula. Ayar okuma hatası yetki vermesin. Zamanlanmış güvenilir yedekleri koru; geri yükleme çalıştırmadan rol ve parametre testleri yap. Partner giriş bulgusunu da doğrula.
-5. **SMS, WhatsApp, e-posta, bildirim ve sosyal paylaşım:** Alıcı ve içerikleri ilgili sipariş/başvuru/yönlendirme/blog kaydından sunucuda çöz. İşleme özgü yetki ve tekil gönderim uygula. Serbest mesaj araçlarının meşru yönetici kullanımını ayrı doğrula; tüm araçları rastgele kapatma. Kişisel günlükleri azalt; gerçek kişiye deneme mesajı gönderme. Santral değişiklikleri yalnız boşta uygulanır; webhook için hat/erişim teyidi gerekir.
-6. **Veritabanı, analitik ve özel dosyalar:** Analitik oturum sahipliğini gizli yetkiyle bağla; eski atıfları yeniden yazma. Public uzman cevaplarından gereksiz Auth kimliğini kaldırırken profil/yorum/test eşlemelerini koru. Taslak soruları kısıtla. Tablo ve RPC izinlerini çağıran yollarıyla birlikte denetle; search_path/extension önerilerini bağımlılıklar ve yerel testlerle değerlendir. Özel video, Reels ve muhasebe erişimlerinin yetki kaldırılınca kapanmasını doğrula.
-7. **Sağlık ve eski mobil uyumluluğu:** Test sonuçlarını doğrulanmış kişi, işlem ve ayrı sağlık rızasına bağlayan mevcut adayları değerlendir. Onaylı belge ve eski cihaz kabulü olmadan yeni sağlık toplama/yayın açma veya eski INSERT yolunu körce kapatma. Geçmiş kayıtları yeni rıza kanıtı sayma.
-8. **Mobil, bağımlılık ve yayın:** Sözleşme/ödeme önbelleğini hesaba bağla ve çıkışta temizle. Mobil altbilgi bulgusunu doğrula. Source map erişimini kapat; CSP'yi önce rapor modunda sınayarak sıkılaştır. Bağımlılıkları uyumlu küçük gruplarla güncelle; zorla toplu güncelleme yok. GitHub'da takılan eski dosya hazırlığını incele; 14 günlük saklama ve FTP sırasını koru. Eksik hazırlıkla yayın başlamasın.
-9. **Kapanış:** Güncel güvenlik taraması, veritabanı danışmanı ve Project monitoring listesini yeniden kontrol et. Her kaydı doğrulanmış düzeltme, eski bulgu, yanlış pozitif veya engelli olarak kanıtıyla kaydet; sırf sayıyı azaltmak için uyarı gizleme. Son raporda yapılanlar, testler, canlı kabul sınırları ve dışarıda kalan işler bulunsun.
+## Yapılan testler
+14 giriş/SMS testi ve yerel sentetik PostgreSQL'de 11 kontrol grubu geçti; kod şeması canlıda yalnız okunarak doğrulandı. Gerçek kişiye SMS gönderilmedi; başarılı gerçek oturum veya eski cihaz kabulü henüz doğrulanmadı.
 
-## Canlı uygulama ve koruma sınırları
-- Bu planın onayı hazırlık ve yerel test çalışmalarını başlatır; önceki kuralınız gereği her canlı paket için etkisi, test sonucu ve geri alma yöntemiyle ayrı onay sunulur.
-- Geçmiş ödeme, abonelik, fatura, sözleşme, hukuki delil, test ve danışan kayıtları silinmez veya yeniden yazılmaz. Fiyatlar, 12 aylık taahhüt, havale ve Garanti korunur.
-- Yeni proje/branch açılmaz; tarihsel migrationlar yeniden çalıştırılmaz. Gerçek müşteriye test mesajı, arama, ödeme veya fatura gönderilmez.
-- GitHub/Hostinger ve banka/sağlayıcı panelindeki anahtarlar, webhooklar ve eski tahsilat talimatları dış erişim veya sizin teyidiniz olmadan tamamlandı sayılmaz.
-- Gerçek yönetici/uzman oturumu, banka ve eski cihaz kabulü yerel sentetik testten ayrı raporlanır. Hukuki yayın ve sağlık aktarım dayanağı teknik testle onaylanmış sayılmaz.
+## Canlı uygulama ve kontrol
+Onay sonrası aday SQL yalnız migration aracıyla uygulanacak; handler ve SMS adapter birlikte entegre edilip dağıtılacak. Canlı anonim doğrudan RPC erişiminin kapalı olduğu, ilgili işlevlerin varlığı ve deploy sonucu kontrol edilecek. Gerçek SMS/giriş kabulü sizin gerçek kullanım teyidinizle ayrıca kaydedilecek; test için müşteriye mesaj gönderilmeyecek.
 
-## Teknik doğrulama
-Her paket güncel etkin kaynak ve canlı salt okunur metadata ile karşılaştırılır. Gerçek işleyiciler dış taşıma bağlantıları yerine enjekte edilen sentetik portlarla; SQL izin, yarış ve tekillik kuralları izole yerel PostgreSQL ile sınanır. Onay sonrası canlı migration/Edge değişikliği ve salt okunur kabul ayrıca doğrulanır. Başarısız işlemde güvenlik kapıları gevşetilmez; doğrulanmış güvenli sürüm veya kapalı bekleme durumu kullanılır. Web/native yayın kabulü bağımsız izlenir.
+## Güvenli geri dönüş
+Bir sorun görülürse riskli eski hesap eşleştirmesi geri açılmayacak. SMS ile giriş kontrollü geçici kapatılıp e-posta/parola girişi korunacak; yeni kod işlemleri güvenli biçimde düzeltilecek. Veri silme, eski migrationları tekrar çalıştırma veya geçmiş mali/sağlık kayıtlarını geri yazma yok.
+
+## Sıradaki işler
+Blogların DOMPurify ile yayına hazırlanması, Garanti güvenliği, havale/fatura, panel ve veritabanı, iletişim, mobil/altyapı ve kapanış denetimi ana planda açık kalıyor; her biri ayrı canlı onayla ilerleyecek.
