@@ -24,6 +24,7 @@ import { approvedLegalPages } from "./legalPublication.mjs";
 import { staticLegalFiles } from "./legal-static-package.mjs";
 import { captureHomeOpening } from "./home-opening.mjs";
 import { releaseJson } from "./release-fetch.mjs";
+import { createBlogSanitizer } from "./blog-sanitizer.mjs";
 
 const SITE = "https://doktorumol.com.tr";
 const SUPABASE_URL = "https://irnfwewabogveofwemvg.supabase.co";
@@ -33,15 +34,6 @@ const esc = (s = "") =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const strip = (h = "") => String(h).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s);
-const cleanHtml = (h = "") =>
-  String(h)
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/\son\w+="[^"]*"/gi, "")
-    .replace(/<\/?(html|body|head)[^>]*>/gi, "")
-    // Yazının kendi H1'leri sayfanın tek H1'i ile çakışmasın
-    .replace(/<h1(\s[^>]*)?>/gi, "<h2>")
-    .replace(/<\/h1>/gi, "</h2>");
 const isTrue = (v) => v === true || v === "true" || v === "True";
 
 // Uygulamadaki createSpecialtySlug ile birebir aynı (src/utils/doctorUtils.ts)
@@ -451,6 +443,16 @@ async function main() {
   }
 
   // ---------- Blog yazıları ----------
+  // Every published row is sanitized before any blog page is written.
+  // Failure stops publication; the browser is closed even on malformed content.
+  const sanitizer = await createBlogSanitizer();
+  let cleanContents;
+  try {
+    cleanContents = await sanitizer.cleanMany(posts.map(p => p.content));
+    if (cleanContents.length !== posts.length) throw new Error("Eksik blog temizliği: yayın durduruldu");
+  } finally {
+    await sanitizer.close();
+  }
   const rel = relatedFor(posts);
   posts.forEach((p, i) => {
     const path = `/blog/${p.slug}`;
@@ -485,7 +487,7 @@ async function main() {
         ${p.author_name ? `<p>Yazar: ${esc(authorDisplayName(p.author_name))}</p>` : ""}
         ${date ? `<p><time datetime="${esc(date)}">${new Date(date).toLocaleDateString("tr-TR", { year: "numeric", month: "long", day: "numeric" })}</time></p>` : ""}
         ${p.featured_image ? `<img src="${esc(p.featured_image)}" alt="${esc(p.title)}" />` : ""}
-        ${cleanHtml(p.content)}
+        ${cleanContents[i]}
       </article>
       <aside>
         <h2>İlgili Yazılar</h2>

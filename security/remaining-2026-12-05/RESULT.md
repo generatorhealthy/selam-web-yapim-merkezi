@@ -1,7 +1,16 @@
 # Kalan güvenlik işleri — ilk hazırlık sonucu
 
 ## Durum
-**SMS ile uzman girişi paketi ayrı onayla canlıya uygulandı; bütün açıklar giderilmiş değildir.** Blog ve diğer paketler henüz canlıya uygulanmadı; paket başına onay kuralı korunuyor.
+**SMS ile uzman girişi paketi ayrı onayla canlıya uygulandı; blog temizliği ayrı onayla yayın kaynaklarına entegre edildi; bütün açıklar giderilmiş değildir.** Blogların yeni Hostinger yayını henüz doğrulanmadı; diğer canlı paketler için onay kuralı korunuyor.
+
+### Blog paketinin entegrasyon doğrulaması
+- `scripts/blog-html.mjs` / `blog-sanitizer.mjs`, gerçek `prerender-blog.mjs` akışına eklendi; eski regex temizleyici kaldırıldı. Tüm blog gövdeleri sayfalara yazılmadan önce gerçek DOMPurify ile 20'şer gruplarda temizlenir; hata halinde yayın durur ve tarayıcı kapanır.
+- 5 tarayıcı testi, 43 içerikli gerçek Node adapter testi ve **gerçek prerender akışında 60 sentetik blog/75 URL üretim testi** geçti. Dış veri portları enjekte edildi; gerçek müşteri veya DB yazısı yok. Tikli başlık/açıklama, tablo ve H1→H2 koruması test edildi.
+- 10 mevcut opening/deadline testi, 3 retained-release ve 3 verify-seo-release testi geçti. Sonuncunun test çıktısında “live acceptance” denmesi gerçek Hostinger kabulü değildir: test yerel sentetik HTTP fixture kullanır.
+- Sandbox Node browser binary sürümü bulunmadığından yerel test wrapper'ı mevcut Python Chromium'a localhost CDP üzerinden bağlandı; CI mevcut browser kurulum adımını kullanır. GitHub/Hostinger yayını ve tüm gerçek sitemap URL kabulü henüz doğrulanmadı.
+
+### Partner ek paketinin salt okunur bulgusu
+`partner_commission_payments` yönetim politikası ve `link_partner_user` RPC'si hala staff kabul ediyor; önceki partners/partner_referrals düzeltmesi bu iki yolu kapsamamış. Aday düzeltme ve 11 sentetik PostgreSQL kontrolü hazır; henüz uygulanmadı. Admin yönetimi, partnerin yalnız kendi ödeme kaydını görmesi, panel/saat kuralları korunur.
 
 ### SMS paketinin canlı doğrulaması
 - `issue_specialist_otp` / `consume_specialist_otp` migration'ı başarılı. Canlı metadata'da anon ve authenticated çalıştırma yetkisi false, service_role true; sabit search_path doğrulandı. otp_codes mevcut RLS/panel/saat kuralları değiştirilmedi.
@@ -27,7 +36,7 @@
 - `python3 .../blog_html_test.py`: **5 test geçti**, gerçek Chromium ve projedeki DOMPurify; tüm dış istekler engellendi. Çift/tek/tırnaksız event, javascript entity/control karakterleri, script/SVG/iframe/object, biçim koruma ve eksik sanitizer reddi sınandı.
 - Mevcut yayın koruma testleri: retained-release **3 test**, deploy-deadlines **2 test** geçti. Bu testler GitHub'ın canlıda tamamlandığı anlamına gelmez; görüntüdeki eski iş yeni süre sınırlarını alamaz.
 - Canlı metadata: otp_codes gerekli sütun/default/nullability şeması yalnız SELECT ile doğrulandı. CRON_SECRET'in yapılandırıldığı yalnız ad listesinden doğrulandı; hiçbir sır değeri alınmadı.
-- Son gözlenen derleme başarılı. Yalnız ayrı onaylı OTP handler/transport canlı dizine entegre edildi; diğer adaylar halen dışarıda.
+- Son gözlenen derleme başarılı. Ayrı onaylı OTP handler/transport ve blog build temizliği etkin kaynaklara entegre edildi; partner ve diğer adaylar halen dışarıda.
 
 ## Canlı kabul ve geri dönüş
 İlk OTP migration + SMS adapter + handler birlikte ve ayrı açık onayla uygulandı. Mevcut eski kodlar 5 dakika içinde sona erer; yeni doğrulama eski OTP'de kayıtlı user_id varsa bunu kullanır, kimliksiz legacy kod için yeni kod gerekir. Gerçek SMS, Auth oturumu, recovery/telefon değişikliği ve eski müşteri yolu burada doğrulanmadı. Sorunda açık ham e-posta sorgusuna dönülmez: OTP yolu kontrollü geçici kapatılır, e-posta/parola girişi korunur; geçmiş kayıtlar geri yüklenmez veya silinmez.

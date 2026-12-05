@@ -9,6 +9,6 @@ with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, args=['--remote-debugging-address=127.0.0.1', '--remote-debugging-port=9222'])
     try:
         env = dict(os.environ, BLOG_SANITIZER_TEST_CDP='http://127.0.0.1:9222')
-        subprocess.run(['node', '--test', 'security/remaining-2026-12-05/blog-adapter.test.mjs'], cwd=ROOT, env=env, check=True)
+        subprocess.run(['node', '--test', '--test-concurrency=1', 'security/remaining-2026-12-05/blog-adapter.test.mjs', 'security/remaining-2026-12-05/prerender.test.mjs'], cwd=ROOT, env=env, check=True)
     finally:
         browser.close()

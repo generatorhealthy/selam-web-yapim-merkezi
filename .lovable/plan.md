@@ -1,20 +1,21 @@
-# İkinci canlı güvenlik paketi: Blog yayın temizliği
+# Üçüncü canlı güvenlik paketi: Partner ek yetkileri
 
-## Kapsam
-Yalnız blog yazılarının yayına hazırlanan HTML'inin güvenlik temizliği değişecek; yazıların veritabanı içeriği silinmeyecek veya yeniden yazılmayacak. SMS giriş paketi zaten ayrı onayla canlıya uygulandı; diğer güvenlik işleri açık kalıyor.
+## Doğrulanan eksiklik
+Önceki partner düzeltmesi iki ana tabloyu koruyor; ancak partner komisyon ödeme kayıtlarını yönetme ve partner hesabını kullanıcıya bağlama işlemleri hâlâ personele açık. Bu iki ek yol güncel canlı kurallardan salt okunur doğrulandı.
 
-## Uygulanacak düzeltme
-- Yalnız çift tırnaklı zararlı alanları ayıklayan eski regex yerine projede zaten kullanılan DOMPurify ile gerçek DOM tabanlı temizleme kullanılacak.
-- Tek/çift/tırnaksız event alanları, script/iframe/object/SVG gibi aktif içerikler ve javascript bağlantıları temizlenecek.
-- Başlıklı tikli listeler, açıklamalar, tablolar, normal bağlantı/görseller ve mevcut biçimler korunacak. Yazıların kendi H1'i mevcut düzende H2'ye dönüştürülecek; sayfa başlığı, canonical, paylaşım görseli ve sitemap değişmeyecek.
-- Yayın hazırlığında zaten kurulan Chromium yalnız yerel boş sayfada temizleme için kullanılacak; dış istekler engellenecek. Yazılar 20'şer gruplarla işlenecek, tarayıcı iş sonunda kapatılacak.
-- Temizleme başarısızsa yayın duracak; güvenlik için regex'e geri dönüş yapılmayacak. 14 günlük eski dosya saklama ve FTP yayın sırası korunacak.
+## Onaylanan değişiklikle ne olacak?
+- Komisyon ödeme kaydı oluşturma, değiştirme ve silme yalnız güncel onaylı admin'e açık olacak.
+- Partner hesap bağlama yalnız güncel onaylı ve mevcut panel güvenlik kapısını geçmiş admin tarafından yapılabilecek.
+- Partner kendi ödeme kayıtlarını görmeye devam edecek; diğer partner kayıtlarını görmeyecek. Personelin günlük yönlendirme/takvim işleri değişmeyecek.
+- Mevcut panel ve personel saat kuralları korunacak. Hiçbir partner, komisyon, sipariş, abonelik veya geçmiş mali kayıt silinmeyecek veya yeniden yazılmayacak.
 
-## Kanıt ve canlı sınır
-5 tarayıcı güvenlik testi ve Node adapter ile 43 sentetik yazı testi geçti. Sandbox'taki Node browser sürümü bulunmadığı için Node testi, ortamda kurulu Chromium'a localhost üzerinden bağlanan wrapper ile çalıştırıldı; CI'da mevcut browser hazırlama adımı kullanılacak. Gerçek Hostinger yayınının tamamlanması ayrı doğrulanacak; bu onay GitHub erişimi sağlamaz.
+## Yapılan doğrulama
+11 sentetik PostgreSQL kontrolü geçti: personelin oluşturma/değiştirme/silme reddi, admin düzenlemesi, partnerin kendi okuması, panel okuma kapısı, personel/onaysız/kapısız/anonim hesap bağlama reddi ve kapılı admin bağlama.
 
-## Uygulama ve geri dönüş
-Onay sonrası temizleme dosyaları scripts dizinine taşınıp prerender akışına entegre edilecek; testler gerçek entegre dosyaları kullanacak. Güvenlik testleri ve mevcut SEO/yayın regresyonları çalıştırılacak. Sorunda eksik/temizlenmemiş sürüm yayımlanmayacak, son başarılı canlı sürüm korunacak. Eski güvensiz temizleyici yeniden etkinleştirilmeyecek; veritabanı ve geçmiş yazılar değiştirilmeyecek.
+## Canlı uygulama ve kontrol
+Onay sonrası yalnız ilgili politika ve hesap bağlama işlemi migration aracıyla güncellenecek. Canlı politika, işlev ve izinler salt okunur yeniden kontrol edilecek; gerçek partner hesabı bağlama veya ödeme kaydı değişikliği test için yapılmayacak. Başarılı gerçek yönetici işlemi ayrı kabul olarak kaydedilecek.
 
-## Açık kalanlar
-Garanti sahiplik/imza/tutar/atomik ödeme, havale/fatura, panel/RPC, iletişim, analitik/RLS/özel dosya, sağlık/eski mobil, bağımlılık/CSP/source map ve son güvenlik taraması sonraki ayrı paketlerdir. SMS gerçek oturum kabulü, banka protokolü, eski cihaz ve dış sağlayıcı paneli kontrolleri ayrıca bekliyor.
+## Geri dönüş ve kalanlar
+Sorunda personel mali yönetimi yeniden açılmayacak; partner kendi okuması korunarak admin işlemi güvenli biçimde düzeltilir. Veri geri yüklemesi gerekmez.
+
+SMS paketi canlı, blog paketi yayın kaynaklarına entegre; gerçek SMS oturumu ve Hostinger yayını henüz doğrulanmadı. Garanti/havale/fatura, panel/RPC, iletişim, veritabanı, sağlık/mobil, altyapı ve son denetim sonraki ayrı paketler olarak açık kalır.

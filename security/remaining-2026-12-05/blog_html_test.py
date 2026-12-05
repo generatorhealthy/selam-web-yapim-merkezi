@@ -14,7 +14,7 @@ class BlogHtml(unittest.TestCase):
         cls.page = cls.browser.new_page()
         cls.page.route('**/*', lambda route: route.abort())
         cls.page.add_script_tag(content=(ROOT / 'node_modules/dompurify/dist/purify.js').read_text())
-        cls.page.add_script_tag(content=(ROOT / 'security/remaining-2026-12-05/blog-html.candidate.mjs').read_text().replace('export function', 'function'))
+        cls.page.add_script_tag(content=(ROOT / 'scripts/blog-html.mjs').read_text().replace('export function', 'function'))
 
     @classmethod
     def tearDownClass(cls):

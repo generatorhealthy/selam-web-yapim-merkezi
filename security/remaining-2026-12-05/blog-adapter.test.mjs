@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBlogSanitizer } from './blog-adapter.candidate.mjs';
+import { createBlogSanitizer } from '../../scripts/blog-sanitizer.mjs';
 import { chromium } from '@playwright/test';
 
 test('actual Node build adapter sanitizes every batch and preserves checklist order', async () => {

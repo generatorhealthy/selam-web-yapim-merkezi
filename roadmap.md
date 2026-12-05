@@ -3,7 +3,10 @@
 - [x] İlk hesap/blog adayları ve SMS aktarım testi hazır: 14 Bun testi, 5 tarayıcı testi, 11 sentetik SQL kontrol grubu geçti; otp_codes şeması salt okunur doğrulandı.
 - [x] İlk OTP canlı paketi: ayrı onaylı migration ve handler/SMS adapter dağıtıldı; 14 canlı-kaynak testi + 11 SQL kontrol grubu ve canlı 400/servis-only grant doğrulaması geçti.
 - [ ] Gerçek SMS/uzman oturumu/eski müşteri kabulü: yetkili gerçek kullanım teyidi gerekir; müşteriye test mesajı gönderilmedi.
-- [ ] Blog DOM adapter entegrasyonu/yayın: 43 içerik testi geçti, ayrı canlı paket onayı gerekiyor.
+- [x] Blog DOM adapter ayrı onayla gerçek prerender'a entegre edildi; 5 tarayıcı testi, 43 adapter/60 gerçek-akış sentetik yazı testi ve mevcut yayın testleri geçti.
+- [ ] Blog Hostinger yayını ve gerçek sitemap kabulü: GitHub/Hostinger yayın sonucu gerekir; mevcut canlı sayfalar değişti sayılmaz.
+- [x] Partner komisyon ödeme ve hesap bağlama ek yolu salt okunur doğrulandı; 11 sentetik SQL testi geçti.
+- [ ] Partner ek yetki migration'ı: ayrı canlı paket onayı gerekiyor; geçmiş kayıtlar değişmeyecek.
 - [ ] Garanti sahiplik, imza, tutar, atomik mutabakat ve ödeme dönüş/retry kabulü: ayrı canlı paket onayı ve banka protokol kanıtı.
 - [ ] Havale/BirFatura, panel RPC/yedek, iletişim, analitik, RLS/özel dosya paketleri: her paket için doğrulama ve ayrı canlı onay.
 - [ ] Sağlık ve eski mobil geçişi: onaylı belgeler, doğrulanmış kişi/işlem ve eski cihaz kabulü bekleniyor.
