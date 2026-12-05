@@ -22,11 +22,21 @@ type Registration = { email: string | null; created_at: string };
 type Order = { customer_email: string; created_at: string };
 const emailKey = (email: string | null) => email?.trim().toLowerCase() ?? "";
 
+// A new registrant counts on the day they place an order if they signed up within the previous 7 days
+// (someone who registers late at night and orders the next morning is still a new sign-up).
+export const NEW_REGISTRANT_WINDOW_MS = 7 * 86400000;
 export function registeredOrderingSeries(days: ReturnType<typeof dashboardDays>, registrations: Registration[], orders: Order[]) {
-  return days.map(({ day }) => {
-    const registered = new Set(registrations.filter((r) => istanbulDay(new Date(r.created_at)) === day).map((r) => emailKey(r.email)).filter(Boolean));
-    return new Set(orders.filter((o) => istanbulDay(new Date(o.created_at)) === day && registered.has(emailKey(o.customer_email))).map((o) => emailKey(o.customer_email))).size;
-  });
+  const registeredAt = new Map<string, number>();
+  for (const r of registrations) {
+    const key = emailKey(r.email);
+    if (key) registeredAt.set(key, Math.max(registeredAt.get(key) ?? 0, new Date(r.created_at).getTime()));
+  }
+  return days.map(({ day }) => new Set(orders.filter((o) => {
+    const key = emailKey(o.customer_email);
+    const at = new Date(o.created_at).getTime();
+    const reg = registeredAt.get(key);
+    return istanbulDay(new Date(o.created_at)) === day && reg !== undefined && reg <= at && at - reg <= NEW_REGISTRANT_WINDOW_MS;
+  }).map((o) => emailKey(o.customer_email))).size);
 }
 
 // Read only narrow fields, and page until exhausted rather than trusting the 1,000-row API limit.
@@ -59,7 +69,7 @@ export async function loadDashboardMetrics(client: Pick<SupabaseClient<Database>
     count(client.from("uzman_basvurulari").select("id", { count: "exact", head: true }).eq("status", NEW_EXPERT_LEAD_STATUS)),
     count(client.from("orders").select("id", { count: "exact", head: true }).eq("status", PENDING_ORDER_STATUS).is("deleted_at", null)),
     dailyCounts((start, end) => client.from("orders").select("id", { count: "exact", head: true }).eq("status", PENDING_ORDER_STATUS).is("deleted_at", null).gte("created_at", start).lt("created_at", end)),
-    dashboardRows<Registration>((from, to) => client.from("user_profiles").select("email,created_at").eq("role", "specialist").gte("created_at", firstDay.start).lt("created_at", today.end).order("id").range(from, to)),
+    dashboardRows<Registration>((from, to) => client.from("user_profiles").select("email,created_at").eq("role", "specialist").gte("created_at", new Date(new Date(firstDay.start).getTime() - NEW_REGISTRANT_WINDOW_MS).toISOString()).lt("created_at", today.end).order("id").range(from, to)),
     dashboardRows<Order>((from, to) => client.from("orders").select("customer_email,created_at").is("deleted_at", null).neq("status", "cancelled").gte("created_at", firstDay.start).lt("created_at", today.end).order("id").range(from, to)),
   ]);
   const newCustomers = registrations && orders ? registeredOrderingSeries(days, registrations, orders) : null;

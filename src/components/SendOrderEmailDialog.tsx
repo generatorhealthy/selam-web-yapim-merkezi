@@ -1,3 +1,4 @@
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -177,7 +178,7 @@ const SendOrderEmailDialog = ({ order, open, onOpenChange }: SendOrderEmailDialo
           orderCustomerEmail: order.customer_email,
           customerEmail: normalizedEmail,
           customerName: order.customer_name,
-          packageName: order.package_name,
+          packageName: orderPackageDisplayName(order.package_name, 0),
           message: message,
           invoicePdf: invoiceFile?.base64,
           contractPdf: contractFile?.base64,

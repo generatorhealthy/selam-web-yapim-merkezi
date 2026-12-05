@@ -1,3 +1,4 @@
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { createClient } from '@supabase/supabase-js';
 import jsPDF from 'jspdf';
 import { Document, Packer, Paragraph, TextRun, AlignmentType } from 'docx';
@@ -214,7 +215,7 @@ export const generatePreInfoPDF = async (orderId: string) => {
                              orderData.payment_method;
     
     const packageInfo = [
-      `Seçilen Paket: ${orderData.package_name}`,
+      `Seçilen Paket: ${orderPackageDisplayName(orderData.package_name, orderData.amount)}`,
       `Fiyat: ${orderData.amount} ₺`,
       `Ödeme Yöntemi: ${paymentMethodText}`
     ];

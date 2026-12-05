@@ -234,7 +234,7 @@ export default function MobileSpecialistSubscription() {
                   </span>
                 </div>
                 <div className="text-[22px] font-bold leading-tight mb-1" style={{ color: "hsl(var(--m-text-primary))", letterSpacing: "-0.02em" }}>
-                  {orders[0]?.package_name || "Paket"}
+                  {orders[0] ? orderPackageDisplayName(orders[0].package_name, orders[0].amount) : "Paket"}
                 </div>
                 <div className="text-[13px]" style={{ color: "hsl(var(--m-text-secondary))" }}>
                   Toplam {orders.length} ödeme kaydı

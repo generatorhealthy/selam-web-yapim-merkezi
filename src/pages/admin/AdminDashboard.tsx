@@ -918,7 +918,7 @@ const AdminDashboard = () => {
     { label: "Bugünkü danışan yönlendirmeleri", value: k?.referralsToday, values: k?.referrals, note: "Bugün yönlendirilen danışan", icon: UserCheck, route: "/divan_paneli/client-referrals" },
     { label: "Yeni uzman başvurusu", value: k?.newApplications, values: k?.apps, note: "Yeni gelen / görüşülmemiş başvurular", icon: UserPlus, route: "/divan_paneli/uzman-basvurulari" },
     { label: "Ödeme bekleyen siparişler", value: k?.pendingOrders, values: k?.pendingSeries, note: "Tüm ödeme yöntemleri", icon: Wallet, route: "/divan_paneli/orders" },
-    { label: "Bugünkü kayıt ve sipariş", value: k?.newCustomersToday, values: k?.newCustomers, note: "Bugün kayıt olup sipariş veren kişi", icon: ShoppingCart, route: "/divan_paneli/orders" },
+    { label: "Bugünkü kayıt ve sipariş", value: k?.newCustomersToday, values: k?.newCustomers, note: "Son 7 günde kayıt olup bugün sipariş veren kişi", icon: ShoppingCart, route: "/divan_paneli/orders" },
   ];
 
   const p = pending.data;

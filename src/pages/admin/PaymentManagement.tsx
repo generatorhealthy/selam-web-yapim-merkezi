@@ -221,7 +221,7 @@ const PaymentManagement = () => {
           taxOffice: order.company_tax_office || undefined,
         },
         packageData: {
-          name: order.package_name,
+          name: orderPackageDisplayName(order.package_name, order.amount),
           price: Number(order.amount),
           originalPrice: Number(order.amount),
         },

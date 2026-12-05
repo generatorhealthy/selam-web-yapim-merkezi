@@ -7,7 +7,7 @@ test("daily metrics start at Istanbul midnight, not UTC midnight", () => {
   assert.deepEqual(days[6], { day: "2026-11-29", start: "2026-11-28T21:00:00.000Z", end: "2026-11-29T21:00:00.000Z" });
 });
 
-test("today's registrations with orders count each person once and exclude prior registrations", () => {
+test("recent registrations with orders today count each person once", () => {
   const days = dashboardDays(new Date("2026-11-28T14:22:00Z"));
   const registrations = [
     { email: "new@example.test", created_at: "2026-11-27T21:00:00Z" },
@@ -18,6 +18,19 @@ test("today's registrations with orders count each person once and exclude prior
     { customer_email: "NEW@example.test", created_at: "2026-11-28T10:00:00Z" },
     { customer_email: "new@example.test", created_at: "2026-11-28T11:00:00Z" },
     { customer_email: "old@example.test", created_at: "2026-11-28T10:00:00Z" },
+  ];
+  assert.equal(registeredOrderingSeries(days, registrations, orders)[6], 2);
+});
+
+test("a sign-up from last night ordering today counts; one older than 7 days does not", () => {
+  const days = dashboardDays(new Date("2026-12-05T12:00:00Z"));
+  const registrations = [
+    { email: "nurhayat@example.test", created_at: "2026-12-04T17:12:00Z" },
+    { email: "veteran@example.test", created_at: "2026-11-20T10:00:00Z" },
+  ];
+  const orders = [
+    { customer_email: "nurhayat@example.test", created_at: "2026-12-05T11:36:00Z" },
+    { customer_email: "veteran@example.test", created_at: "2026-12-05T09:00:00Z" },
   ];
   assert.equal(registeredOrderingSeries(days, registrations, orders)[6], 1);
 });

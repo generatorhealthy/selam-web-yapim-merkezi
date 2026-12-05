@@ -8,3 +8,4 @@
 - iyzico first purchases are approved only via public.settle_iyzico_payment from a server checkout session (order→conversationId→token→Checkout Form Retrieve→subscription charge); auto-approve never approves on email alone and side effects stay in the order-approval triggers — prevents forged success and duplicate activation/invoices.
 
 - Bank-to-card switch (garanti-payment switch_card) charges the specialist's pending order and sets the Garanti instruction to the months left in the 12-month year via _shared/garantiPlan.ts; later bank-confirmed charges approve that month's order in reconcile — keeps contract-year billing exact.
+- Old "Premium" order names: DB trigger zz_normalize_order_package_name rewrites new/edited orders; stored history is shown via packageDisplayName.ts (bank-verification guards block mass renames).

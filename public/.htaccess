@@ -337,6 +337,8 @@ RewriteCond %{DOCUMENT_ROOT}/blog-share.php -f
 RewriteRule ^blog/([A-Za-z0-9_-]+)$ /blog-share.php?slug=$1 [END]
 RewriteRule ^blog/[A-Za-z0-9_-]+$ /index.html [END,QSA]
 RewriteRule ^uzmanlik/[a-z0-9-]+$ /index.html [END,QSA]
+RewriteCond %{DOCUMENT_ROOT}/profile-share.php -f
+RewriteRule ^([a-z0-9-]+)/([A-Za-z0-9_-]+)$ /profile-share.php?b=$1&slug=$2 [END]
 RewriteRule ^[a-z0-9-]+/[A-Za-z0-9_-]+$ /index.html [END,QSA]
 
 # Serve real files (including robots/sitemap), but never mask a missing asset.

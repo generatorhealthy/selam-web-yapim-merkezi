@@ -377,7 +377,7 @@ const OrderManagement = () => {
         taxOffice: order.company_tax_office || undefined,
       },
       packageData: {
-        name: order.package_name,
+        name: orderPackageDisplayName(order.package_name, order.amount),
         price: Number(order.amount),
         originalPrice: Number(order.amount),
       },
@@ -2317,7 +2317,7 @@ IBAN: TR95 0004 6007 2188 8000 3848 15`);
                       <Input
                         type="text"
                         id="package_name"
-                        value={editingOrder.package_name}
+                        value={orderPackageDisplayName(editingOrder.package_name, editingOrder.amount)}
                         onChange={(e) => handleUpdateOrder(e, "package_name")}
                       />
                     </div>
@@ -2344,8 +2344,6 @@ IBAN: TR95 0004 6007 2188 8000 3848 15`);
                         <SelectContent>
                           <SelectItem value="pending">Beklemede</SelectItem>
                           <SelectItem value="approved">Onaylandı</SelectItem>
-                          <SelectItem value="completed">Tamamlandı</SelectItem>
-                          <SelectItem value="cancelled">İptal Edildi</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>

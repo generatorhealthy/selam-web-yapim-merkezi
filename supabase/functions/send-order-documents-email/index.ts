@@ -1,3 +1,4 @@
+import { packageDisplayName } from "../_shared/packageDisplayName.ts";
 import { verifyAdminOrCron } from "../_shared/adminAuth.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -146,7 +147,7 @@ const handler = async (req: Request): Promise<Response> => {
     const orderId = order.id;
     const resolvedOrderId = order.id;
     const customerName = order.customer_name || '';
-    const packageName = order.package_name || '';
+    const packageName = packageDisplayName(order.package_name);
     let resolvedPreInfoContent = order.pre_info_pdf_content?.trim() || undefined;
     const resolvedDistanceSalesContent = order.distance_sales_pdf_content?.trim() || undefined;
     let currentInformation = false;

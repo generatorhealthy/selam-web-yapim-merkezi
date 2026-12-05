@@ -1,3 +1,4 @@
+import { packageDisplayName } from "../_shared/packageDisplayName.ts";
 // Issues an e-Arşiv / e-Fatura sales invoice for an approved order via BirFatura OutEBelgeV2.
 // Admin-only. Never re-issues: skips orders with a real invoice number; deterministic ETTN blocks duplicates.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -66,7 +67,7 @@ Deno.serve(async (req) => {
       name: corp ? (o.company_name || o.customer_name) : o.customer_name, taxNo: (corp ? o.company_tax_no : o.customer_tc_no) || '',
       taxOffice: o.company_tax_office || '', address: o.customer_address || '', city: o.customer_city || '',
       email: o.customer_email || '', phone: o.customer_phone || '', amount: Number(o.amount),
-      productName: o.package_name || 'Expert OS üyelik hizmeti',
+      productName: packageDisplayName(o.package_name) || 'Expert OS üyelik hizmeti',
       paymentType: o.payment_method === 'credit_card' ? 'Kredi Kartı' : 'Banka EFT-Havale',
     });
     if (res.ok && res.invoiceNo && REAL.test(res.invoiceNo)) {

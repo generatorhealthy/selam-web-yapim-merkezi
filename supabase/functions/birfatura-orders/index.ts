@@ -1,3 +1,4 @@
+import { packageDisplayName } from "../_shared/packageDisplayName.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { authorizeBirfaturaPull } from '../_shared/birfaturaPullAuth.ts';
@@ -177,7 +178,7 @@ serve(async (req) => {
             ProductCode: '',
             Barcode: '',
             ProductBrand: '',
-            ProductName: (order.package_name || 'Hizmet Paketi'),
+            ProductName: (packageDisplayName(order.package_name) || 'Hizmet Paketi'),
             ProductNote: '',
             ProductImage: '',
             Variants: [],

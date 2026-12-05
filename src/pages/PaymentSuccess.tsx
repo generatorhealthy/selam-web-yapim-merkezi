@@ -1,3 +1,4 @@
+import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -97,7 +98,7 @@ const PaymentSuccess = () => {
           .eq('id', orderData.id).maybeSingle();
         if (!cancelled && !error && paymentConfirmed(data)) {
           setVerifiedPayment(true);
-          if (data) setOrderData(previous => previous ? { ...previous, amount: Number(data.amount), package: data.package_name } : previous);
+          if (data) setOrderData(previous => previous ? { ...previous, amount: Number(data.amount), package: orderPackageDisplayName(data.package_name, Number(data.amount)) } : previous);
         }
       } finally {
         if (!cancelled) setLoading(false);
