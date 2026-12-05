@@ -693,7 +693,7 @@ export default function MobileHome() {
       </section>
 
       {/* Tests */}
-      {tests.length > 0 && (
+      {false && tests.length > 0 && (
         <section className="mb-7">
           <div className="flex items-end justify-between px-5 mb-4">
             <h2 className="m-title">Psikolojik Testler</h2>

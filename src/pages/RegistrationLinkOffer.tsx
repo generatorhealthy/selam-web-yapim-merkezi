@@ -147,7 +147,7 @@ const RegistrationLinkOffer = ({ offer = "kayit" }: { offer?: keyof typeof OFFER
             <span className="pr-eyebrow"><Zap className="h-3.5 w-3.5" /> ÖZEL FIRSAT</span>
             <h1 className="pr-title">Dijitalde <span>görünür olun</span>, daha fazla danışana ulaşın</h1>
             <div className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-[hsl(var(--home-copy))]">
-              {["7/24 Online Randevu", "Danışan Yönlendirme", "Yapay Zeka Destekli Testler"].map((t) => (
+              {["7/24 Online Randevu", "Danışan Yönlendirme"].map((t) => (
                 <span key={t} className="inline-flex items-center gap-1.5"><span className="pr-check pr-check-solid"><Check className="h-3 w-3" /></span>{t}</span>
               ))}
             </div>

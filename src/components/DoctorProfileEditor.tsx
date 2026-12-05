@@ -13,7 +13,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { User, MapPin, Award, FileText, MessageSquare, Phone, ClipboardList, Save, Clock, Mail, GraduationCap, Building2, Briefcase, MapPinned, Check, Plus, Trash2, ExternalLink } from "lucide-react";
 import FAQSection from "@/components/FAQSection";
-import TestManagement from "@/components/TestManagement";
 import InterestsSelector from "@/components/InterestsSelector";
 import { Heart } from "lucide-react";
 import ProfileVideos from '@/components/ProfileVideos';
@@ -299,13 +298,12 @@ const DoctorProfileEditor = ({ initialTab = "about", onNavigate }: { initialTab?
     <div><div className="dp-page-title"><div><h1>Profil Düzenle</h1><p>Profilinizde görünen bilgileri güncelleyin.</p></div>{profileHref && <Button variant="outline" asChild><a href={profileHref} target="_blank" rel="noopener noreferrer"><ExternalLink size={15}/>Profili Önizle</a></Button>}</div><div className="dp-profile-layout"><div className="space-y-6 dp-profile-form">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <div className="bg-card rounded-xl border shadow-sm p-1.5 overflow-x-auto">
-          <TabsList className="grid grid-cols-7 w-full h-auto bg-transparent gap-1">
+          <TabsList className="grid grid-cols-6 w-full h-auto bg-transparent gap-1">
             {[
               { value: "about", icon: User, label: "Hakkında" },
               { value: "certifications", icon: Award, label: "Sertifikalar" },
               { value: "address", icon: MapPin, label: "Adres" },
               { value: "faq", icon: MessageSquare, label: "SSS" },
-              { value: "tests", icon: ClipboardList, label: "Testler" },
               { value: "contact", icon: Phone, label: "İletişim" },
               { value: "blog", icon: FileText, label: "Blog" },
             ].map((tab) => (
@@ -512,12 +510,6 @@ const DoctorProfileEditor = ({ initialTab = "about", onNavigate }: { initialTab?
           />
         </TabsContent>
 
-        <TabsContent value="tests">
-          <TestManagement 
-            specialistId={specialist.id} 
-            specialistSpecialty={specialist.specialty}
-          />
-        </TabsContent>
 
         <TabsContent value="contact" className="space-y-6">
           <Card className="border shadow-sm rounded-xl overflow-hidden">

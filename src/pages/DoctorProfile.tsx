@@ -18,7 +18,6 @@ import ReviewForm from "@/components/ReviewForm";
 import { HorizontalNavigation } from "@/components/HorizontalNavigation";
 import Footer from "@/components/Footer";
 import GoogleMap from "@/components/GoogleMap";
-import SpecialistTests from "@/components/SpecialistTests";
 import RecentlyViewedSpecialists, { addToRecentlyViewed } from "@/components/RecentlyViewedSpecialists";
 import WhatsAppContactDialog from "@/components/WhatsAppContactDialog";
 import { InterestsDisplay } from "@/components/InterestsSelector";
@@ -402,7 +401,7 @@ const DoctorProfile = () => {
   const bioParas = (specialist.bio || "").split(/\n+/).filter((x) => x.trim());
   const tabs = [
     ["hakkinda", "Hakkında", true], ["universite", "Üniversite", !!specialist.university], ["sss", "SSS", faqData.length > 0],
-    ["testler", "Testler", true], ["sertifikalar", "Sertifikalar", certList.length > 0], ["konum", "Konum", !!specialist.address || !!specialist.city],
+    ["sertifikalar", "Sertifikalar", certList.length > 0], ["konum", "Konum", !!specialist.address || !!specialist.city],
     ["degerlendirmeler", "Değerlendirmeler", true], ["blog", "Blog", blogPosts.length > 0],
   ].filter((t) => t[2]) as [string, string, boolean][];
   const goTo = (id: string) => { setActiveTab(id); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -504,10 +503,6 @@ const DoctorProfile = () => {
             </section>
           )}
 
-          <section id="testler" className="dp-card">
-            <h2 className="dp-h2"><span><FileText size={18} /></span> Testler</h2>
-            <SpecialistTests specialistId={specialist.id} specialistName={specialist.name} specialistSpecialty={specialist.specialty} />
-          </section>
 
           {faqData.length > 0 && (
             <section id="sss" className="dp-card">

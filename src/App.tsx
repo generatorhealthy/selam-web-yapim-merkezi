@@ -49,9 +49,6 @@ import SSS from "./pages/SSS";
 import NotFound from "./pages/NotFound";
 import Landing from "./pages/Landing";
 import LoginPage from "./pages/LoginPage";
-import TestInterface from "./components/TestInterface";
-import TestTaking from "./components/TestTaking";
-import TestResult from "./pages/TestResult";
 import SpecialistRegistration from "./pages/SpecialistRegistration";
 import PatientSignup from "./pages/PatientSignup";
 import PatientLogin from "./pages/PatientLogin";
@@ -68,8 +65,6 @@ const MobileProfile = lazyPanel(() => import("./pages/mobile/MobileProfile"));
 const MobileSpecialistDetail = lazyPanel(() => import("./pages/mobile/MobileSpecialistDetail"));
 const MobileBooking = lazyPanel(() => import("./pages/mobile/MobileBooking"));
 const MobileAppointments = lazyPanel(() => import("./pages/mobile/MobileAppointments"));
-const MobileTests = lazyPanel(() => import("./pages/mobile/MobileTests"));
-const MobileTestTaker = lazyPanel(() => import("./pages/mobile/MobileTestTaker"));
 const MobileLogin = lazyPanel(() => import("./pages/mobile/MobileLogin"));
 const MobileSignup = lazyPanel(() => import("./pages/mobile/MobileSignup"));
 const MobileDashboard = lazyPanel(() => import("./pages/mobile/MobileDashboard"));
@@ -77,7 +72,6 @@ const MobilePatientDashboard = lazyPanel(() => import("./pages/mobile/MobilePati
 const MobilePatientAppointments = lazyPanel(() => import("./pages/mobile/MobilePatientAppointments"));
 const MobilePatientFavorites = lazyPanel(() => import("./pages/mobile/MobilePatientFavorites"));
 const MobilePatientProfile = lazyPanel(() => import("./pages/mobile/MobilePatientProfile"));
-const MobilePatientTests = lazyPanel(() => import("./pages/mobile/MobilePatientTests"));
 const MobileSpecialistAppointments = lazyPanel(() => import("./pages/mobile/MobileSpecialistAppointments"));
 const MobileSpecialistNewAppointment = lazyPanel(() => import("./pages/mobile/MobileSpecialistNewAppointment"));
 const MobileSpecialistClients = lazyPanel(() => import("./pages/mobile/MobileSpecialistClients"));
@@ -163,8 +157,8 @@ const AppContent = () => {
               <Route path="specialist/:id" element={<MobileSpecialistDetail />} />
               <Route path="booking/:specialistId" element={<MobileBooking />} />
               <Route path="appointments" element={<MobileAppointments />} />
-              <Route path="tests" element={<MobileTests />} />
-              <Route path="tests/:testId" element={<MobileTestTaker />} />
+              <Route path="tests" element={<Navigate to="/mobile" replace />} />
+              <Route path="tests/:testId" element={<Navigate to="/mobile" replace />} />
               <Route path="profile" element={<MobileProfile />} />
               <Route path="login" element={<MobileLogin />} />
               <Route path="dashboard" element={<MobileDashboard />} />
@@ -186,7 +180,7 @@ const AppContent = () => {
               <Route path="patient-appointments" element={<MobilePatientAppointments />} />
               <Route path="patient-favorites" element={<MobilePatientFavorites />} />
               <Route path="patient-profile" element={<MobilePatientProfile />} />
-              <Route path="patient-tests" element={<MobilePatientTests />} />
+              <Route path="patient-tests" element={<Navigate to="/mobile" replace />} />
             </Route>
           )}
 
@@ -308,12 +302,12 @@ const AppContent = () => {
               
                 
               {/* Test Routes */}
-              <Route path="/test/:testId" element={<TestInterface />} />
-              <Route path="/test/:testId/:specialistId" element={<TestInterface />} />
-              <Route path="/test-al/:testId" element={<TestTaking />} />
-              <Route path="/test-al/:testId/:specialistId" element={<TestTaking />} />
-              <Route path="/test-sonuc/:testId/:specialistId" element={<TestResult />} />
-              <Route path="/:specialtySlug/:specialistName/test/:testId" element={<TestInterface />} />
+              <Route path="/test/:testId" element={<Navigate to="/" replace />} />
+              <Route path="/test/:testId/:specialistId" element={<Navigate to="/" replace />} />
+              <Route path="/test-al/:testId" element={<Navigate to="/" replace />} />
+              <Route path="/test-al/:testId/:specialistId" element={<Navigate to="/" replace />} />
+              <Route path="/test-sonuc/:testId/:specialistId" element={<Navigate to="/" replace />} />
+              <Route path="/:specialtySlug/:specialistName/test/:testId" element={<Navigate to="/" replace />} />
               <Route path="/:specialtySlug/:specialistName/uzmani-degerlendir" element={<SpecialistReviewPage />} />
               <Route path="/:specialtySlug/:specialistName" element={<DoctorProfile />} />
               

@@ -49,7 +49,6 @@ export default function MobilePatientDashboard() {
   const menuItems = [
     { icon: Calendar, label: "Randevularım", desc: `${stats.appointments} randevu`, to: "/mobile/patient-appointments", color: "hsl(var(--m-accent))" },
     { icon: Heart, label: "Takip Ettiklerim", desc: `${stats.favorites} uzman`, to: "/mobile/patient-favorites", color: "hsl(355 78% 56%)" },
-    { icon: FileText, label: "Test Sonuçlarım", desc: `${stats.tests} test`, to: "/mobile/patient-tests", color: "hsl(160 70% 45%)" },
     { icon: UserIcon, label: "Profil Bilgilerim", desc: "Düzenle", to: "/mobile/patient-profile", color: "hsl(35 90% 55%)" },
   ];
 

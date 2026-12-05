@@ -61,7 +61,6 @@ export default function MobileProfile() {
 
   const menuItems = [
     { icon: Calendar, label: "Randevularım", onClick: () => navigate("/mobile/appointments") },
-    { icon: Brain, label: "Testler", onClick: () => navigate("/mobile/patient-tests") },
     { icon: Bell, label: "Bildirimler", onClick: () => toast({ title: "Yakında" }) },
   ];
 

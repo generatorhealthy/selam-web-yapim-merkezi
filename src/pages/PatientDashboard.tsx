@@ -150,10 +150,9 @@ export default function PatientDashboard() {
           </div>
 
           <Tabs defaultValue="appointments">
-            <TabsList className="grid grid-cols-4 w-full">
+            <TabsList className="grid grid-cols-3 w-full">
               <TabsTrigger value="appointments"><Calendar className="w-4 h-4 mr-2" />Randevular</TabsTrigger>
               <TabsTrigger value="favorites"><Heart className="w-4 h-4 mr-2" />Takip</TabsTrigger>
-              <TabsTrigger value="tests"><FileText className="w-4 h-4 mr-2" />Testler</TabsTrigger>
               <TabsTrigger value="profile"><UserIcon className="w-4 h-4 mr-2" />Profil</TabsTrigger>
             </TabsList>
 

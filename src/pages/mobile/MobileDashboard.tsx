@@ -722,7 +722,6 @@ export default function MobileDashboard() {
             { icon: Users, label: "Danışan", to: "/mobile/specialist-clients", color: "hsl(265 75% 55%)", bg: "hsl(265 75% 96%)" },
             { icon: MessageSquare, label: "Destek", to: "/mobile/specialist-support", badge: badges.support, color: "hsl(355 78% 55%)", bg: "hsl(355 78% 96%)" },
             { icon: FileText, label: "Blog", to: "/mobile/specialist-blog", badge: badges.blog, color: "hsl(28 90% 52%)", bg: "hsl(28 90% 96%)" },
-            { icon: ClipboardList, label: "Testler", to: "/mobile/tests", color: "hsl(165 70% 40%)", bg: "hsl(165 70% 95%)" },
             { icon: FileSignature, label: "Sözleşme", to: "/mobile/specialist-contracts", color: "hsl(200 80% 48%)", bg: "hsl(200 80% 96%)" },
             { icon: CreditCard, label: "Abonelik", to: "/mobile/specialist-subscription", color: "hsl(145 60% 40%)", bg: "hsl(145 60% 95%)" },
             { icon: Eye, label: "Profilim", to: spec?.id ? `/mobile/specialist/${spec.id}` : "/mobile/specialist-profile", color: "hsl(250 75% 60%)", bg: "hsl(250 75% 96%)" },

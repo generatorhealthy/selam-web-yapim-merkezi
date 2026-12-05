@@ -307,17 +307,6 @@ const AdminDashboard = () => {
       staffOnly: true
     },
     {
-      title: "Test Yönetimi",
-      description: "Uzman testlerini onayla, düzenle veya sil",
-      icon: ClipboardCheck,
-      gradient: "from-cyan-500 via-blue-500 to-indigo-600",
-      bgGradient: "from-cyan-50 to-indigo-50",
-      shadowColor: "shadow-cyan-500/20",
-      route: "/divan_paneli/tests",
-      buttonText: "Testleri Yönet",
-      adminOnly: true
-    },
-    {
       title: "Paket Yönetimi",
       description: "Paketlerin fiyatlarını ve özelliklerini yönet",
       icon: ShoppingCart,
@@ -923,7 +912,6 @@ const AdminDashboard = () => {
 
   const p = pending.data;
   const pendingRows = [
-    { label: "Onay bekleyen uzman testleri", module: "Test Yönetimi", value: p?.tests, route: "/divan_paneli/tests", color: "#1a3ee9" },
     { label: "Eşleşmeyen banka havalesi", module: "Banka Havalesi", value: p?.bank, route: "/divan_paneli/banka-havalesi-bildirimleri", color: "#178a46" },
     { label: "Kaydı yarım kalan uzman", module: "Kaydı Yarım Kalanlar", value: p?.incomplete, route: "/divan_paneli/incomplete-registrations", color: "#d4602a" },
     { label: "Yanıtlanmamış yorum", module: "Yorum Yönetimi", value: p?.reviews, route: "/divan_paneli/reviews", color: "#6d4ae0" },

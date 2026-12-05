@@ -28,7 +28,6 @@ const SpecialOffer = () => {
     "Yapay Zeka Destekli Blog Sayfası",
     "Sosyal Medya Paylaşımları",
     "Danışan Takibi",
-    "Yapay Zeka Destekli Testler",
     "SMS Hatırlatıcısı",
     "Dahili Hat Tanımlama"
   ];

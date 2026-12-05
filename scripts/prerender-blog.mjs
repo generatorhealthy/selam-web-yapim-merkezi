@@ -570,7 +570,6 @@ async function main() {
         .filter(Boolean)
         .join("\n")
     ),
-    ...testBlocks.map((b) => "  " + b.trim()),
     `</urlset>`,
   ].join("\n");
   if (sitemap.length <= 50 || !posts.length || !specialists.length) throw new Error("Eksik SEO verisi: yayın durduruldu");
