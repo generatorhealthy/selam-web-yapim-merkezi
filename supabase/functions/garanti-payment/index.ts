@@ -56,7 +56,7 @@ async function start(orderId: string, req: Request, adminId: string | null, tota
   if (!o || o.status !== "pending") return json({ error: "Sipariş ödemeye uygun değil" }, 409);
   const amount = Number(o.amount);
   if (!(amount > 0)) return json({ error: "Tutar doğrulanamadı" }, 409);
-  const { data: existing } = await db.from("garanti_subscriptions").select("status,bank_order_id").eq("order_id", o.id).maybeSingle();
+  const { data: existing } = await db.from("garanti_subscriptions").select("status,bank_order_id,total_payments").eq("order_id", o.id).maybeSingle();
   if (existing && existing.status !== "initializing") return json({ error: "Bu sipariş için ödeme zaten işlendi" }, 409);
   const bankOrderId = existing?.bank_order_id ?? ("GB" + o.id.replace(/-/g, "").slice(0, 22).toUpperCase());
   if (!existing) {
@@ -291,7 +291,7 @@ Deno.serve(async (req) => {
   const { data: row } = await db.from(table).select("*").eq("id", b.id).maybeSingle();
   if (!row) return json({ error: "Kayıt bulunamadı" }, 404);
 
-  if (b.action === "archive" && table === "garanti_subscriptions") {
+  if (b.action === "archive") {
     const { error } = await db.from(table).update({ archived_at: b.archived ? new Date().toISOString() : null }).eq("id", b.id);
     return error ? json({ error: "Arşiv güncellenemedi" }, 500) : json({ result: "ok" });
   }
