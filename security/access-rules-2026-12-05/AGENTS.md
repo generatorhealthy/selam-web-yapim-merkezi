@@ -1,0 +1,3 @@
+- Keep these candidates outside app imports and deployed functions until separate package approval; local tests are not production/mobile acceptance.
+- Consent provenance uses an atomic service-only receipt, never a caller-writable source label; legacy anonymous declarations remain explicitly unverified.
+- Analytics capabilities are hashed and separate from report session identifiers; no historical session ownership is inferred.

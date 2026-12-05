@@ -732,3 +732,11 @@
 ## Mobil uygulama yeni tasarım
 - [x] Ortak renk, yazı tipi, kart, düğme ve alt menü; ilk açılış ekranı
 - [ ] Ekran ekran yerleşim ayrıntıları (randevu adımları, Randevularım kartları, uzman paneli kartları, abonelik/sözleşme vb.)
+
+## 5 Aralık 2026 — Kayıt ekleme güvenliği (ayrı canlı onaylı)
+- [x] Kesin erişim envanteri: 8 koşulsuz INSERT + 3 normal public SELECT; izin/başvuru/istatistik/sipariş/randevu adayları ve sentetik testler hazır (36 SQL kontrolü + 10 TS testi + mevcut sağlık paketinde 11 kontrol grubu). Canlı değişmedi.
+- [ ] İzin ve reklam kanıtı paketinin canlı yayını — paket onayı bekleniyor.
+- [ ] Başvuru ve sipariş/randevu paketlerinin canlı yayını — paket onayları bekleniyor.
+- [ ] İstatistik geçişinin web entegrasyonu ve canlı yayını — paket onayı bekleniyor.
+- [ ] Sağlık/test ve eski mobil geçişi — onaylı belge/dayanak ve gerçek cihaz kabulü bekleniyor.
+- [ ] Yayın sonrası güncel tarama ve gerçek işlem doğrulaması — ilgili paket yayınları bekleniyor.
