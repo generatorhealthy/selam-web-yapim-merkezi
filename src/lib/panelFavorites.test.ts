@@ -2,13 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADMIN_FAVORITES, STAFF_FAVORITES, favoritesFor } from "./panelFavorites.ts";
 
-test("personel sık kullanılanlarında istenen beş modül sırasıyla durur", () => {
+test("personel sık kullanılanlarında istenen altı modül sırasıyla durur", () => {
   assert.deepEqual(STAFF_FAVORITES, [
     "/divan_paneli/uzman-basvurulari",
     "/divan_paneli/client-referrals",
     "/divan_paneli/client-calendar",
     "/divan_paneli/meta-leads",
     "/divan_paneli/quick-register",
+    "/divan_paneli/alinan-kayitlar",
   ]);
 });
 
@@ -21,6 +22,8 @@ test("personel sık kullanılanlarında yönetici modülleri yer almaz", () => {
 test("yönetici sık kullanılanları personelle değişmez", () => {
   assert.deepEqual(favoritesFor("admin"), ADMIN_FAVORITES);
   assert.deepEqual(ADMIN_FAVORITES, [
+    "/divan_paneli/hedef",
+    "/divan_paneli/alinan-kayitlar",
     "/divan_paneli/orders",
     "/divan_paneli/specialists",
     "/divan_paneli/contracts",

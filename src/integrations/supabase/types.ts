@@ -9337,6 +9337,70 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_registrations: {
+        Row: {
+          address: string | null
+          city: string | null
+          consultation_types: string[]
+          created_at: string
+          created_by: string | null
+          education: string | null
+          email: string | null
+          experience_years: number | null
+          full_name: string
+          id: string
+          phone: string | null
+          registration_date: string
+          specialty: string | null
+          staff_name: string
+          status: string
+          university: string | null
+          updated_at: string
+          user_role: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          city?: string | null
+          consultation_types?: string[]
+          created_at?: string
+          created_by?: string | null
+          education?: string | null
+          email?: string | null
+          experience_years?: number | null
+          full_name: string
+          id?: string
+          phone?: string | null
+          registration_date?: string
+          specialty?: string | null
+          staff_name: string
+          status?: string
+          university?: string | null
+          updated_at?: string
+          user_role?: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          consultation_types?: string[]
+          created_at?: string
+          created_by?: string | null
+          education?: string | null
+          email?: string | null
+          experience_years?: number | null
+          full_name?: string
+          id?: string
+          phone?: string | null
+          registration_date?: string
+          specialty?: string | null
+          staff_name?: string
+          status?: string
+          university?: string | null
+          updated_at?: string
+          user_role?: string
+        }
+        Relationships: []
+      }
       success_statistics: {
         Row: {
           created_at: string
@@ -10534,6 +10598,10 @@ export type Database = {
         Returns: string
       }
       get_default_time_slots: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_growth_target_stats: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }

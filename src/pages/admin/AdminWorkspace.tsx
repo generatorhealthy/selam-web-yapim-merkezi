@@ -47,6 +47,8 @@ import KeywordRanker from "./KeywordRanker";
 import Reports from "./Reports";
 import ReviewManagement from "./ReviewManagement";
 import QuestionApprovals from "./QuestionApprovals";
+import GrowthTarget from "./GrowthTarget";
+import StaffRegistrations from "./StaffRegistrations";
 import SEOContentManagement from "./SEOContentManagement";
 import SEOPublishedHistory from "./SEOPublishedHistory";
 import SitemapManagement from "./SitemapManagement";
@@ -93,6 +95,8 @@ const AdminWorkspace = () => (
       <Route path="customers" element={<CustomerManagement />} />
       <Route path="reviews" element={<ReviewManagement />} />
       <Route path="soru-onaylari" element={<QuestionApprovals />} />
+      <Route path="hedef" element={<GrowthTarget />} />
+      <Route path="alinan-kayitlar" element={<StaffRegistrations />} />
       <Route path="payments" element={<PaymentManagement />} />
       <Route path="garanti-odemeleri" element={<GarantiPayments />} />
       <Route path="panel-guvenligi" element={<PanelSecurity />} />

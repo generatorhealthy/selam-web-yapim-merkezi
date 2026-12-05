@@ -17,6 +17,7 @@ import {
   Database, Map, Image, Share2, HardDrive, CreditCard, Shield, Mail, ShieldCheck, Smartphone, Server,
   Briefcase, Handshake, TrendingUp, Search, Bell, ChevronDown, ChevronRight, Star, LayoutGrid, List,
   LogOut, ExternalLink, Home, Menu, X, Megaphone, Settings, Wallet, Globe,
+  Target,
 } from "lucide-react";
 import "./admin-dashboard.css";
 import ExpertApprovalsCard from "@/components/admin/ExpertApprovalsCard";
@@ -40,7 +41,7 @@ const ROUTE_CATEGORY: Record<string, CategoryKey> = {
   specialists: "uzman", "specialists/add": "uzman", "quick-register": "uzman", "uzman-basvurulari": "uzman",
   "specialist-applications": "uzman", "incomplete-registrations": "uzman", tests: "uzman", "success-statistics": "uzman", partners: "uzman",
   "meta-leads": "danisan", "client-referrals": "danisan", "client-calendar": "danisan", appointments: "danisan",
-  customers: "danisan", reviews: "danisan", "soru-onaylari": "danisan", "call-reports": "danisan",
+  customers: "danisan", reviews: "danisan", "soru-onaylari": "danisan", hedef: "satis", "alinan-kayitlar": "uzman", "call-reports": "danisan",
   orders: "satis", "orders/new": "satis", packages: "satis", "registration-analytics": "satis", "banka-havalesi-bildirimleri": "satis",
   "garanti-odemeleri": "satis", "cancellation-fees": "satis", accounting: "satis",
   whatsapp: "iletisim", "whatsapp-bulk": "iletisim", "whatsapp-bot": "iletisim", "sms-management": "iletisim",
@@ -447,6 +448,29 @@ const AdminDashboard = () => {
       route: "/divan_paneli/customers",
       buttonText: "Müşterileri Görüntüle",
       adminOnly: true
+    },
+    {
+      title: "Hedef",
+      description: "1.000 müşteri hedefi: aktif müşteri, kazanım trendi ve 2027–2029 planı",
+      icon: Target,
+      gradient: "from-blue-600 via-indigo-600 to-blue-700",
+      bgGradient: "from-blue-50 to-indigo-50",
+      shadowColor: "shadow-blue-500/20",
+      route: "/divan_paneli/hedef",
+      buttonText: "Hedefi Gör",
+      adminOnly: true
+    },
+    {
+      title: "Alınan Kayıtlar",
+      description: "Personelin aldığı uzman kayıtları ve aylık kayıt liderleri",
+      icon: UserPlus,
+      gradient: "from-sky-500 via-blue-600 to-indigo-600",
+      bgGradient: "from-sky-50 to-indigo-50",
+      shadowColor: "shadow-blue-500/20",
+      route: "/divan_paneli/alinan-kayitlar",
+      buttonText: "Kayıtları Gör",
+      adminOnly: false,
+      staffOnly: true
     },
     {
       title: "Soru Onayları",
