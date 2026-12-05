@@ -13,7 +13,7 @@ const CFG = { merchantId: "4071038", terminalId: "10558929", currency: "949", mo
   oosEndpoint: "https://sanalposprov.garanti.com.tr/servlet/gt3dengine", xmlEndpoint: "https://sanalposprov.garanti.com.tr/VPServlet" };
 // Which prov user signs the OOS form is unconfirmed (doc sample: PROVAUT). The control payment lets the admin try either.
 const OOS_USER = (Deno.env.get("GARANTI_OOS_USER") === "PROVOOS" ? "PROVOOS" : "PROVAUT") as "PROVAUT" | "PROVOOS";
-const pw = (u: "PROVAUT" | "PROVOOS" | "PROVRFN") => Deno.env.get(u === "PROVAUT" ? "GARANTI_PROVISION_PASSWORD" : u === "PROVOOS" ? "GARANTI_OOS_PASSWORD" : "GARANTI_REFUND_PASSWORD") ?? "";
+const pw = (u: "PROVAUT" | "PROVOOS") => Deno.env.get(u === "PROVAUT" ? "GARANTI_PROVISION_PASSWORD" : "GARANTI_OOS_PASSWORD") ?? "";
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const now = () => new Date().toISOString();
 const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, "");
@@ -41,7 +41,7 @@ async function oosForm(o: { orderId: string; amountTl: number; email: string; ip
 }
 
 async function xml(type: XmlReq["type"], orderId: string, amountKurus: string, ip: string) {
-  const user = type === "refund" ? "PROVRFN" : "PROVAUT";
+  const user = "PROVAUT";
   const body = await buildXml({ mode: CFG.mode, provUser: user, password: pw(user), terminalId: CFG.terminalId, merchantId: CFG.merchantId, orderId,
     type, amount: amountKurus, currency: CFG.currency, ip, email: "info@doktorumol.com.tr" });
   const res = await fetch(CFG.xmlEndpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(body),
@@ -219,7 +219,6 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("start_recurring_control"), confirm: z.literal(true), bankApprovalNote: z.string().trim().min(5).max(300) }),
   z.object({ action: z.literal("query"), kind: z.enum(["subscription", "control"]), id: z.string().uuid() }),
   z.object({ action: z.literal("archive"), kind: z.literal("subscription"), id: z.string().uuid(), archived: z.boolean() }),
-  z.object({ action: z.literal("refund"), kind: z.enum(["subscription", "control"]), id: z.string().uuid(), amount: z.number().positive(), confirm: z.literal(true) }),
   z.object({ action: z.literal("recurring_cancel"), id: z.string().uuid(), stage: z.enum(["requested", "confirmed"]), note: z.string().min(3).max(300) }),
   z.object({ action: z.literal("reconcile_all") }),
   z.object({ action: z.literal("availability") }),
@@ -310,25 +309,6 @@ Deno.serve(async (req) => {
       await db.from(table).update(patch).eq("id", row.id);
       return json({ result: "ok", summary });
     } catch { return json({ error: "Bankaya ulaşılamadı", result: "unavailable" }, 502); }
-  }
-  if (b.action === "refund") {
-    const paidTotal = table === "garanti_subscriptions" ? Number(row.monthly_amount) : Number(row.amount);
-    if (!["paid", "completed"].includes(row.status) || (table === "garanti_control_payments" && Number(row.refunded_amount) > 0)) return json({ error: "Yalnız ödenmiş işlemler iade edilebilir" }, 409);
-    if (b.amount + Number(row.refunded_amount) > paidTotal + 1e-9) return json({ error: "İade tutarı ödenen tutarı aşamaz" }, 409);
-    let raw: string;
-    try { raw = await xml("refund", row.bank_order_id, toKurus(b.amount), ipOf(req)); } catch { return json({ error: "Banka yanıtı alınamadı; iadeyi tekrar denemeden önce Sorgula ile kontrol edin.", result: "unknown" }, 502); }
-    const summary = summarize(raw);
-    const ok = summary.returnCode === "00";
-    if (ok) await db.from(table).update({ refunded_amount: Number(row.refunded_amount) + b.amount, updated_at: now() }).eq("id", row.id);
-    if (table === "garanti_control_payments") {
-      let verify: unknown = null; // re-read from the bank so the refund is confirmed independently of the refund reply
-      try { if (ok) verify = summarize(await xml("orderinq", row.bank_order_id, toKurus(Number(row.amount)), ipOf(req))); } catch { verify = { error: "Sorgu yapılamadı" }; }
-      await db.from(table).update({ refund_result: { at: now(), ok, code: summary.returnCode, message: summary.errorMsg || summary.sysErr || summary.message, retref: summary.retref, verify },
-        ...(ok && Number(row.refunded_amount) + b.amount >= Number(row.amount) - 1e-9 ? { status: "refunded" } : {}) }).eq("id", row.id);
-    }
-    if (table === "garanti_subscriptions") await db.from("garanti_transactions").insert({ subscription_id: row.id, bank_order_id: row.bank_order_id, kind: "refund", amount: b.amount, success: ok,
-      proc_return_code: summary.returnCode, host_ref: summary.retref, error_message: ok ? null : (summary.errorMsg || summary.sysErr || "İade reddedildi").slice(0, 300) });
-    return json(ok ? { result: "ok", summary } : { error: summary.errorMsg || summary.sysErr || "İade reddedildi", code: summary.returnCode }, ok ? 200 : 409);
   }
   // No documented API stops a recurring instruction: admin cancels in the bank panel, then confirms here.
   const patch = b.stage === "requested"

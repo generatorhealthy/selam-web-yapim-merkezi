@@ -24,7 +24,6 @@ import EmailLogs from "./EmailLogs";
 import EmployeeSalaryManagement from "./EmployeeSalaryManagement";
 import ImageConverter from "./ImageConverter";
 import InstagramPosts from "./InstagramPosts";
-import IyzicoPayments from "./IyzicoPayments";
 import LegalEvidenceManagement from "./LegalEvidenceManagement";
 import LegalProceedings from "./LegalProceedings";
 import LogManagement from "./LogManagement";
@@ -116,7 +115,6 @@ const AdminWorkspace = () => (
       <Route path="social-media" element={<SocialMediaManagement />} />
       <Route path="database-backup" element={<DatabaseBackup />} />
       <Route path="call-reports" element={<CallReports />} />
-      <Route path="iyzico-payments" element={<IyzicoPayments />} />
       <Route path="legal-evidence" element={<LegalEvidenceManagement />} />
       <Route path="specialist-applications" element={<SpecialistApplications />} />
       <Route path="staff-attendance" element={<StaffAttendance />} />

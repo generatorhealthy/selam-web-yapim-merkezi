@@ -13,7 +13,7 @@ test('first-year and historical paid bank transfer orders are not offered annual
   assert.equal(getSubscriptionPriceAction({ payment_method: 'banka_havalesi', subscription_month: 13, status: 'approved' }), null);
 });
 
-test('linked card subscriptions retain the iyzico upgrade flow', () => {
-  assert.equal(getSubscriptionPriceAction({ payment_method: 'credit_card', subscription_reference_code: 'existing-subscription', subscription_month: 14, status: 'pending' }), 'iyzico');
+test('legacy linked card subscriptions cannot invoke retired provider upgrades', () => {
+  assert.equal(getSubscriptionPriceAction({ payment_method: 'credit_card', subscription_reference_code: 'existing-subscription', subscription_month: 14, status: 'pending' }), null);
   assert.equal(getSubscriptionPriceAction({ payment_method: 'credit_card', subscription_month: 14, status: 'pending' }), null);
 });

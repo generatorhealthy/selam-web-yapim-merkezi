@@ -77,13 +77,6 @@ const GarantiPayments = () => {
     Object.entries(data.fields as Record<string, string>).forEach(([k, v]) => { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; f.appendChild(i); });
     document.body.appendChild(f); f.submit();
   };
-  const refund = (kind: "subscription" | "control", id: string, max: number) => {
-    const v = prompt(`İade tutarı (TL, en çok ${max}):`, String(max));
-    const amount = Number(v?.replace(",", "."));
-    if (!v || !(amount > 0)) return;
-    if (!confirm(`GERÇEK ${amount} TL iade bankaya gönderilecek. Onaylıyor musunuz?`)) return;
-    void call({ action: "refund", kind, id, amount, confirm: true }, "İade bankada onaylandı");
-  };
   const cancelRecurring = (id: string, stage: "requested" | "confirmed") => {
     const note = prompt(stage === "requested" ? "Banka panelinde talimat iptali başlatıldı. Not (kim/ne zaman):" : "Bankada iptalin tamamlandığını gördünüz mü? Doğrulama notu:");
     if (!note || note.trim().length < 3) return;
@@ -136,7 +129,6 @@ const GarantiPayments = () => {
                     <p className="gp-ref">Ref: {s.bank_order_id}{s.last_reconciled_at ? ` · Mutabakat: ${new Date(s.last_reconciled_at).toLocaleString("tr-TR")}` : ""}</p>
                     <div className="gp-actions">
                       <Button size="sm" variant="outline" className="ap-outline" onClick={() => call({ action: "query", kind: "subscription", id: s.id }, "Banka sorgusu")}><Search size={14} />Sorgula</Button>
-                      {["paid", "completed"].includes(s.status) && <Button size="sm" variant="outline" className="ap-outline" onClick={() => refund("subscription", s.id, Number(s.monthly_amount) - Number(s.refunded_amount))}>İade</Button>}
                       {s.recurring_status === "requested" && <Button size="sm" variant="outline" className="ap-outline" onClick={() => cancelRecurring(s.id, "requested")}>Talimat iptali başlat</Button>}
                       {s.recurring_status === "cancel_pending_bank" && <Button size="sm" variant="outline" className="ap-outline" onClick={() => cancelRecurring(s.id, "confirmed")}>Bankada iptali doğrula</Button>}
                       <Button size="sm" variant="outline" className="ap-outline" onClick={() => archive(s.id, !s.archived_at)}>{s.archived_at ? "Arşivden çıkar" : "Arşive at"}</Button>
@@ -238,7 +230,6 @@ const GarantiPayments = () => {
                     {c.error_message && <span className="gp-error">{c.proc_return_code} {c.error_message}</span>}
                     <span className="flex-1" />
                     <Button size="sm" variant="outline" className="ap-outline" onClick={() => call({ action: "query", kind: "control", id: c.id }, "Banka sorgusu")}>Sorgula</Button>
-                    {c.status === "paid" && <Button size="sm" variant="outline" className="ap-outline" onClick={() => refund("control", c.id, Number(c.amount) - Number(c.refunded_amount))}>Tam iade</Button>}
                   </div>
                   <ControlDetails c={c} />
                 </div>

@@ -35,7 +35,6 @@ const PAGE_TITLES: Record<string, string> = {
   "/divan_paneli/support-tickets": "Destek Bölümü",
   "/divan_paneli/success-statistics": "Başarı İstatistikleri",
   "/divan_paneli/employee-salaries": "Çalışan Maaşları",
-  "/divan_paneli/iyzico-payments": "İyzico Ödemeleri",
   "/divan_paneli/garanti-odemeleri": "Garanti BBVA",
   "/divan_paneli/panel-guvenligi": "Panel Güvenliği",
   "/divan_paneli/cancellation-fees": "Cayma Bedelleri",

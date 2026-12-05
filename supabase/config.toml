@@ -51,9 +51,6 @@ verify_jwt = false
 [functions.send-appointment-notification]
 verify_jwt = false
 
-[functions.create-iyzico-payment]
-verify_jwt = false
-
 [functions.send-verimor-sms]
 verify_jwt = false
 
@@ -70,9 +67,6 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.get-proxy-ip]
-verify_jwt = false
-
-[functions.iyzico-payment-callback]
 verify_jwt = false
 
 [functions.send-registration-email]
@@ -120,12 +114,6 @@ verify_jwt = false
 [functions.send-accounting-notification]
 verify_jwt = false
 
-[functions.retry-failed-iyzico-payments]
-verify_jwt = false
-
-[functions.charge-cancellation-fee]
-verify_jwt = false
-
 [functions.birfatura-order-update]
 verify_jwt = false
 
@@ -169,9 +157,6 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.imap-diagnose]
-verify_jwt = false
-
-[functions.change-payment-method-callback]
 verify_jwt = false
 
 [functions.send-lead-welcome-whatsapp]

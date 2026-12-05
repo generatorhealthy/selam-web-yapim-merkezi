@@ -1,0 +1,1 @@
+- This directory is offline historical source evidence only; never import it into the app or deploy its functions because the providers are permanently retired.

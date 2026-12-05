@@ -1,3 +1,9 @@
+# 5 Aralık 2026 — Onaylı eski ödeme temizliği
+- [ ] İyzico/Hoppa aktif kaynak, uç nokta, görev ve kullanılmayan RPC kapatma; geçmişi koruma.
+- [ ] Garanti iade başlatmayı ekrandan ve sunucudan kaldırma; banka sorguları ve geçmiş iadeler korunur.
+- [ ] Kullanılmayan sağlayıcı anahtarlarını silme; GitHub ve sağlayıcı paneli harici kontrol bekler.
+- [ ] Sentetik testler, canlı kapalı uç nokta doğrulaması ve sonuç/geri alma raporu.
+
 # 5 Aralık 2026 — İki personel yetkisi açığı
 - [x] Partner ve yönlendirme/komisyon yönetimi onaylı admin ile sınırlandı; partner kendi okuması ve mevcut kısıtlayıcı kapılar korundu.
 - [x] automatic_orders tutarı admin veya güvenilir otomasyon dışında değiştirilemez; personelin diğer mevcut işlemleri korunur.

@@ -144,10 +144,6 @@ const OrderManagement = () => {
   const [noteInput, setNoteInput] = useState<Record<string, string>>({});
   const [addingNote, setAddingNote] = useState<string | null>(null);
   const [callingOrder, setCallingOrder] = useState<string | null>(null);
-  const [upgradeOrder, setUpgradeOrder] = useState<Order | null>(null);
-  const [upgradeAmount, setUpgradeAmount] = useState("");
-  const [upgradePeriod, setUpgradePeriod] = useState<'NOW' | 'NEXT_PERIOD'>('NEXT_PERIOD');
-  const [isUpgrading, setIsUpgrading] = useState(false);
   const manualApprovals = useQuery({
     queryKey: ['manual_order_approvals'],
     enabled: userProfile?.role === 'admin' && userProfile?.is_approved === true,
@@ -166,11 +162,6 @@ const OrderManagement = () => {
     "3600": 4669.92,
     "4000": 5188.80,
   };
-  // iyzico'da önceden oluşturulmuş ödeme planı referansları (varsa yeni plan oluşturulmaz)
-  const IYZICO_PLAN_REFS: Record<string, string> = {
-    "4669.92": "5eb664f8-61bd-4137-824b-0244128bcb94",
-    "5188.8": "293860b1-4893-44dc-9c97-2658fefc3a4f",
-  };
   const calculateTefeTufeAmount = (current: number) => {
     const key = String(Math.round(current));
     if (TEFE_TUFE_OVERRIDES[key]) return TEFE_TUFE_OVERRIDES[key];
@@ -178,68 +169,6 @@ const OrderManagement = () => {
   };
 
 
-
-  const handleSubscriptionUpgrade = async () => {
-    if (!upgradeOrder) return;
-    const price = Number(String(upgradeAmount).replace(',', '.'));
-    if (!price || price <= 0) {
-      toast({ title: "Geçersiz tutar", description: "Lütfen yeni aylık tutarı girin.", variant: "destructive" });
-      return;
-    }
-    const subRef = (upgradeOrder as any).subscription_reference_code;
-    if (!subRef) {
-      toast({ title: "Abonelik referansı yok", description: "Bu siparişte iyzico abonelik referans kodu bulunamadı.", variant: "destructive" });
-      return;
-    }
-    setIsUpgrading(true);
-    try {
-      const callUpgrade = async (recreate: boolean) => {
-        const { data, error } = await supabase.functions.invoke('iyzico-subscription-upgrade', {
-          body: {
-            subscriptionReferenceCode: subRef,
-            newPrice: price,
-            orderId: upgradeOrder.id,
-            upgradePeriod,
-            recreate,
-            ...(IYZICO_PLAN_REFS[String(price)] ? { pricingPlanReferenceCode: IYZICO_PLAN_REFS[String(price)] } : {}),
-          },
-        });
-        if (error) {
-          let body: any = null;
-          try { body = await (error as any)?.context?.json?.(); } catch { /* yoksay */ }
-          throw new Error(body?.error || body?.iyzico?.errorMessage || error.message);
-        }
-        return data as any;
-      };
-
-      let d = await callUpgrade(false);
-      if (!d?.success && d?.needsRecreate) {
-        const ok = window.confirm(
-          `Bu abonelik ödenmemiş (${d.subscriptionStatus}) olduğu için iyzico yükseltmeye izin vermiyor.\n\n` +
-          `Müşterinin kayıtlı kartıyla ${price.toLocaleString('tr-TR')} ₺'lik YENİ abonelik başlatılsın mı?\n` +
-          `• Kart hemen çekilmeye çalışılır.\n• Yeni abonelik başarılı olursa eski abonelik iptal edilir.\n• Başarısız olursa eski abonelik olduğu gibi kalır.`
-        );
-        if (!ok) return;
-        d = await callUpgrade(true);
-      }
-      if (!d?.success) {
-        throw new Error(d?.error || d?.iyzico?.errorMessage || JSON.stringify(d?.iyzico));
-      }
-      toast({
-        title: d.recreated ? "Yeni abonelik başlatıldı" : "Abonelik güncellendi",
-        description: d.recreated
-          ? `Yeni aylık tutar: ${price.toLocaleString('tr-TR')} ₺. ${d.oldCancelled ? 'Eski abonelik iptal edildi.' : `Eski abonelik iptal edilemedi, iyzico panelinden iptal edin: ${d.cancelError || ''}`}`
-          : `Yeni aylık tutar: ${price.toLocaleString('tr-TR')} ₺ (müşteri işlem yapmadı)`,
-      });
-      setUpgradeOrder(null);
-      setUpgradeAmount("");
-      queryClient.invalidateQueries({ queryKey: ['orders'] });
-    } catch (e: any) {
-      toast({ title: "Güncelleme başarısız", description: e?.message || String(e), variant: "destructive" });
-    } finally {
-      setIsUpgrading(false);
-    }
-  };
 
   const observerTarget = useRef<HTMLDivElement>(null);
 
@@ -1994,13 +1923,7 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
                                   className="w-full text-xs"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    if (getSubscriptionPriceAction(order) === 'order') {
-                                      setEditingOrder({ ...order, amount: calculateTefeTufeAmount(Number(order.amount) || 0) });
-                                      return;
-                                    }
-                                    setUpgradeOrder(order);
-                                    setUpgradeAmount(String(calculateTefeTufeAmount(Number(order.amount) || 0)));
-                                    setUpgradePeriod('NEXT_PERIOD');
+                                    setEditingOrder({ ...order, amount: calculateTefeTufeAmount(Number(order.amount) || 0) });
                                   }}
                                 >
                                   <DollarSign className="w-3.5 h-3.5 mr-1" />
@@ -2549,50 +2472,6 @@ IBAN: TR95 0004 6007 2188 8000 3848 15`);
         </TabsContent>
 
       </Tabs>
-
-      {/* Abonelik Tutarı Güncelleme (TEFE-TÜFE) Dialog */}
-      <Dialog open={!!upgradeOrder} onOpenChange={(open) => !open && setUpgradeOrder(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Abonelik Tutarını Güncelle</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="text-sm text-muted-foreground">
-              {upgradeOrder?.customer_name} — mevcut tutar {Number(upgradeOrder?.amount || 0).toLocaleString('tr-TR')} ₺.
-              İyzico aboneliği yeni plana taşınır, müşterinin kart bilgisini yeniden girmesi gerekmez.
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="upgradeAmount">Yeni Aylık Tutar (KDV dahil ₺)</Label>
-              <Input
-                id="upgradeAmount"
-                value={upgradeAmount}
-                onChange={(e) => setUpgradeAmount(e.target.value)}
-                placeholder="3889.01"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Geçerlilik</Label>
-              <Select value={upgradePeriod} onValueChange={(v) => setUpgradePeriod(v as 'NOW' | 'NEXT_PERIOD')}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="NOW">Hemen (bu dönemden itibaren)</SelectItem>
-                  <SelectItem value="NEXT_PERIOD">Sonraki dönemden itibaren</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setUpgradeOrder(null)} disabled={isUpgrading}>
-                Vazgeç
-              </Button>
-              <Button onClick={handleSubscriptionUpgrade} disabled={isUpgrading}>
-                {isUpgrading ? 'Güncelleniyor...' : 'Güncelle'}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* Send Order Email Dialog */}
       <SendOrderEmailDialog

@@ -38,7 +38,6 @@ const CancellationFees = () => {
   const [fees, setFees] = useState<CancellationFee[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [chargingId, setChargingId] = useState<string | null>(null);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [selectedFee, setSelectedFee] = useState<CancellationFee | null>(null);
@@ -141,42 +140,6 @@ const CancellationFees = () => {
       toast.error("Aktarım hatası: " + (err.message || "Bilinmeyen hata"));
     } finally {
       setImporting(false);
-    }
-  };
-
-  const handleCharge = async (fee: CancellationFee) => {
-    if (!fee.subscription_reference_code) {
-      toast.error("Abonelik referans kodu bulunamadı!");
-      return;
-    }
-    if (!fee.amount || fee.amount <= 0) {
-      toast.error("Geçerli bir tutar girilmelidir!");
-      return;
-    }
-
-    setChargingId(fee.id);
-    try {
-      const { data, error } = await supabase.functions.invoke("charge-cancellation-fee", {
-        body: {
-          action: "charge",
-          feeId: fee.id,
-          subscriptionReferenceCode: fee.subscription_reference_code,
-          amount: fee.amount,
-        },
-      });
-
-      if (error) throw error;
-
-      if (data?.success) {
-        toast.success(`${fee.customer_name} - ${data.message}`);
-      } else {
-        toast.error(`${fee.customer_name} - ${data?.message || "Çekim başarısız"}`);
-      }
-      fetchFees();
-    } catch (err: any) {
-      toast.error("Hata: " + (err.message || "Bilinmeyen hata"));
-    } finally {
-      setChargingId(null);
     }
   };
 
@@ -358,19 +321,6 @@ const CancellationFees = () => {
                               </Button>
                               <Button
                                 size="sm"
-                                className="bg-green-600 hover:bg-green-700"
-                                onClick={() => handleCharge(fee)}
-                                disabled={chargingId === fee.id || fee.charge_status === "charged"}
-                              >
-                                {chargingId === fee.id ? (
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                ) : (
-                                  <CreditCard className="w-4 h-4" />
-                                )}
-                                <span className="ml-1">Çek</span>
-                              </Button>
-                              <Button
-                                size="sm"
                                 variant="destructive"
                                 onClick={() => handleDelete(fee.id)}
                               >
@@ -409,7 +359,7 @@ const CancellationFees = () => {
               <Input value={newFee.customer_phone} onChange={(e) => setNewFee({ ...newFee, customer_phone: e.target.value })} />
             </div>
             <div>
-              <Label>Abonelik Ref. Kodu (Iyzico)</Label>
+              <Label>Geçmiş Abonelik Ref. Kodu</Label>
               <Input value={newFee.subscription_reference_code} onChange={(e) => setNewFee({ ...newFee, subscription_reference_code: e.target.value })} />
             </div>
             <div>
@@ -437,7 +387,7 @@ const CancellationFees = () => {
           {selectedFee && (
             <div className="space-y-4">
               <div>
-                <Label>Abonelik Ref. Kodu (Iyzico)</Label>
+                <Label>Geçmiş Abonelik Ref. Kodu</Label>
                 <Input
                   value={selectedFee.subscription_reference_code || ""}
                   onChange={(e) => setSelectedFee({ ...selectedFee, subscription_reference_code: e.target.value })}
