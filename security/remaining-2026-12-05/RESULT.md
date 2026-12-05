@@ -10,7 +10,7 @@
 - Sandbox Node browser binary sürümü bulunmadığından yerel test wrapper'ı mevcut Python Chromium'a localhost CDP üzerinden bağlandı; CI mevcut browser kurulum adımını kullanır. GitHub/Hostinger yayını ve tüm gerçek sitemap URL kabulü henüz doğrulanmadı.
 
 ### Partner ek paketinin salt okunur bulgusu
-`partner_commission_payments` yönetim politikası ve `link_partner_user` RPC'si hala staff kabul ediyor; önceki partners/partner_referrals düzeltmesi bu iki yolu kapsamamış. Aday düzeltme ve 11 sentetik PostgreSQL kontrolü hazır; henüz uygulanmadı. Admin yönetimi, partnerin yalnız kendi ödeme kaydını görmesi, panel/saat kuralları korunur.
+`partner_commission_payments` yönetim politikası ve `link_partner_user` RPC'si hala staff kabul ediyor; önceki partners/partner_referrals düzeltmesi bu iki yolu kapsamamış. 11 sentetik PostgreSQL kontrolünden sonra ayrı onayla canlıya uygulandı; canlı politika admin-only, işlev admin+panel kapısı ve anonim çalıştırma kapalı olarak doğrulandı. Gerçek partner işlemi denenmedi. Admin yönetimi, partnerin yalnız kendi ödeme kaydını görmesi, panel/saat kuralları korunur.
 
 ### SMS paketinin canlı doğrulaması
 - `issue_specialist_otp` / `consume_specialist_otp` migration'ı başarılı. Canlı metadata'da anon ve authenticated çalıştırma yetkisi false, service_role true; sabit search_path doğrulandı. otp_codes mevcut RLS/panel/saat kuralları değiştirilmedi.

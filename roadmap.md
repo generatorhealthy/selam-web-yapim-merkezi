@@ -6,7 +6,7 @@
 - [x] Blog DOM adapter ayrı onayla gerçek prerender'a entegre edildi; 5 tarayıcı testi, 43 adapter/60 gerçek-akış sentetik yazı testi ve mevcut yayın testleri geçti.
 - [ ] Blog Hostinger yayını ve gerçek sitemap kabulü: GitHub/Hostinger yayın sonucu gerekir; mevcut canlı sayfalar değişti sayılmaz.
 - [x] Partner komisyon ödeme ve hesap bağlama ek yolu salt okunur doğrulandı; 11 sentetik SQL testi geçti.
-- [ ] Partner ek yetki migration'ı: ayrı canlı paket onayı gerekiyor; geçmiş kayıtlar değişmeyecek.
+- [x] Partner ek yetki migration'ı onayla canlıya uygulandı; politika admin-only, hesap bağlama admin+panel kapısı, anonim çalıştırma kapalı doğrulandı.
 - [ ] Garanti sahiplik, imza, tutar, atomik mutabakat ve ödeme dönüş/retry kabulü: ayrı canlı paket onayı ve banka protokol kanıtı.
 - [ ] Havale/BirFatura, panel RPC/yedek, iletişim, analitik, RLS/özel dosya paketleri: her paket için doğrulama ve ayrı canlı onay.
 - [ ] Sağlık ve eski mobil geçişi: onaylı belgeler, doğrulanmış kişi/işlem ve eski cihaz kabulü bekleniyor.
