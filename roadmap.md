@@ -747,4 +747,8 @@
 - [x] 37 açık güvenlik bulgusu ve 164 danışman bildirimi ayrı raporlandı; e-posta/Meta/yönlendirme kısmi korumalarının eksikleri v2 raporunda açık bırakıldı.
 - [ ] Aydınlatma e-postası / Meta / yönlendirme tam sahiplik ve tekil işlem koruması — bağımsız canlı paket onayı ve gerçek yetkili kabulü bekliyor.
 - [ ] Serbest mesaj/alıcı, özel dosya/video, havale/komisyon, Garanti, analitik ve sağlık kalan paketleri — paket başına onay; sağlıkta onaylı belge ve eski cihaz kabulü; santralde makine erişimi bekliyor.
-- [ ] Ayrıntılı yeniden tarama sonucu ve son kaynakların kabulü — tarama çalışıyor; gerçek harici Supabase oturumuyla olumlu işlem kabulü sağlanamadı.
+- [x] Ayrıntılı tarama sonucu okundu: 1 kritik + 56 kod uyarısı + 3 DB uyarısı; yeni toplam 60, son CSV/günlük kaynaklarını kapsamıyor olabilir.
+- [x] İlk paket adayları uygulama/deploy dışında hazır: belge makbuzu e-postası, gerçek yönlendirme WhatsApp'ı, sunucu kayıt CAPI kuyruğu, onaylı toplu e-posta ve atomik claim. 45 test + 8 yerel PostgreSQL kabul grubu geçti; canlı yazım/gönderim yok.
+- [ ] Aydınlatma e-postasının geçiş davranışı — mevcut kayıt ekranında makbuz yok; kullanıcıdan geçici durdurma veya onay iddiasız bilgi nüshası seçimi bekleniyor.
+- [ ] İlk aday adaptörleri/ekran bağlantıları ve canlı yayını — önce geçiş kararı, sonra paket başına yayın onayı ve gerçek yetkili kabulü gerekiyor.
+- [ ] Son kaynakların gerçek kabulü — harici Supabase olumlu oturum/sağlayıcı ve eski cihaz kabulü sağlanamadı.

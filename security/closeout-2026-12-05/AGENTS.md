@@ -1,2 +1,3 @@
 - Handler regression tests load actual source with injected authentication, database and transport ports; never contact production or claim signed-in acceptance from synthetic sessions.
 - Track partial mitigations separately from verified fixes; presence in a directory or a short-lived signed link is not ownership or immediate revocation.
+- Keep package candidates outside deployed functions and application imports until integration, separate live approval and compatibility acceptance; legal presentation receipts never imply express consent.
