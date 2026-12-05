@@ -58,12 +58,26 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
+    // Yalnızca son 30 dakikada bu e-postayla kaydolmuş bir danışana, bir kez gönderilir.
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const normEmail = email.trim().toLowerCase();
+    const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    const { data: prof } = await db.from("patient_profiles").select("full_name, created_at")
+      .ilike("email", normEmail).gte("created_at", since).limit(1).maybeSingle();
+    const { count: already } = await db.from("brevo_email_logs").select("id", { count: "exact", head: true })
+      .eq("template_name", "disclosure-consent").ilike("recipient_email", normEmail);
+    if (!prof || (already ?? 0) > 0) {
+      return new Response(JSON.stringify({ success: false, skipped: true }), {
+        status: 200, headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+
     const brevoApiKey = Deno.env.get("BREVO_API_KEY");
     if (!brevoApiKey) throw new Error("BREVO_API_KEY is not configured");
 
-    const consentDate = consentedAt ? new Date(consentedAt) : new Date();
+    const consentDate = new Date((prof as { created_at: string }).created_at);
     const consentDateStr = consentDate.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
-    const displayName = (fullName && fullName.trim()) || "Değerli Üyemiz";
+    const displayName = ((prof as { full_name: string | null }).full_name || "").trim() || "Değerli Üyemiz";
 
     const htmlContent = `
       <!DOCTYPE html>

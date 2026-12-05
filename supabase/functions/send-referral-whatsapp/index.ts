@@ -57,6 +57,16 @@ Deno.serve(async (req) => {
     }
 
     const waPhone = normalizePhoneToWa(specialistPhone);
+    // Alıcı yalnızca kayıtlı bir uzmanın telefonu olabilir (serbest numaraya gönderim yok).
+    if (waPhone) {
+      const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const { data: all } = await db.from("specialists").select("phone").not("phone", "is", null).limit(5000);
+      const sp = (all ?? []).filter((r: { phone: string | null }) => normalizePhoneToWa(r.phone ?? "") === waPhone);
+      if (!sp || sp.length === 0) {
+        return new Response(JSON.stringify({ success: false, error: "Alıcı kayıtlı bir uzman değil" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
     if (!waPhone) {
       return new Response(
         JSON.stringify({ success: false, error: "Geçersiz uzman telefon numarası" }),

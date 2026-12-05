@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
       first_name,
       last_name,
       city,
-      external_id,
+      external_id: rawExternalId,
       fbc,
       fbp,
       client_ip_address,
@@ -59,6 +59,17 @@ Deno.serve(async (req) => {
       lead_event_source = "Doktorumol Kayıt Ol",
       test_event_code,
     } = body ?? {};
+
+    // Kimlik yalnızca doğrulanmış oturumdan gelir: external_id oturum sahibinden farklıysa yok sayılır.
+    let verifiedUserId: string | null = null;
+    const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
+    if (bearer) {
+      const authClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!,
+        { global: { headers: { Authorization: `Bearer ${bearer}` } } });
+      const { data: u } = await authClient.auth.getUser().catch(() => ({ data: { user: null } }));
+      verifiedUserId = u?.user?.id ?? null;
+    }
+    const external_id = rawExternalId && verifiedUserId && String(rawExternalId) === verifiedUserId ? verifiedUserId : null;
 
     const phoneNorm = normPhone(phone);
 

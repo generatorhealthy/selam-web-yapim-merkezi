@@ -205,7 +205,7 @@ serve(async (req) => {
   // "create" requires an authenticated caller (admin panel). "test" is read-only.
   // Server-to-server calls (e.g. from quick-register-specialist) authenticate
   // with the service role key and are allowed without a user session.
-  if (action !== "test") {
+  {
     // Privileged PBX operations (extension create/update, Asterisk restart) require an
     // approved admin/staff session, or a trusted server-to-server call.
     const auth = await verifyAdminOrCron(req);
