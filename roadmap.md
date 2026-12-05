@@ -1,3 +1,8 @@
+# 5 Aralık 2026 — İki personel yetkisi açığı
+- [x] Partner ve yönlendirme/komisyon yönetimi onaylı admin ile sınırlandı; partner kendi okuması ve mevcut kısıtlayıcı kapılar korundu.
+- [x] automatic_orders tutarı admin veya güvenilir otomasyon dışında değiştirilemez; personelin diğer mevcut işlemleri korunur.
+- [x] 10 sentetik yerel PostgreSQL kuralı geçti; canlı politika ve trigger metadata'sı doğrulandı. Gerçek müşteri işlemi yapılmadı; mevcut 164 danışman bildirimi ayrı kapsamdır.
+
 # 30 Kasım 2026 — BirFatura PDF bağlantıları
 - [ ] OutEBelgeV2 için üç yeni anahtarla salt okunur bağlantı testi; fatura oluşturma ve mevcut sipariş çekme protokolü değişmeyecek.
 - [ ] Mevcut `invoiceLinkUpdate` bildirimindeki PDF adresini doğrulanmış siparişe bir kez ve güvenli biçimde kaydetme; fatura numarası/tarihi ve geçmiş kayıtlar korunacak.
