@@ -46,6 +46,7 @@ import LeadIntelligence from "./LeadIntelligence";
 import KeywordRanker from "./KeywordRanker";
 import Reports from "./Reports";
 import ReviewManagement from "./ReviewManagement";
+import QuestionApprovals from "./QuestionApprovals";
 import SEOContentManagement from "./SEOContentManagement";
 import SEOPublishedHistory from "./SEOPublishedHistory";
 import SitemapManagement from "./SitemapManagement";
@@ -91,6 +92,7 @@ const AdminWorkspace = () => (
       <Route path="blog" element={<BlogManagement />} />
       <Route path="customers" element={<CustomerManagement />} />
       <Route path="reviews" element={<ReviewManagement />} />
+      <Route path="soru-onaylari" element={<QuestionApprovals />} />
       <Route path="payments" element={<PaymentManagement />} />
       <Route path="garanti-odemeleri" element={<GarantiPayments />} />
       <Route path="panel-guvenligi" element={<PanelSecurity />} />

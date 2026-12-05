@@ -1,3 +1,4 @@
+import SpecialistQuestionsPanel from "@/components/questions/SpecialistQuestionsPanel";
 import "../admin/panel-pages.css";
 import "../panel-refresh.css";
 import "./doctor-panel.css";
@@ -996,6 +997,7 @@ const DoctorDashboard = () => {
     { id: 'appointments', label: 'Randevular', icon: Calendar, badge: pendingAppointments },
     { id: 'contracts', label: 'Sözleşmeler', icon: FileSignature },
     { id: 'referrals', label: 'Davetlerim', icon: UserPlus },
+    { id: 'questions', label: 'Gelen Sorular', icon: MessageSquare },
     { id: 'support', label: 'Destek Talebi', icon: MessageSquare },
     { id: 'blog', label: 'Blog Yönetimi', icon: FileText, badge: unreadNotifications },
     { id: 'subscription', label: 'Aboneliğim', icon: CreditCard },
@@ -1257,6 +1259,10 @@ const DoctorDashboard = () => {
               </TabsContent>
 
               {/* Support */}
+              <TabsContent value="questions" className="mt-0 dp-section">
+                <SpecialistQuestionsPanel specialistId={doctor.id} />
+              </TabsContent>
+
               <TabsContent value="support" className="mt-0 dp-section">
                 <div className="bg-background rounded-2xl border">
                   <div className="p-6 border-b flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">

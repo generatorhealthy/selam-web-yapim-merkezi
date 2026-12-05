@@ -7,7 +7,7 @@ export function normalizePhone(raw: string): string {
   return `90${national}`;
 }
 export const requestSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("send"), phone: z.string().max(30).transform(normalizePhone), name: z.string().trim().min(2).max(100), email: z.string().trim().email().max(255) }).strict(),
+  z.object({ action: z.literal("send"), phone: z.string().max(30).transform(normalizePhone), name: z.string().trim().min(2).max(100), email: z.string().trim().email().max(255), purpose: z.enum(["appointment","question"]).optional() }).strict(),
   z.object({ action: z.literal("verify"), challengeId: z.string().uuid(), code: z.string().regex(/^\d{6}$/) }).strict(),
   z.object({ action: z.literal("book"), proof: z.string().regex(/^[a-f0-9]{64}$/), appointment: z.object({
     id: z.string().uuid(), specialist_id: z.string().uuid(), patient_name: z.string().trim().min(2).max(100),
@@ -16,6 +16,7 @@ export const requestSchema = z.discriminatedUnion("action", [
     appointment_type: z.enum(["online", "face-to-face"]), status: z.literal("pending"), notes: z.null().optional(),
     consultation_topic: z.literal("Genel görüşme").optional(),
   }).strict() }).strict(),
+  z.object({ action: z.literal("question"), proof: z.string().regex(/^[a-f0-9]{64}$/), specialistId: z.string().uuid(), name: z.string().trim().min(2).max(100), question: z.string().trim().min(10).max(1000) }).strict(),
 ]);
 export async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))), b => b.toString(16).padStart(2, "0")).join("");

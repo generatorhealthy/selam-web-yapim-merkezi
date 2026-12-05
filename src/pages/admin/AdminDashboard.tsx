@@ -39,7 +39,7 @@ const ROUTE_CATEGORY: Record<string, CategoryKey> = {
   specialists: "uzman", "specialists/add": "uzman", "quick-register": "uzman", "uzman-basvurulari": "uzman",
   "specialist-applications": "uzman", "incomplete-registrations": "uzman", tests: "uzman", "success-statistics": "uzman", partners: "uzman",
   "meta-leads": "danisan", "client-referrals": "danisan", "client-calendar": "danisan", appointments: "danisan",
-  customers: "danisan", reviews: "danisan", "call-reports": "danisan",
+  customers: "danisan", reviews: "danisan", "soru-onaylari": "danisan", "call-reports": "danisan",
   orders: "satis", "orders/new": "satis", packages: "satis", "registration-analytics": "satis", "banka-havalesi-bildirimleri": "satis",
   "garanti-odemeleri": "satis", "cancellation-fees": "satis", accounting: "satis",
   whatsapp: "iletisim", "whatsapp-bulk": "iletisim", "whatsapp-bot": "iletisim", "sms-management": "iletisim",
@@ -446,6 +446,18 @@ const AdminDashboard = () => {
       route: "/divan_paneli/customers",
       buttonText: "Müşterileri Görüntüle",
       adminOnly: true
+    },
+    {
+      title: "Soru Onayları",
+      description: "Uzmanlara sorulan soruları onayla veya reddet",
+      icon: MessageSquare,
+      gradient: "from-blue-500 via-indigo-500 to-violet-600",
+      bgGradient: "from-blue-50 to-violet-50",
+      shadowColor: "shadow-blue-500/20",
+      route: "/divan_paneli/soru-onaylari",
+      buttonText: "Soruları İncele",
+      adminOnly: false,
+      staffOnly: true
     },
     {
       title: "Yorum Yönetimi",

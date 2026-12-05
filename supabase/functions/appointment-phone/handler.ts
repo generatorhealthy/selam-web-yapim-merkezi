@@ -28,7 +28,7 @@ export async function handler(req: Request): Promise<Response> {
    if(error) return reply(429,{error:error.message.includes('blocked_visitor')?'Bu bilgilerle randevu oluşturulamıyor.':'Kod gönderilemedi; biraz bekleyip tekrar deneyin.'});
    // Existing trusted SMS relay. No code, phone, body or provider result is logged.
    const response=await fetch(`${url}/functions/v1/send-sms-via-static-proxy`,{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},
-    body:JSON.stringify({phone:body.phone,message:`Doktorumol randevu dogrulama kodunuz: ${code}. 5 dakika gecerlidir. Kodu kimseyle paylasmayin.`}),signal:AbortSignal.timeout(15000)});
+    body:JSON.stringify({phone:body.phone,message:`Doktorumol ${body.purpose==='question'?'soru':'randevu'} dogrulama kodunuz: ${code}. 5 dakika gecerlidir. Kodu kimseyle paylasmayin.`}),signal:AbortSignal.timeout(15000)});
    const result=await response.json();
    if(!response.ok || result.success!==true) return reply(502,{error:'SMS gönderimi doğrulanamadı; hemen tekrar göndermeyin.'});
    return reply(200,{challengeId});
@@ -38,6 +38,11 @@ export async function handler(req: Request): Promise<Response> {
    const {data,error}=await db.rpc('appointment_phone_verify',{p_id:body.challengeId,p_code_hash:await sha256(`${body.challengeId}:${body.code}`),p_proof_hash:await sha256(proof)});
    if(error || data!==true) return reply(400,{error:'Kod geçersiz veya süresi dolmuş. Yeni kod isteyin.'});
    return reply(200,{proof});
+  }
+  if(body.action==='question') {
+   const {data,error}=await db.rpc('specialist_question_submit',{p_proof_hash:await sha256(body.proof),p_specialist_id:body.specialistId,p_name:body.name,p_question:body.question});
+   if(error) return reply(400,{error:error.message.includes('too_many')?'Bugün için soru sınırına ulaştınız.':'Soru kaydedilemedi; telefon doğrulamasını yenileyip tekrar deneyin.'});
+   return reply(200,{questionId:data});
   }
   const {data,error}=await db.rpc('appointment_phone_book',{p_proof_hash:await sha256(body.proof),p_appointment:body.appointment});
   if(error) return reply(400,{error:error.message.includes('blocked_visitor')?'Bu bilgilerle randevu oluşturulamıyor.':'Randevu kaydedilemedi; telefon doğrulamasını ve seçilen saati kontrol edin.'});

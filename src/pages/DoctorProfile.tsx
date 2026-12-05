@@ -1,3 +1,4 @@
+import AskSpecialistQuestion from "@/components/questions/AskSpecialistQuestion";
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -401,7 +402,7 @@ const DoctorProfile = () => {
   const bioParas = (specialist.bio || "").split(/\n+/).filter((x) => x.trim());
   const tabs = [
     ["hakkinda", "Hakkında", true], ["universite", "Üniversite", !!specialist.university], ["sss", "SSS", faqData.length > 0],
-    ["sertifikalar", "Sertifikalar", certList.length > 0], ["konum", "Konum", !!specialist.address || !!specialist.city],
+    ["soru-sor", "Soru Sor", !(specialist as any).profile_only], ["sertifikalar", "Sertifikalar", certList.length > 0], ["konum", "Konum", !!specialist.address || !!specialist.city],
     ["degerlendirmeler", "Değerlendirmeler", true], ["blog", "Blog", blogPosts.length > 0],
   ].filter((t) => t[2]) as [string, string, boolean][];
   const goTo = (id: string) => { setActiveTab(id); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -503,6 +504,13 @@ const DoctorProfile = () => {
             </section>
           )}
 
+
+          {!(specialist as any).profile_only && (
+            <section id="soru-sor" className="dp-card">
+              <h2 className="dp-h2"><span><FileText size={18} /></span> Soru Sor</h2>
+              <AskSpecialistQuestion specialistId={specialist.id} specialistName={specialist.name} />
+            </section>
+          )}
 
           {faqData.length > 0 && (
             <section id="sss" className="dp-card">

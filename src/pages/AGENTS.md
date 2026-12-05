@@ -14,3 +14,4 @@
 - Checkout: only the presentation follows home.css tokens (Outfit, gradient price card, pill gradient button); order save, Garanti redirect, validation and contracts stay unchanged — restyles must not alter payments.
 - Live panel pages (dashboard KPIs, orders, client calendar, MetaLeads, UzmanApplications) refresh via useLiveRefresh (realtime + 5s visible-tab polling + focus) with silent refetches — staff must see changes without reloading, and polling covers tables not in the realtime publication.
 - specialists.profile_only: profile visible by link (get_public_specialist_by_slug), hidden from lists/referrals (is_active=false), booking blocked by DB trigger and hidden in UI — for ex-members whose profiles stay published.
+- Soru Sor: SMS proof → specialist_question_submit; specialist sees only admin-approved (RLS).

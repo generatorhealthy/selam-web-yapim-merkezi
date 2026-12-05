@@ -8923,6 +8923,58 @@ export type Database = {
           },
         ]
       }
+      specialist_questions: {
+        Row: {
+          asker_name: string
+          asker_phone: string
+          created_at: string
+          id: string
+          question: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          specialist_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          asker_name: string
+          asker_phone: string
+          created_at?: string
+          id?: string
+          question: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          specialist_id: string
+          status?: string
+        }
+        Update: {
+          asker_name?: string
+          asker_phone?: string
+          created_at?: string
+          id?: string
+          question?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          specialist_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "specialist_questions_specialist_id_fkey"
+            columns: ["specialist_id"]
+            isOneToOne: false
+            referencedRelation: "public_specialists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "specialist_questions_specialist_id_fkey"
+            columns: ["specialist_id"]
+            isOneToOne: false
+            referencedRelation: "specialists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       specialist_referral_codes: {
         Row: {
           code: string
@@ -10963,6 +11015,15 @@ export type Database = {
       }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      specialist_question_submit: {
+        Args: {
+          p_name: string
+          p_proof_hash: string
+          p_question: string
+          p_specialist_id: string
+        }
+        Returns: string
+      }
       staff_access_status: { Args: Record<PropertyKey, never>; Returns: Json }
       staff_access_window_open: { Args: { p_ts: string }; Returns: boolean }
       staff_hours_ok: { Args: Record<PropertyKey, never>; Returns: boolean }
