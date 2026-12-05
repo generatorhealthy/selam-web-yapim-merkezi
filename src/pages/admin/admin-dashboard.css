@@ -159,3 +159,16 @@
 }
 .adb-quick button.adb-quick-garanti{background:hsl(var(--garanti-green));border-color:hsl(var(--garanti-green));color:#fff}
 .adb-quick button.adb-quick-garanti:hover{background:hsl(var(--garanti-green-strong))}
+.adb-approvals{margin-top:16px;border-radius:24px;padding:20px;background:linear-gradient(135deg,#1a3ee9,#2563eb);color:#fff;box-shadow:0 20px 40px -24px rgba(10,20,80,.5)}
+.adb-approvals-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.adb-approvals-head h3{font-size:18px;font-weight:600}
+.adb-approvals-head small{font-size:12px;opacity:.75}
+.adb-approvals-total{margin-left:auto;font-size:36px;font-weight:600;line-height:1}
+.adb-approvals-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.adb-approval{text-align:left;border-radius:18px;padding:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;display:flex;flex-direction:column;gap:8px;transition:background .2s}
+.adb-approval:hover{background:rgba(255,255,255,.2)}
+.adb-approval.has-items{background:#fff;color:#141a33}
+.adb-approval.has-items .adb-kpi-icon{background:#eef3ff;color:#1a3ee9}
+.adb-approval.has-items b{color:#e11d48}
+.adb-approval small{font-size:12px;opacity:.75}
+@media(max-width:760px){.adb-approvals-grid{grid-template-columns:1fr}}

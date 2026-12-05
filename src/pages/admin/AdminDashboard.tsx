@@ -19,6 +19,7 @@ import {
   LogOut, ExternalLink, Home, Menu, X, Megaphone, Settings, Wallet, Globe,
 } from "lucide-react";
 import "./admin-dashboard.css";
+import ExpertApprovalsCard from "@/components/admin/ExpertApprovalsCard";
 import { loadDashboardMetrics, NEW_APPLICATION_STATUS } from "@/lib/adminDashboardMetrics";
 
 type CategoryKey = "uzman" | "danisan" | "satis" | "iletisim" | "icerik" | "hukuk" | "ekip" | "sistem";
@@ -1035,6 +1036,7 @@ const AdminDashboard = () => {
             })}
           </section>
         )}
+        {isAdmin && <ExpertApprovalsCard />}
 
         <main className={`adb-wrap adb-content ${isAdmin ? "" : "no-side"}`}>
           <div id="adb-modules" className="adb-main">
