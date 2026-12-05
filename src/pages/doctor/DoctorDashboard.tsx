@@ -953,7 +953,7 @@ const DoctorDashboard = () => {
           if (smsError) {
             console.error('SMS sending error:', smsError);
           } else {
-            console.log('SMS sent successfully to:', appointment.patient_phone);
+            console.log('SMS gönderim işlemi tamamlandı');
           }
         } catch (smsError) {
           console.error('SMS error:', smsError);

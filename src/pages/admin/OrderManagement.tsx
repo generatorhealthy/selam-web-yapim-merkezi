@@ -30,6 +30,7 @@ import { generatePreInfoPDF } from "@/services/pdfService";
 import { useUserRole } from "@/hooks/useUserRole";
 import { getSubscriptionPriceAction } from "@/lib/subscriptionPriceAction";
 import { orderPackageDisplayName } from "@/lib/newSaleCatalog";
+import { safeCsv } from "@/lib/safeCsv";
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import { Link } from "react-router-dom";
@@ -1710,7 +1711,7 @@ işlemlerin, kişisel verilerin aktarıldığı üçüncü kişilere bildirilmes
   const exportOrdersCsv = (list: Order[]) => {
     const head = ['Durum', 'Ay', 'Ad Soyad', 'E-posta', 'Telefon', 'Adres', 'Şehir', 'Paket', 'Paket kodu', 'Tutar', 'Ödeme yöntemi', 'TC Kimlik No', 'Tarih', 'Fatura no'];
     const rows = list.map(o => [o.status, o.subscription_month ?? '', o.customer_name, o.customer_email, o.customer_phone ?? '', o.customer_address ?? '', o.customer_city ?? '', orderPackageDisplayName(o.package_name, o.amount), o.package_type ?? '', o.amount, paymentLabel(o), o.customer_tc_no ?? '', format(new Date(o.created_at), 'dd.MM.yyyy HH:mm'), o.invoice_number ?? '']);
-    const csv = [head, ...rows].map(r => r.map(v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }).join(';')).join('\n');
+    const csv = safeCsv([head, ...rows], ';');
     const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a'); a.href = url; a.download = `siparisler-${format(new Date(), 'yyyy-MM-dd')}.csv`; a.click(); URL.revokeObjectURL(url);
   };

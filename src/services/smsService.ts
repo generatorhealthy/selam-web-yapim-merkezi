@@ -6,11 +6,11 @@ import { isBlockedPhone } from "@/utils/blockedNumbers";
 export const sendSms = async (phone: string, message: string) => {
   try {
     if (isBlockedPhone(phone)) {
-      console.warn(`[smsService] Engellenmiş numara, SMS gönderilmedi: ${phone}`);
+      console.warn('[smsService] Engellenmiş numara, SMS gönderilmedi');
       return { success: false, blocked: true, error: "Bu numara engellenmiş listede" } as any;
     }
 
-    console.log(`Sending SMS to ${phone}: ${message}`);
+    console.log('[smsService] SMS gönderimi başlatılıyor');
 
     
     // Statik IP proxy kullanarak Edge function'ı çağır (öncelikli)
@@ -18,7 +18,7 @@ export const sendSms = async (phone: string, message: string) => {
       const res = await supabase.functions.invoke(fnName, {
         body: { phone, message }
       });
-      console.log(`[smsService] ${fnName} response:`, res);
+      console.log(`[smsService] ${fnName} yanıtı alındı`);
       return res;
     };
 
@@ -39,14 +39,14 @@ export const sendSms = async (phone: string, message: string) => {
     }
 
     if (error) {
-      console.error('SMS gönderim hatası:', error);
+      console.error('SMS gönderimi başarısız');
       return { success: false, error } as any;
     }
 
     console.log(`[smsService] Sent OK via ${used}`);
     return { success: true, data } as any;
   } catch (error) {
-    console.error('SMS gönderim hatası:', error);
+    console.error('SMS gönderimi başarısız');
     return { success: false, error } as any;
   }
 };

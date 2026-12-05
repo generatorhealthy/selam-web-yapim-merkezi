@@ -740,3 +740,11 @@
 - [ ] İstatistik geçişinin web entegrasyonu ve canlı yayını — paket onayı bekleniyor.
 - [ ] Sağlık/test ve eski mobil geçişi — onaylı belge/dayanak ve gerçek cihaz kabulü bekleniyor.
 - [ ] Yayın sonrası güncel tarama ve gerçek işlem doğrulaması — ilgili paket yayınları bekleniyor.
+
+## 5 Aralık 2026 — Tüm kritik ve Warning bulguları, kesintisiz kapatma
+- [x] Uygulanan admin/cron/PBX kapıları, sosyal paylaşım onayı ve kişisel günlük azaltmaları kaydedildi; ödeme ve geçmiş kayıtlar değiştirilmedi.
+- [x] Gerçek kaynakla 7 sentetik işleyici testi + 19 mevcut regresyon; 26 test geçti. Sipariş CSV ortak güvenli yardımcıya bağlandı, telefon/mesaj günlükleri azaltıldı; build OK.
+- [x] 37 açık güvenlik bulgusu ve 164 danışman bildirimi ayrı raporlandı; e-posta/Meta/yönlendirme kısmi korumalarının eksikleri v2 raporunda açık bırakıldı.
+- [ ] Aydınlatma e-postası / Meta / yönlendirme tam sahiplik ve tekil işlem koruması — bağımsız canlı paket onayı ve gerçek yetkili kabulü bekliyor.
+- [ ] Serbest mesaj/alıcı, özel dosya/video, havale/komisyon, Garanti, analitik ve sağlık kalan paketleri — paket başına onay; sağlıkta onaylı belge ve eski cihaz kabulü; santralde makine erişimi bekliyor.
+- [ ] Ayrıntılı yeniden tarama sonucu ve son kaynakların kabulü — tarama çalışıyor; gerçek harici Supabase oturumuyla olumlu işlem kabulü sağlanamadı.

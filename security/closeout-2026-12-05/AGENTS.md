@@ -1,0 +1,2 @@
+- Handler regression tests load actual source with injected authentication, database and transport ports; never contact production or claim signed-in acceptance from synthetic sessions.
+- Track partial mitigations separately from verified fixes; presence in a directory or a short-lived signed link is not ownership or immediate revocation.
