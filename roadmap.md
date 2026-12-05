@@ -1,8 +1,11 @@
 # 5 Aralık 2026 — Onaylı eski ödeme temizliği
-- [ ] İyzico/Hoppa aktif kaynak, uç nokta, görev ve kullanılmayan RPC kapatma; geçmişi koruma.
-- [ ] Garanti iade başlatmayı ekrandan ve sunucudan kaldırma; banka sorguları ve geçmiş iadeler korunur.
-- [ ] Kullanılmayan sağlayıcı anahtarlarını silme; GitHub ve sağlayıcı paneli harici kontrol bekler.
-- [ ] Sentetik testler, canlı kapalı uç nokta doğrulaması ve sonuç/geri alma raporu.
+- [x] İyzico aktif kaynak/8 canlı fonksiyon kaldırıldı; 9 bilinen legacy adres 404, eski görevler pasif/RPC kapalı, geçmiş korunur.
+- [x] Garanti iade ekran/sunucu/XML yolu kaldırıldı; canlı 400 ve sentetik testler geçti, sorgular/geçmiş korunur.
+- [x] Üç İyzico anahtarı silindi; Hoppa anahtarları yok.
+- [ ] GitHub/provider anahtarları, webhook ve eski tahsilat talimatları — bu ortamlara erişim yok; kullanıcı kontrolü gerekir.
+- [ ] Tam uzak fonksiyon envanteri ve gerçek admin/uzman/native kabul — listeleme/oturum/native yetkisi yok.
+- [x] PostgreSQL ve 18 uygulama/Garanti testi geçti; canlı uç noktalar, 1280/390 ödeme ekranı kontrol edildi, sonuç/geri alma raporu hazır.
+- [ ] Hostinger web yayını ve ayrı Garanti sahiplik/hash/tutar iyileştirme kabulü — yayın/sonraki paket doğrulaması gerekir.
 
 # 5 Aralık 2026 — İki personel yetkisi açığı
 - [x] Partner ve yönlendirme/komisyon yönetimi onaylı admin ile sınırlandı; partner kendi okuması ve mevcut kısıtlayıcı kapılar korundu.
