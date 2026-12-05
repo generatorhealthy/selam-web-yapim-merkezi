@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
       .slice(0, 12)
       .map((t) => ({
         calldate: t.calldate,
-        musteri: t.musteri,
+        musteri: t.musteri ? `***${String(t.musteri).slice(-2)}` : null,
         uzman_ext: t.uzman_ext,
         sure: t.sure,
         disposition: t.disposition,
@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
       })
       .slice(0, 20);
     if (recentDiagnostics.length > 0) {
-      console.log("1224 raw CDR diagnostics:", JSON.stringify(recentDiagnostics));
+      console.log("1224 raw CDR diagnostics count:", recentDiagnostics.length);
     }
 
     // Cutoff: only notify calls that happened from this point onward.
