@@ -229,7 +229,7 @@ const ClientReferrals = ({ embedded = false, presetSearch = null }: ClientReferr
   const handleConfirm = async () => {
     console.log('🔔 [DIALOG] handleConfirm çağrıldı');
     console.log('🔔 [DIALOG] pendingAction:', pendingAction);
-    console.log('🔔 [DIALOG] clientInfo:', clientInfo);
+    console.log('🔔 [DIALOG] client info provided:', Boolean(clientInfo));
 
     if (!pendingAction) {
       console.warn('⚠️ [DIALOG] pendingAction boş!');

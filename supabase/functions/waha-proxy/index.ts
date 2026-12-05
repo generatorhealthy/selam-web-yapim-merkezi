@@ -572,7 +572,7 @@ Deno.serve(async (req) => {
       }
       case 'sendText':
         if (isBlockedPhone(String(payload?.chatId ?? '').split('@')[0])) {
-          console.warn('Blocked phone, WhatsApp mesaji iptal edildi:', payload?.chatId);
+          console.warn('Blocked phone, WhatsApp mesaji iptal edildi:');
           return new Response(
             JSON.stringify({ success: false, blocked: true, error: 'Bu numara engellenmis listede' }),
             { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },

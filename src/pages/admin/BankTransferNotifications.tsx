@@ -103,8 +103,8 @@ export default function BankTransferNotifications() {
   };
 
   useEffect(() => {
-    fetchNotifications();
-  }, [statusFilter]);
+    if (userProfile?.role === "admin") fetchNotifications();
+  }, [statusFilter, userProfile?.role]);
 
   const openLinkDialog = async (notif: Notification) => {
     setSelectedNotification(notif);

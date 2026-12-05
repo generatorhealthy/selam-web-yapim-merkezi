@@ -936,7 +936,7 @@ serve(async (req) => {
       await enforceFollowMeRouting(token, extStr, followMeList);
     } else {
       followMeWarning = "Uzmanın cep telefonu kayıtlı olmadığı için yönlendirme (Follow-Me) ayarlanamadı. Telefon numarasını ekleyip 'Follow-Me Toplu Güncelle' ile tamamlayın.";
-      console.warn("Follow-Me atlandı: telefon yok", { extension: extStr, name });
+      console.warn("Follow-Me atlandı: telefon yok", { extension: extStr });
     }
     const usedTech: "virtual" = "virtual";
 
