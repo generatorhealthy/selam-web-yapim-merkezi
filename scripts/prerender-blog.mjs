@@ -546,7 +546,13 @@ async function main() {
   }
 
   // Uzman kayıt sayfası: paket/ödeme sayfaları noindex, Google'a açılan tek üyelik adresi budur (SPA olarak kalır).
-  sm("/kayit-ol", { changefreq: "monthly", priority: "0.7" });
+  {
+    const title = "Uzman Kayıt | Doktorum Ol";
+    const description = "Doktorum Ol'a uzman olarak kaydolun; profilinizi oluşturun ve danışanlara online veya yüz yüze ulaşın.";
+    const body = `${crumbs([["Ana Sayfa", "/"], ["Uzman Kayıt", null]])}<h1>Uzman Kayıt</h1><p>${esc(description)}</p>${NAV}`;
+    write("pre/kayit-ol.html", setRoot(setMeta(template, { title, description, url: `${SITE}/kayit-ol` }), body));
+    sm("/kayit-ol", { changefreq: "monthly", priority: "0.7" });
+  }
 
   // ---------- Sitemap (yalnız gerçekten var olan sayfalar) ----------
   let testBlocks = [];
