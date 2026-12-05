@@ -1,0 +1,1 @@
+DROP TRIGGER IF EXISTS trigger_create_specialist_tests ON public.specialists;
