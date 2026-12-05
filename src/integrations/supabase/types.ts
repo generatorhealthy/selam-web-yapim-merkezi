@@ -10225,6 +10225,10 @@ export type Database = {
         Args: { p_new_slug: string; p_specialist_id: string }
         Returns: Json
       }
+      admin_update_specialist_slug_impl: {
+        Args: { p_new_slug: string; p_specialist_id: string }
+        Returns: Json
+      }
       appointment_contact_blocked: {
         Args: { p_email: string; p_name: string; p_phone: string }
         Returns: boolean
@@ -10331,6 +10335,14 @@ export type Database = {
         Returns: string
       }
       create_full_database_backup: {
+        Args: {
+          p_backup_type?: string
+          p_created_by?: string
+          p_notes?: string
+        }
+        Returns: number
+      }
+      create_full_database_backup_impl: {
         Args: {
           p_backup_type?: string
           p_created_by?: string
@@ -10742,6 +10754,19 @@ export type Database = {
           total_records: number
         }[]
       }
+      list_database_backups_impl: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          backup_status: string
+          backup_timestamp: string
+          backup_type: string
+          created_by: string
+          id: number
+          notes: string
+          tables_count: number
+          total_records: number
+        }[]
+      }
       merge_duplicate_client_referrals: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -10760,6 +10785,10 @@ export type Database = {
           em: string
           first_paid_at: string
         }[]
+      }
+      panel_admin_call_ok: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       panel_gate_ok: { Args: Record<PropertyKey, never>; Returns: boolean }
       prepare_patient_contact: {
@@ -10883,6 +10912,10 @@ export type Database = {
         Returns: undefined
       }
       restore_from_backup: {
+        Args: { p_backup_id: number; p_table_name: string }
+        Returns: undefined
+      }
+      restore_from_backup_impl: {
         Args: { p_backup_id: number; p_table_name?: string }
         Returns: undefined
       }
