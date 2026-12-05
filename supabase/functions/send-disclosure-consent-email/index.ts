@@ -7,11 +7,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-interface ConsentEmailRequest {
-  email: string;
-  fullName?: string;
-  consentedAt?: string; // ISO string
-}
 
 const disclosureHtml = `
   <h2 style="font-size:18px;color:#2d3748;margin:24px 0 12px;">Aydınlatma Metni</h2>
@@ -48,35 +43,33 @@ const disclosureHtml = `
 const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { "Content-Type": "application/json", ...corsHeaders },
+  });
   try {
-    const { email, fullName, consentedAt }: ConsentEmailRequest = await req.json();
-
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return new Response(JSON.stringify({ error: "Geçerli bir e-posta gerekli" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-
-    // Yalnızca son 30 dakikada bu e-postayla kaydolmuş bir danışana, bir kez gönderilir.
+    // Alıcı istemciden alınmaz: yalnız oturumu doğrulanmış kullanıcının kendi e-postası.
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const token = authHeader.replace(/^Bearer\s+/i, "");
+    if (!token) return json({ error: "Yetkisiz" }, 401);
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const normEmail = email.trim().toLowerCase();
+    const { data: userData, error: userErr } = await db.auth.getUser(token);
+    const user = userData?.user;
+    if (userErr || !user?.email) return json({ error: "Yetkisiz" }, 401);
+    const email = user.email.trim().toLowerCase();
+
+    // Yalnızca son 30 dakikada kaydolmuş kendi danışan profiline, bir kez gönderilir.
     const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
     const { data: prof } = await db.from("patient_profiles").select("full_name, created_at")
-      .ilike("email", normEmail).gte("created_at", since).limit(1).maybeSingle();
+      .eq("user_id", user.id).gte("created_at", since).limit(1).maybeSingle();
     const { count: already } = await db.from("brevo_email_logs").select("id", { count: "exact", head: true })
-      .eq("template_name", "disclosure-consent").ilike("recipient_email", normEmail);
-    if (!prof || (already ?? 0) > 0) {
-      return new Response(JSON.stringify({ success: false, skipped: true }), {
-        status: 200, headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
+      .eq("template_name", "disclosure-consent").ilike("recipient_email", email);
+    if (!prof || (already ?? 0) > 0) return json({ success: false, skipped: true });
 
     const brevoApiKey = Deno.env.get("BREVO_API_KEY");
     if (!brevoApiKey) throw new Error("BREVO_API_KEY is not configured");
 
-    const consentDate = new Date((prof as { created_at: string }).created_at);
-    const consentDateStr = consentDate.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
+    const sentDate = new Date((prof as { created_at: string }).created_at);
+    const sentDateStr = sentDate.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" });
     const displayName = ((prof as { full_name: string | null }).full_name || "").trim() || "Değerli Üyemiz";
 
     const htmlContent = `
@@ -85,14 +78,14 @@ const handler = async (req: Request): Promise<Response> => {
       <body style="margin:0;padding:0;background-color:#f5f5f5;font-family:Arial,sans-serif;">
         <div style="max-width:680px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 6px rgba(0,0,0,.08);">
           <div style="background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;padding:28px 24px;text-align:center;">
-            <h1 style="margin:0;font-size:22px;">Aydınlatma Metni Onayınız</h1>
+            <h1 style="margin:0;font-size:22px;">Aydınlatma Metni</h1>
             <p style="margin:8px 0 0;opacity:.9;font-size:14px;">Doktorumol.com.tr — KVKK Aydınlatma Metni</p>
           </div>
           <div style="padding:28px 28px 8px;color:#2d3748;font-size:14px;line-height:1.6;">
             <p style="margin:0 0 12px;">Sayın <strong>${escapeHtml(displayName)}</strong>,</p>
-            <p style="margin:0 0 12px;">Doktorumol.com.tr'ye üye olurken onayladığınız <strong>Aydınlatma Metni</strong>'nin tam içeriği, kayıtlarınız için aşağıda yer almaktadır.</p>
+            <p style="margin:0 0 12px;">Doktorumol.com.tr üyeliğiniz kapsamında kişisel verilerinizin işlenmesine ilişkin <strong>Aydınlatma Metni</strong>'ni bilginize sunarız. Metnin tam içeriği aşağıda yer almaktadır.</p>
             <div style="background:#edf2f7;border-radius:8px;padding:14px 16px;margin:16px 0;">
-              <p style="margin:4px 0;font-size:13px;"><strong>Onay Tarihi:</strong> ${consentDateStr}</p>
+              <p style="margin:4px 0;font-size:13px;"><strong>Üyelik Tarihi:</strong> ${sentDateStr}</p>
               <p style="margin:4px 0;font-size:13px;"><strong>E-posta:</strong> ${escapeHtml(email)}</p>
             </div>
           </div>
@@ -100,7 +93,7 @@ const handler = async (req: Request): Promise<Response> => {
             ${disclosureHtml}
           </div>
           <div style="background:#2d3748;color:#fff;padding:18px;text-align:center;">
-            <p style="margin:0;font-size:13px;">Bu e-posta, üyelik kaydınız sırasında verdiğiniz onayın belgelenmesi amacıyla gönderilmiştir.</p>
+            <p style="margin:0;font-size:13px;">Bu e-posta, bilgilendirme amacıyla üyelik e-posta adresinize gönderilmiştir.</p>
             <p style="margin:6px 0 0;font-size:12px;opacity:.85;">© Doktorumol.com.tr</p>
           </div>
         </div>
@@ -113,7 +106,7 @@ const handler = async (req: Request): Promise<Response> => {
       body: JSON.stringify({
         sender: { name: "Doktorumol.com.tr", email: "info@doktorumol.com.tr" },
         to: [{ email, name: displayName }],
-        subject: "Aydınlatma Metni Onayınız - Doktorumol.com.tr",
+        subject: "Aydınlatma Metni - Doktorumol.com.tr",
         htmlContent,
       }),
     });
@@ -132,11 +125,11 @@ const handler = async (req: Request): Promise<Response> => {
       await supabaseAdmin.from("brevo_email_logs").insert([{
         recipient_email: email,
         recipient_name: displayName,
-        subject: "Aydınlatma Metni Onayınız - Doktorumol.com.tr",
+        subject: "Aydınlatma Metni - Doktorumol.com.tr",
         template_name: "disclosure-consent",
         status: "sent",
         brevo_message_id: result.messageId || null,
-        metadata: { consented_at: consentDate.toISOString() },
+        metadata: { user_id: user.id, profile_created_at: sentDate.toISOString(), neutral_text: true },
       }]);
     } catch (e) {
       console.error("Email log insert error:", e);
@@ -148,7 +141,7 @@ const handler = async (req: Request): Promise<Response> => {
     });
   } catch (error: any) {
     console.error("send-disclosure-consent-email error:", error);
-    return new Response(JSON.stringify({ error: error.message, success: false }), {
+    return new Response(JSON.stringify({ error: "Gönderilemedi", success: false }), {
       status: 500,
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });
