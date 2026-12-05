@@ -28,7 +28,7 @@ Deno.serve(async req=>{
    if(error)throw error;if(!s)return reply({videos:[]});
    const {data:rows,error:readError}=await db.from('specialist_profile_videos').select('id,storage_path,created_at').eq('specialist_id',s.id).eq('status','ready').eq('moderation_status','approved').order('created_at').limit(6);
    if(readError)throw readError;
-   const videos=await Promise.all((rows||[]).map(async v=>{const {data,error:signError}=await db.storage.from(bucket).createSignedUrl(v.storage_path,3600);if(signError)throw signError;return {id:v.id,url:data?.signedUrl,created_at:v.created_at};}));
+   const videos=await Promise.all((rows||[]).map(async v=>{const {data,error:signError}=await db.storage.from(bucket).createSignedUrl(v.storage_path,600);if(signError)throw signError;return {id:v.id,url:data?.signedUrl,created_at:v.created_at};}));
    return reply({videos});
   }
   const token=req.headers.get('Authorization')?.replace(/^Bearer\s+/i,'');if(!token)return reply({error:'Giriş yapmalısınız'},401);

@@ -1,4 +1,4 @@
-export const PRIVATE_FILE_URL_TTL = 300;
+export const PRIVATE_FILE_URL_TTL = 120;
 export type PrivateBucket = 'legal-documents' | 'legal-evidence' | 'accounting-documents';
 
 // Legacy URLs are locators only: never reuse their bearer token or fetch their host.

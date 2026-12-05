@@ -55,7 +55,7 @@ Deno.serve(async req=>{
    if(!job?.specialist_id)return reply({error:'Uzman artık mevcut değil'},404);
    const {data:s}=await db.from('specialists').select('is_active').eq('id',job.specialist_id).maybeSingle();
    if(!s?.is_active&&!admin)return reply({error:'Uzman aktif değil'},403);
-   const {data:signed,error:signError}=await db.storage.from(REELS_BUCKET).createSignedUrl(video.storage_path,300,body.download?{download:`reels-${video.id}.${video.storage_path.split('.').pop()}`} : undefined);
+   const {data:signed,error:signError}=await db.storage.from(REELS_BUCKET).createSignedUrl(video.storage_path,120,body.download?{download:`reels-${video.id}.${video.storage_path.split('.').pop()}`} : undefined);
    if(signError||!signed)throw new Error('sign');return reply({url:signed.signedUrl,expiresIn:300});
   }
   if(body.action==='finalize'){
