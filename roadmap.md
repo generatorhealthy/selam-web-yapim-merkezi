@@ -1,3 +1,12 @@
+# 5 Aralık 2026 — Kalan tüm güvenlik işleri
+- [x] Önceki denetim ve güncel kayıtlı tarama/Project monitoring envanteri karşılaştırıldı; tarama kaydı tek başına güncel açık kanıtı sayılmaz.
+- [ ] Hesap erişimi ve blog içerik güvenliği: kaynak doğrulama, sentetik test, ayrı canlı paket onayı.
+- [ ] Garanti sahiplik, imza, tutar, atomik mutabakat ve ödeme dönüş/retry kabulü: ayrı canlı paket onayı ve banka protokol kanıtı.
+- [ ] Havale/BirFatura, panel RPC/yedek, iletişim, analitik, RLS/özel dosya paketleri: her paket için doğrulama ve ayrı canlı onay.
+- [ ] Sağlık ve eski mobil geçişi: onaylı belgeler, doğrulanmış kişi/işlem ve eski cihaz kabulü bekleniyor.
+- [ ] Mobil önbellek, blog/altyapı/bağımlılık, Hostinger hazırlık/yayın ve nihai yeniden tarama: paketli uygulama ve dış ortam kabulü.
+- [ ] GitHub/sağlayıcı anahtar ve eski talimat kontrolü: dış ortamlara erişim/sağlayıcı teyidi gerekir.
+
 # 5 Aralık 2026 — Onaylı eski ödeme temizliği
 - [x] İyzico aktif kaynak/8 canlı fonksiyon kaldırıldı; 9 bilinen legacy adres 404, eski görevler pasif/RPC kapalı, geçmiş korunur.
 - [x] Garanti iade ekran/sunucu/XML yolu kaldırıldı; canlı 400 ve sentetik testler geçti, sorgular/geçmiş korunur.
