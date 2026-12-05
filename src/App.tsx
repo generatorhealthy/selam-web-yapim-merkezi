@@ -17,7 +17,6 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { useNetworkRecovery } from "@/hooks/useNetworkRecovery";
 import { useNativeApp } from "@/hooks/useNativeApp";
 import Index from "./pages/Index";
-import SpecialOfferNew from "./pages/SpecialOfferNew";
 import RegistrationLinkOffer from "./pages/RegistrationLinkOffer";
 import DokiLogos from "./pages/DokiLogos";
 import About from "./pages/About";
@@ -242,7 +241,7 @@ const AppContent = () => {
               <Route path="/blog/blog" element={<Navigate to="/blog" replace />} />
               <Route path="/blog/partner-giris" element={<Navigate to="/partner-giris" replace />} />
               <Route path="/blog/partner" element={<Navigate to="/partner" replace />} />
-              <Route path="/blog/ozel-firsat" element={<Navigate to="/ozel-firsat" replace />} />
+              <Route path="/blog/ozel-firsat" element={<Navigate to="/kayit-linki" replace />} />
               <Route path="/blog/kayit-linki" element={<Navigate to="/kayit-linki" replace />} />
               <Route path="/blog/bu-aya-ozel" element={<Navigate to="/bu-aya-ozel" replace />} />
               <Route path="/blog/danismanlik-randevusu-al" element={<Navigate to="/danismanlik-randevusu-al" replace />} />
@@ -259,9 +258,9 @@ const AppContent = () => {
               
               <Route path="/kampanyali-paket" element={<Navigate to="/kayit-linki" replace />} />
               <Route path="/kampanyali-premium-paket" element={<Navigate to="/kayit-linki" replace />} />
-              <Route path="/indirimli-paket" element={<Navigate to="/kayit-linki" replace />} />
+              <Route path="/indirimli-paket" element={<RegistrationLinkOffer offer="indirimli" />} />
               <Route path="/bu-aya-ozel" element={<Navigate to="/kayit-linki" replace />} />
-              <Route path="/ozel-firsat" element={<SpecialOfferNew />} />
+              <Route path="/ozel-firsat" element={<Navigate to="/kayit-linki" replace />} />
               <Route path="/kayit-linki" element={<RegistrationLinkOffer />} />
               <Route path="/odeme/:packageType" element={<Checkout />} />
               <Route path="/odeme-sayfasi" element={<Checkout />} />

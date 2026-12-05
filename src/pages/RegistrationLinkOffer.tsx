@@ -13,7 +13,7 @@ import "@/components/home/home.css";
 import "./pricing.css";
 import { MessageCircle, Info, ArrowRight } from "lucide-react";
 import { iconUrl } from "@/components/home/media";
-import { registrationLinkPricing, registrationLinkDiscountPercent } from "@/lib/registrationLinkPricing";
+import { registrationLinkPricing } from "@/lib/registrationLinkPricing";
 
 import { expertOsFeatures, expertOsPlusExtras } from "@/lib/expertOsFeatures";
 
@@ -98,7 +98,14 @@ const NewBelow = ({ onWhatsApp }: { onWhatsApp: () => void }) => (
   </>
 );
 
-const RegistrationLinkOffer = () => {
+// /kayit-linki = 5000 TL, /indirimli-paket = 4000 TL (checkout package "ozel-firsat", price enforced in DB).
+const OFFERS = {
+  kayit: { id: "kayit-linki", price: registrationLinkPricing.price, originalPrice: registrationLinkPricing.originalPrice },
+  indirimli: { id: "ozel-firsat", price: 4000, originalPrice: 6500 },
+} as const;
+
+const RegistrationLinkOffer = ({ offer = "kayit" }: { offer?: keyof typeof OFFERS }) => {
+  const plan = OFFERS[offer];
   const handleWhatsAppContact = () => {
     const phoneNumber = "905308232275";
     const message = "Merhaba, Özel Fırsat Paket üzerinden Kayıt Olmak İstiyorum.";
@@ -123,8 +130,7 @@ const RegistrationLinkOffer = () => {
       <Helmet>
         <meta name="robots" content="noindex, nofollow" />
         <title>Expert OS &amp; Expert OS Plus | Doktorum Ol</title>
-        <meta name="description" content="Özel fırsat 5000₺'ye profesyonel doktor randevu sistemi! 7/24 online randevu, hasta takibi, SMS hatırlatma ve daha fazlası. Hemen başlayın!" />
-        <meta name="keywords" content="doktor randevu sistemi, online randevu, hasta takibi, tıbbi yazılım, kampanya, 5000 tl" />
+        <meta name="description" content="Expert OS ve Expert OS Plus uzman yönetim yazılımı paketleri." />
       </Helmet>
       
       <HorizontalNavigation />
@@ -159,9 +165,9 @@ const RegistrationLinkOffer = () => {
         <section className="container mx-auto px-4 pb-6">
           <div className="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto items-start">
             <PlanCard
-              id="kayit-linki" title="Expert OS" subtitle="Profesyonel Uzman Yönetim Yazılımı" icon={BarChart3}
+              id={plan.id} title="Expert OS" subtitle="Profesyonel Uzman Yönetim Yazılımı" icon={BarChart3}
               tagline="Yapay zekâ destekli yazılım, akıllı otomasyon ve dijital yönetim teknolojileriyle mesleki süreçlerinizi tek platform üzerinden yönetin."
-              price={registrationLinkPricing.price} originalPrice={registrationLinkPricing.originalPrice}
+              price={plan.price} originalPrice={plan.originalPrice}
               features={expertOsFeatures}
             />
             <PlanCard

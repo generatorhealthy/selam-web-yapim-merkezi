@@ -7,7 +7,6 @@ Disallow: /doktor-paneli/
 Disallow: /doktor-paneli$
 Disallow: /giris-yap
 Disallow: /sifre-sifirla
-Disallow: /kayit-ol
 Disallow: /odeme/
 Disallow: /odeme-sayfasi
 Disallow: /odeme-basarili
@@ -17,8 +16,6 @@ Disallow: /odeme-linki
 Disallow: /blog/aktif-odeme
 Disallow: /blog/abonelik-devami
 Disallow: /blog/odeme-linki
-Disallow: /ozel-firsat
-Disallow: /blog/ozel-firsat
 Disallow: /kariyer
 Disallow: /partner
 Disallow: /partner-giris

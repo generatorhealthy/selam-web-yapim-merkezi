@@ -545,6 +545,9 @@ async function main() {
     sm(path, { changefreq: path === "/hakkimizda" || path === "/iletisim" || path === "/sss" ? "monthly" : "yearly", priority: ["/hakkimizda", "/iletisim", "/sss"].includes(path) ? "0.6" : "0.3" });
   }
 
+  // Uzman kayıt sayfası: paket/ödeme sayfaları noindex, Google'a açılan tek üyelik adresi budur (SPA olarak kalır).
+  sm("/kayit-ol", { changefreq: "monthly", priority: "0.7" });
+
   // ---------- Sitemap (yalnız gerçekten var olan sayfalar) ----------
   let testBlocks = [];
   try {

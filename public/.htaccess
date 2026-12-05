@@ -218,6 +218,8 @@ RewriteRule ^ /blog/hangi-vitamin-eksikligi-alerji-yapar [R=301,L]
 
 
 # Redirect system/campaign pages that should never live under /blog/
+# /ozel-firsat kampanyası kapandı; kalıcı olarak kayıt linkine taşındı.
+RewriteRule ^(?:blog/)?ozel-firsat/?$ /kayit-linki [R=301,L]
 RewriteRule ^blog/(partner-giris|partner|ozel-firsat|kayit-linki|aktif-odeme|abonelik-devami|odeme-linki|bu-aya-ozel|danismanlik-randevusu-al)/?$ /$1 [R=301,L]
 
 # Kopya adresleri tek adreste birleştir (SEO)
