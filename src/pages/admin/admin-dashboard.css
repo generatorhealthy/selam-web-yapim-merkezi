@@ -164,11 +164,12 @@
 .adb-approvals-head h3{font-size:18px;font-weight:600}
 .adb-approvals-head small{font-size:12px;opacity:.75}
 .adb-approvals-total{margin-left:auto;font-size:36px;font-weight:600;line-height:1}
-.adb-approvals-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.adb-approvals-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .adb-approval{text-align:left;border-radius:18px;padding:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;display:flex;flex-direction:column;gap:8px;transition:background .2s}
 .adb-approval:hover{background:rgba(255,255,255,.2)}
 .adb-approval.has-items{background:#fff;color:#141a33}
 .adb-approval.has-items .adb-kpi-icon{background:#eef3ff;color:#1a3ee9}
 .adb-approval.has-items b{color:#e11d48}
 .adb-approval small{font-size:12px;opacity:.75}
+@media(max-width:1100px){.adb-approvals-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.adb-approvals-grid{grid-template-columns:1fr}}

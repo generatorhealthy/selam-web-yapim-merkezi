@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Calendar, FileText, MessageSquare, ShieldCheck, ArrowRight, Star } from "lucide-react";
+import { Calendar, FileText, MessageSquare, ShieldCheck, ArrowRight, Star, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 
@@ -12,22 +12,23 @@ async function count(q: any): Promise<number> {
 
 async function loadExpertApprovals() {
   const db = supabase as any;
-  const [appointments, blogs, questions, reviews] = await Promise.all([
+  const [appointments, blogs, questions, reviews, videos] = await Promise.all([
     count(db.from("appointments").select("id", { count: "exact", head: true })
       .eq("status", "pending").eq("admin_review_required", true).is("admin_released_at", null)
       .or("created_by_specialist.is.null,created_by_specialist.eq.false")),
     count(db.from("blog_posts").select("id", { count: "exact", head: true }).eq("status", "pending")),
     count(db.from("specialist_questions").select("id", { count: "exact", head: true }).eq("status", "pending")),
     count(db.from("reviews").select("id", { count: "exact", head: true }).eq("status", "pending")),
+    supabase.functions.invoke("profile-videos", { body: { action: "review-count" } }).then(({ data, error }) => { if (error) throw error; return Number(data?.total ?? 0); }),
   ]);
-  return { appointments, blogs, questions, reviews };
+  return { appointments, blogs, questions, reviews, videos };
 }
 
 /** "Uzman Onayları": everything waiting for Divan approval before it reaches a specialist. */
 export default function ExpertApprovalsCard() {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["adb-expert-approvals"], queryFn: loadExpertApprovals, refetchInterval: 5000, refetchIntervalInBackground: false });
+  const q = useQuery({ queryKey: ["adb-expert-approvals"], queryFn: loadExpertApprovals, refetchInterval: 15000, refetchIntervalInBackground: false });
   useLiveRefresh(["appointments", "blog_posts", "specialist_questions", "reviews"], () => qc.invalidateQueries({ queryKey: ["adb-expert-approvals"] }), { intervalMs: 60000 });
   const d = q.data;
   const items = [
@@ -35,8 +36,9 @@ export default function ExpertApprovalsCard() {
     { label: "Blog yazısı onayları", value: d?.blogs, icon: FileText, route: "/divan_paneli/blog" },
     { label: "Soru onayları", value: d?.questions, icon: MessageSquare, route: "/divan_paneli/soru-onaylari" },
     { label: "Yorum onayları", value: d?.reviews, icon: Star, route: "/divan_paneli/reviews" },
+    { label: "Tanıtım videosu onayları", value: d?.videos, icon: Video, route: "/divan_paneli/specialists" },
   ];
-  const total = d ? d.appointments + d.blogs + d.questions + d.reviews : undefined;
+  const total = d ? d.appointments + d.blogs + d.questions + d.reviews + d.videos : undefined;
   return (
     <section className="adb-wrap adb-approvals" aria-label="Uzman Onayları">
       <div className="adb-approvals-head">

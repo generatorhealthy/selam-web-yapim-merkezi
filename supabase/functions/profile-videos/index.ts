@@ -8,6 +8,7 @@ const schema=z.discriminatedUnion('action',[
  z.object({action:z.literal('list'),specialistId:z.string().uuid()}).strict(),
  z.object({action:z.literal('mine'),specialistId:z.string().uuid()}).strict(),
  z.object({action:z.literal('review-list'),offset:z.number().int().min(0).default(0)}).strict(),
+ z.object({action:z.literal('review-count')}).strict(),
  z.object({action:z.literal('review'),videoId:z.string().uuid(),decision:z.enum(['approved','rejected'])}).strict(),
  z.object({action:z.literal('upload'),specialistId:z.string().uuid(),filename:z.string().min(1).max(200),mime:z.enum(['video/mp4','video/quicktime','video/webm']),size:z.number().int().min(17).max(PROFILE_VIDEO_MAX_BYTES)}).strict(),
  z.object({action:z.literal('finalize'),videoId:z.string().uuid()}).strict(),
@@ -33,13 +34,17 @@ Deno.serve(async req=>{
   }
   const token=req.headers.get('Authorization')?.replace(/^Bearer\s+/i,'');if(!token)return reply({error:'Giriş yapmalısınız'},401);
   const {data:{user},error:authError}=await db.auth.getUser(token);if(authError||!user)return reply({error:'Oturum doğrulanamadı'},401);
-  if(body.action==='review-list'||body.action==='review'){
+  if(body.action==='review-list'||body.action==='review'||body.action==='review-count'){
    const {data:profile}=await db.from('user_profiles').select('role,is_approved').eq('user_id',user.id).maybeSingle();
    if(!canReviewProfileVideo(profile?.role||'',profile?.is_approved===true))return reply({error:'Yalnız yönetici video değerlendirebilir'},403);
    if(body.action==='review'){
     const {data:changed,error}=await db.rpc('review_profile_video',{p_actor:user.id,p_video:body.videoId,p_decision:body.decision});
     if(error)throw error;if(!changed)return reply({error:'Video zaten değerlendirildi veya kaldırıldı'},409);
     return reply({success:true});
+   }
+   if(body.action==='review-count'){
+    const {count,error}=await db.from('specialist_profile_videos').select('id',{count:'exact',head:true}).eq('status','ready').eq('moderation_status','pending');
+    if(error)throw error;return reply({total:count||0});
    }
    const {data:rows,error,count}=await db.from('specialist_profile_videos').select('id,storage_path,filename,created_at,specialist_id,specialists(name,profile_picture)',{count:'exact'}).eq('status','ready').eq('moderation_status','pending').order('created_at').range(body.offset,body.offset+19);
    if(error)throw error;
