@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.panel_admin_call_ok() FROM authenticated;
