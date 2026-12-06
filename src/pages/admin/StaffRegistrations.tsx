@@ -10,6 +10,9 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { cities, popularSpecialties } from "@/components/home/data";
 import { leaderboard } from "@/lib/growthPlan.js";
+import { deleteStaffRegistration } from "@/lib/staffRegistrationDelete.js";
+import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 
 type Reg = { id: string; staff_name: string; full_name: string; phone: string | null; email: string | null; specialty: string | null; city: string | null; registration_date: string; status: string; created_at: string };
 const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
@@ -33,6 +36,7 @@ export default function StaffRegistrations() {
   const [tab, setTab] = useState<"form" | "list">("form");
   const [who, setWho] = useState("Tümü");
   const [q, setQ] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<Reg | null>(null);
   const set = (k: keyof typeof EMPTY, v: any) => setForm((f) => ({ ...f, [k]: v }));
 
   const regs = useQuery({
@@ -78,13 +82,22 @@ export default function StaffRegistrations() {
     onError: (e: Error) => toast({ title: e.message, variant: "destructive" }),
   });
   const update = useMutation({
-    mutationFn: async ({ id, del }: { id: string; del?: boolean }) => {
+    mutationFn: async ({ id }: { id: string }) => {
       const q = (supabase as any).from("staff_registrations");
-      const { error } = del ? await q.delete().eq("id", id) : await q.update({ status: "completed" }).eq("id", id);
+      const { error } = await q.update({ status: "completed" }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["staff-registrations"] }),
     onError: () => toast({ title: "İşlem yapılamadı", variant: "destructive" }),
+  });
+  const remove = useMutation({
+    mutationFn: async (id: string) => deleteStaffRegistration(supabase, id, userProfile?.role),
+    onSuccess: async () => {
+      setDeleteTarget(null);
+      toast({ title: "Kayıt silindi", description: "Uzman hesabı ve üyelik bilgileri değiştirilmedi." });
+      await qc.invalidateQueries({ queryKey: ["staff-registrations"] });
+    },
+    onError: (e: Error) => toast({ title: "Kayıt silinemedi", description: e.message, variant: "destructive" }),
   });
 
   const rows = regs.data ?? [];
@@ -138,14 +151,15 @@ export default function StaffRegistrations() {
               <h3><Users size={19} />Personelin kaydettiği kişiler</h3>
               <input className="border border-[#e3e8f4] rounded-xl px-3 py-2 text-sm min-w-[220px]" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ad, telefon, uzmanlık ara" />
             </div>
-            <p className="gt-muted mt-1">Bilgi amaçlıdır; kayıtlar burada yalnız görüntülenir.</p>
+            <p className="gt-muted mt-1">Bilgi amaçlı kayıt listesi.</p>
             <div className="gt-seg mt-3">{names.map((n) => <button key={n} type="button" className={who === n ? "on" : ""} onClick={() => setWho(n)}>{n} ({n === "Tümü" ? rows.length : rows.filter((r) => r.staff_name === n).length})</button>)}</div>
             {regs.isLoading ? <div className="gt-skel h-32 animate-pulse mt-4" /> : list.length === 0 ? <p className="gt-muted mt-4">Kayıt bulunamadı.</p> :
             <div className="overflow-x-auto mt-4"><table className="w-full text-sm">
-              <thead><tr className="text-left gt-muted border-b border-[#edf0f8]"><th className="py-2 pr-3">Ad Soyad</th><th className="pr-3">Telefon</th><th className="pr-3">E-posta</th><th className="pr-3">Uzmanlık</th><th className="pr-3">Şehir</th><th className="pr-3">Kaydı alan</th><th className="pr-3">Tarih</th><th>Durum</th></tr></thead>
+              <thead><tr className="text-left gt-muted border-b border-[#edf0f8]"><th className="py-2 pr-3">Ad Soyad</th><th className="pr-3">Telefon</th><th className="pr-3">E-posta</th><th className="pr-3">Uzmanlık</th><th className="pr-3">Şehir</th><th className="pr-3">Kaydı alan</th><th className="pr-3">Tarih</th><th>Durum</th>{isAdmin && <th className="pl-3"><span className="sr-only">İşlemler</span></th>}</tr></thead>
               <tbody>{list.map((r) => <tr key={r.id} className="border-b border-[#f1f3fa]">
                 <td className="py-2.5 pr-3 font-medium">{r.full_name}</td><td className="pr-3">{r.phone || "—"}</td><td className="pr-3">{r.email || "—"}</td><td className="pr-3">{r.specialty || "—"}</td><td className="pr-3">{r.city || "—"}</td><td className="pr-3">{r.staff_name}</td><td className="pr-3 whitespace-nowrap">{dateLabel(r.registration_date)}</td>
                 <td>{r.status === "draft" ? <span className="gt-pill amber">Taslak</span> : <span className="gt-pill">Tamamlandı</span>}</td>
+                {isAdmin && <td className="pl-3"><Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/10 hover:text-destructive" title="Kaydı sil" aria-label={`${r.full_name} kaydını sil`} disabled={remove.isPending} onClick={() => setDeleteTarget(r)}><Trash2 size={16} /></Button></td>}
               </tr>)}</tbody></table></div>}
           </div>;
         })()}
@@ -205,7 +219,7 @@ export default function StaffRegistrations() {
                 <div className="text-right text-sm whitespace-nowrap">{dateLabel(r.registration_date)}
                   {showAll && <div className="flex gap-1 justify-end mt-1">
                     {r.status === "draft" && <button type="button" className="gt-btn sm ghost" onClick={() => update.mutate({ id: r.id })}>Tamamla</button>}
-                    {isAdmin && <button type="button" aria-label="Kaydı sil" className="gt-btn sm ghost" onClick={() => { if (confirm("Bu kayıt silinsin mi?")) update.mutate({ id: r.id, del: true }); }}><Trash2 size={14} /></button>}
+                    {isAdmin && <Button variant="ghost" size="icon" title="Kaydı sil" aria-label={`${r.full_name} kaydını sil`} className="text-destructive hover:text-destructive" disabled={remove.isPending} onClick={() => setDeleteTarget(r)}><Trash2 size={14} /></Button>}
                   </div>}
                 </div>
               </div>)}</div>
@@ -213,6 +227,18 @@ export default function StaffRegistrations() {
           </div>
         </div>}
       </div>
+      <AlertDialog open={Boolean(deleteTarget) && isAdmin} onOpenChange={(open) => { if (!open && !remove.isPending) setDeleteTarget(null); }}>
+        <AlertDialogContent className="max-w-[calc(100%-2rem)] rounded-lg sm:max-w-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Bu kayıt silinsin mi?</AlertDialogTitle>
+            <AlertDialogDescription><strong className="break-words text-foreground">{deleteTarget?.full_name}</strong> adlı kişinin Alınan Kayıtlar kaydı kalıcı olarak silinecek ve personelin kayıt sayısı güncellenecek. Uzman hesabı, üyelik, sipariş ve ödeme bilgileri silinmeyecek.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>Vazgeç</AlertDialogCancel>
+            <Button variant="destructive" disabled={remove.isPending || !deleteTarget} onClick={() => { if (deleteTarget && !remove.isPending) remove.mutate(deleteTarget.id); }}><Trash2 size={16} />{remove.isPending ? "Siliniyor…" : "Kaydı sil"}</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

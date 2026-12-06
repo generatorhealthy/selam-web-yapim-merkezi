@@ -4,3 +4,4 @@
 - Public blog author names come from `src/lib/authorLabel.js` so app routes and prerendered HTML agree; editor signatures map to the shared label and only real specialist names pass through.
 - Legacy order names use orderPackageDisplayName for display; preserve persisted billing names, amounts and signed snapshots to avoid rewriting historical evidence.
 - Growth forecasts use pricePlanFromPortfolio with the admin-only live revenue RPC; missing prices remain unknown and the document's customer-count scenarios stay separate from live pricing.
+- Staff tracking deletion uses deleteStaffRegistration and requires one returned deleted ID; admin-only restrictive RLS protects the operation and specialist accounts are never deleted by this action.

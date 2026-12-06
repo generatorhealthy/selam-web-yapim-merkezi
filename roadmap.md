@@ -1,3 +1,9 @@
+# 6 Aralık 2026 — Alınan Kayıtlar silme
+- [x] Listede admin-only silme düğmesi ve kişi adını gösteren onay penceresi eklendi; uzman hesabı silinmez.
+- [x] Canlı kısıtlayıcı silme politikası yalnız admin için uygulandı; diğer kayıt işlemleri değişmez.
+- [x] Üç silme kural testi ve derleme başarılı; canlı admin-only kısıtlayıcı politika salt okunur doğrulandı.
+- [ ] Gerçek yönetici oturumlu silme kabulü — harici Supabase oturumu üretilemiyor; gerçek kayıt silinmedi.
+
 # 6 Aralık 2026 — Hedef paket hesapları
 - [x] Hedef kartı/sayfası ve canlı RPC yönetici kapıları salt okunur doğrulandı; erişim kuralları değişmedi.
 - [x] Yıllık ve aylık ciro tahminleri aktif uzmanların eşleşen gerçek paket ortalamasına bağlandı; eksik fiyatlar 5.000 TL sayılmaz.

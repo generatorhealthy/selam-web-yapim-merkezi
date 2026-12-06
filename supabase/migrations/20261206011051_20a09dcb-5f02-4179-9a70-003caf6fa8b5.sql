@@ -1,0 +1,1 @@
+CREATE POLICY staff_registration_admin_delete_only ON public.staff_registrations AS RESTRICTIVE FOR DELETE TO authenticated USING ((SELECT public.is_admin_user()));
