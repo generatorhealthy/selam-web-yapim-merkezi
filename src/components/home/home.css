@@ -69,10 +69,10 @@
 .home-featured-dot{width:6px;height:6px;border-radius:999px;background:hsl(var(--home-line));transition:width .2s ease,background .2s ease}
 .home-featured-dot-active{width:20px;background:hsl(var(--home-brand))}
 .home-featured-skeleton{aspect-ratio:1/2;border-radius:24px}
-@media(max-width:1023px){.home-featured-track::after{content:"";flex:0 0 max(0px,calc((100% - 280px)/2 - 30px))}}
-@media(max-width:639px){.home-featured-track::after{flex-basis:max(0px,calc((100% - min(82%,310px))/2 - 22px))}}
 @media(max-width:1023px){.home-featured-layout{grid-template-columns:minmax(0,1fr);gap:24px}.home-featured-title{font-size:36px}.home-featured-title br{display:none}.home-featured-intro{max-width:540px}.home-featured-track{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:24px 12px 22px}.home-featured-track::-webkit-scrollbar{display:none}.home-featured-card,.home-featured-skeleton{flex:0 0 280px;scroll-snap-align:center}.home-featured-card-body{min-height:196px;padding:20px}.home-featured-name{font-size:21px;min-height:48px}.home-featured-detail{font-size:11px}.home-featured-card,.home-featured-card:nth-child(even){transform:none}.home-featured-card-active,.home-featured-card:nth-child(even).home-featured-card-active{transform:translateY(-8px)}}
 @media(max-width:639px){.home-featured-layout{gap:14px}.home-featured-title{font-size:34px;max-width:330px}.home-featured-title br{display:block}.home-featured-intro{padding-inline:6px}.home-featured-track{gap:16px;padding-inline:6px}.home-featured-card,.home-featured-skeleton{flex-basis:82%;max-width:310px}.home-featured-controls{margin-top:0}}
+@media(max-width:1023px){.home-featured-track{padding-inline:calc((100% - 280px)/2);scroll-padding-inline:calc((100% - 280px)/2)}}
+@media(max-width:639px){.home-featured-track{padding-inline:9%;scroll-padding-inline:9%}.home-featured-card,.home-featured-skeleton{flex-basis:100%;max-width:none}}
 .home-marquee-track{display:flex;width:max-content;animation:home-marquee 24s linear infinite}
 .home-store-button{display:inline-flex;align-items:center;gap:.65rem;min-width:155px;padding:.7rem 1rem;border:1px solid hsl(var(--home-line));border-radius:999px;background:hsl(var(--background));color:hsl(var(--home-ink));box-shadow:var(--home-shadow);transition:transform .2s ease}
 .home-store-button:hover{transform:translateY(-2px)}
