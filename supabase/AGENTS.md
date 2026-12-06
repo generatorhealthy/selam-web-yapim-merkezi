@@ -1,0 +1,1 @@
+- Specialist patient-data RLS (appointments, approved questions, test results, client notes) requires specialists.is_active — unpaid accounts see no patients.
