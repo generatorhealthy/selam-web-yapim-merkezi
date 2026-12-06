@@ -175,6 +175,3 @@
 @media(max-width:760px){.adb-approvals-grid{grid-template-columns:1fr}}
 
 @media(min-width:761px) and (max-width:1180px){.adb-kpis{grid-template-columns:repeat(3,1fr)}}
-/* Larger base type across Divan panel */
-.adb-page{zoom:1.1}
-@media(max-width:760px){.adb-page{zoom:1.04}}

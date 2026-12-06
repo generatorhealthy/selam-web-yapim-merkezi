@@ -163,7 +163,3 @@
 .ap-view-tab{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;font-size:14px;font-weight:600;color:#475069;background:transparent;border:0;cursor:pointer;transition:background-color .15s,color .15s}
 .ap-view-tab:hover{background:#f1f4fb;color:#1f2a44}
 .ap-view-tab.is-active{background:linear-gradient(135deg,#2547f4,#4a67ff);color:#fff;box-shadow:0 4px 12px rgba(37,71,244,.25)}
-
-/* Larger type across Divan panel pages */
-.ap-page{zoom:1.08}
-@media(max-width:760px){.ap-page{zoom:1}}

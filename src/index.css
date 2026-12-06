@@ -514,6 +514,8 @@ All colors MUST be HSL.
 
 /* Divan paneli: genel yazı boyutu biraz daha büyük (yalnızca /divan_paneli) */
 html.divan-panel-text { font-size: 17px; }
+/* Divan/uzman panel: every page (px-based CSS included) scaled up uniformly on wider screens */
+@media (min-width: 761px) { html.divan-panel-text body { zoom: 1.12; } }
 html.divan-panel-text [class*="text-[9px]"],
 html.divan-panel-text [class*="text-[10px]"] { font-size: 11.5px !important; }
 html.divan-panel-text [class*="text-[11px]"] { font-size: 12.5px !important; }
