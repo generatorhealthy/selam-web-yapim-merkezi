@@ -7,7 +7,7 @@ import { ArrowLeft, CalendarDays, Check, Target, TrendingDown, TrendingUp, Users
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
-import { PLAN, PLAN_START, PLAN_TARGET, PACKAGE_PRICE, SCENARIOS, TASKS, targetMonth, meetingsFor, plannedNew } from "@/lib/growthPlan.js";
+import { PLAN, PLAN_START, PLAN_TARGET, SCENARIOS, TASKS, targetMonth, meetingsFor, plannedNew } from "@/lib/growthPlan.js";
 
 type Stats = { active: number; total: number; inactive_this_month: number; monthly: { month: string; new: number }[]; daily: { day: string; new: number }[]; channels: Record<string, number> };
 
@@ -49,7 +49,12 @@ export default function GrowthTarget() {
       if (error) throw error; return data as Stats;
     },
   });
-  useLiveRefresh(["specialists"], () => refetch(), { enabled: isAdmin, intervalMs: 30000 });
+  const rev = useQuery({
+    queryKey: ["growth-target-revenue"],
+    enabled: isAdmin,
+    queryFn: async () => { const { data, error } = await (supabase as any).rpc("get_growth_target_revenue"); if (error) throw error; return data as { revenue: number; matched: number; active: number }; },
+  });
+  useLiveRefresh(["specialists", "automatic_orders"], () => { refetch(); rev.refetch(); }, { enabled: isAdmin, intervalMs: 30000 });
 
   const today = istanbulDay();
   const ym = today.slice(0, 7);
@@ -97,7 +102,7 @@ export default function GrowthTarget() {
     <div className="gt-page">
       <div className="gt-hero">
         <div className="gt-wrap">
-          <button type="button" className="gt-back" onClick={() => navigate("/divan_paneli")}><ArrowLeft size={15} />Divan paneli</button>
+          <button type="button" className="gt-back" onClick={() => navigate("/divan_paneli")}><ArrowLeft size={17} />Divan Paneline Dön</button>
           <div className="gt-center">
             <div className="gt-eyebrow">Büyüme merkezi · Hedef takibi</div>
             <h1 className="gt-title">Hedefine her gün biraz daha yakın.</h1>
@@ -113,7 +118,7 @@ export default function GrowthTarget() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <div className="gt-big">{fmt(v.active)} / {fmt(PLAN_TARGET)} <small>aktif müşteri</small></div>
-                <div className="gt-muted mt-1">%{v.pct.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} tamamlandı · aylık ciro potansiyeli {tl(v.active * PACKAGE_PRICE)}</div>
+                <div className="gt-muted mt-1">%{v.pct.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} tamamlandı · aylık ciro potansiyeli {rev.data ? tl(Number(rev.data.revenue)) : "—"}</div>
               </div>
               <span className="gt-pill"><Target size={13} />Plan hedefi: {monthLabel(v.goalYm)}</span>
             </div>

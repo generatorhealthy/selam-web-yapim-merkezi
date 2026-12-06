@@ -10601,6 +10601,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_growth_target_revenue: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_growth_target_stats: {
         Args: Record<PropertyKey, never>
         Returns: Json

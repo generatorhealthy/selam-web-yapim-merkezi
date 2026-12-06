@@ -30,6 +30,9 @@ export default function StaffRegistrations() {
   const [form, setForm] = useState(EMPTY);
   const [boardMonth, setBoardMonth] = useState(todayIst().slice(0, 7));
   const [showAll, setShowAll] = useState(false);
+  const [tab, setTab] = useState<"form" | "list">("form");
+  const [who, setWho] = useState("Tümü");
+  const [q, setQ] = useState("");
   const set = (k: keyof typeof EMPTY, v: any) => setForm((f) => ({ ...f, [k]: v }));
 
   const regs = useQuery({
@@ -102,7 +105,7 @@ export default function StaffRegistrations() {
     <div className="gt-page">
       <div className="gt-hero" style={{ paddingBottom: 170 }}>
         <div className="gt-wrap">
-          <button type="button" className="gt-back" onClick={() => navigate("/divan_paneli")}><ArrowLeft size={15} />Divan paneli</button>
+          <button type="button" className="gt-back" onClick={() => navigate("/divan_paneli")}><ArrowLeft size={17} />Divan Paneline Dön</button>
           <div className="gt-left">
             <h1 className="gt-title">Alınan Kayıtlar</h1>
             <div className="gt-crumb">Yönetim / Uzmanlar / Alınan Kayıtlar</div>
@@ -121,7 +124,33 @@ export default function StaffRegistrations() {
             <div className="text-lg">Bekleyen <b className="text-2xl">{stats.drafts.length}</b></div><div className="gt-muted">Taslak olarak bekleyen kayıtlar</div></div></div>
         </div>
 
-        <div className="gt-reg-grid">
+        <div className="gt-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === "form"} className={tab === "form" ? "on" : ""} onClick={() => setTab("form")}>Kayıt al</button>
+          <button type="button" role="tab" aria-selected={tab === "list"} className={tab === "list" ? "on" : ""} onClick={() => setTab("list")}>Kaydedilen kişiler ({rows.length})</button>
+        </div>
+
+        {tab === "list" && (() => {
+          const names = ["Tümü", ...Array.from(new Set(rows.map((r) => r.staff_name)))];
+          const t = q.trim().toLocaleLowerCase("tr-TR");
+          const list = rows.filter((r) => (who === "Tümü" || r.staff_name === who) && (!t || `${r.full_name} ${r.phone ?? ""} ${r.email ?? ""} ${r.specialty ?? ""} ${r.city ?? ""}`.toLocaleLowerCase("tr-TR").includes(t)));
+          return <div className="gt-card">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3><Users size={19} />Personelin kaydettiği kişiler</h3>
+              <input className="border border-[#e3e8f4] rounded-xl px-3 py-2 text-sm min-w-[220px]" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ad, telefon, uzmanlık ara" />
+            </div>
+            <p className="gt-muted mt-1">Bilgi amaçlıdır; kayıtlar burada yalnız görüntülenir.</p>
+            <div className="gt-seg mt-3">{names.map((n) => <button key={n} type="button" className={who === n ? "on" : ""} onClick={() => setWho(n)}>{n} ({n === "Tümü" ? rows.length : rows.filter((r) => r.staff_name === n).length})</button>)}</div>
+            {regs.isLoading ? <div className="gt-skel h-32 animate-pulse mt-4" /> : list.length === 0 ? <p className="gt-muted mt-4">Kayıt bulunamadı.</p> :
+            <div className="overflow-x-auto mt-4"><table className="w-full text-sm">
+              <thead><tr className="text-left gt-muted border-b border-[#edf0f8]"><th className="py-2 pr-3">Ad Soyad</th><th className="pr-3">Telefon</th><th className="pr-3">E-posta</th><th className="pr-3">Uzmanlık</th><th className="pr-3">Şehir</th><th className="pr-3">Kaydı alan</th><th className="pr-3">Tarih</th><th>Durum</th></tr></thead>
+              <tbody>{list.map((r) => <tr key={r.id} className="border-b border-[#f1f3fa]">
+                <td className="py-2.5 pr-3 font-medium">{r.full_name}</td><td className="pr-3">{r.phone || "—"}</td><td className="pr-3">{r.email || "—"}</td><td className="pr-3">{r.specialty || "—"}</td><td className="pr-3">{r.city || "—"}</td><td className="pr-3">{r.staff_name}</td><td className="pr-3 whitespace-nowrap">{dateLabel(r.registration_date)}</td>
+                <td>{r.status === "draft" ? <span className="gt-pill amber">Taslak</span> : <span className="gt-pill">Tamamlandı</span>}</td>
+              </tr>)}</tbody></table></div>}
+          </div>;
+        })()}
+
+        {tab === "form" && <div className="gt-reg-grid">
           <div className="gt-card">
             <h3><UserPlus size={19} />Yeni uzman kaydı</h3>
             <p className="gt-muted mb-5">Bilgileri tek ekranda tamamlayın; kayıt giriş yaptığınız hesabın personeline yazılır.</p>
@@ -182,7 +211,7 @@ export default function StaffRegistrations() {
               </div>)}</div>
             </div>
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );
