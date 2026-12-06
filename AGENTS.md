@@ -45,3 +45,4 @@
 - Staff hours lock: staff act only Mon–Sat 09:30–18:30 Europe/Istanbul by server clock — RESTRICTIVE `staff_working_hours_only` on every RLS table (new tables too), is_admin_or_staff*, _shared/staffHours.ts in adminAuth/smsAuth; UI checks are cosmetic.
 - Divan panel gate: when enabled, admin-panel-login checks the owner's TOTP/backup code and binds the JWT session_id in panel_gate_sessions; RESTRICTIVE `panel_gate_required` on every RLS table (new tables too) + panelGateOk in adminAuth/smsAuth — hiding the form alone is cosmetic.
 - Psych tests retired from all UI; /test* redirect home; data kept for history.
+- Specialists read patient data (appointments, approved questions, test results, client notes) only while specialists.is_active — enforced in RLS so unpaid accounts cannot see patients.
