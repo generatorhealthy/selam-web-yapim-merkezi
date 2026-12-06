@@ -26,7 +26,7 @@ export default function QuestionApprovals() {
       const { error } = await (supabase as any).from("specialist_questions").update({ status, reviewed_at: new Date().toISOString(), reviewed_by: u.user?.id }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: (_d, v) => { qc.invalidateQueries({ queryKey: ["specialist-questions"] }); toast({ title: v.status === "approved" ? "Soru onaylandı, uzmana iletildi" : "Soru reddedildi" }); },
+    onSuccess: (_d, v) => { qc.invalidateQueries({ queryKey: ["specialist-questions"] }); toast({ title: v.status === "approved" ? "Soru onaylandı, uzmana iletildi" : "Soru reddedildi", description: v.status === "approved" ? "Panel bildirimi oluşturuldu. SMS kuyruğa alındı; gönderimler 5 dakikada bir işlenir." : undefined }); },
     onError: () => toast({ title: "İşlem yapılamadı", variant: "destructive" }),
   });
   const pending = data.filter(q => q.status === "pending");

@@ -6,6 +6,8 @@ import { maskAskerName } from "@/lib/askerMask";
 export default function SpecialistQuestionsPanel({ specialistId }: { specialistId: string }) {
   const { data = [], isLoading } = useQuery({
     queryKey: ["my-questions", specialistId],
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await (supabase as any).from("specialist_questions").select("id,asker_name,question,created_at").eq("specialist_id", specialistId).eq("status", "approved").order("created_at", { ascending: false });
       if (error) throw error; return data as any[];

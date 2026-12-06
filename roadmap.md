@@ -1,3 +1,8 @@
+# 6 Aralık 2026 — Onay sonrası soru bildirimi
+- [ ] Onayla birlikte yalnız ilgili aktif uzmana genel SMS kuyruğu ve içeriksiz panel bildirimi oluşturma; eski sorulara toplu gönderim yok.
+- [ ] Panel sayacı, bildirim okundu durumu ve canlı yenileme; soru/telefon bildirimlere dahil edilmez.
+- [ ] Sentetik SQL ve panel doğrulaması, ayrı canlı yayın onayı; gerçek kişiye deneme SMS gönderilmez.
+
 # 6 Aralık 2026 — Blog kutularında taşma
 - [x] Yazı/yan kutu sütunları, uzun başlıklar ve tikli listeler için ortak taşma koruması eklendi; boşluk kodları temizlendi.
 - [x] İki kamu kaynağından 2.746 içerik (1.611 tekil bağlantı) 1440/830/390/320 genişliklerinde tarandı: içerik taşması yok; gönderilen gerçek Nurhayat Bidav yazısı üç boyutta doğrulandı.
