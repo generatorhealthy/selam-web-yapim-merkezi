@@ -56,8 +56,8 @@ const sha256 = async (t: string) => Array.from(new Uint8Array(await crypto.subtl
 /** Public card start: the caller must hold the one-time checkout secret bound to this order when it was created. */
 async function publicStart(orderId: string, token: unknown, req: Request) {
   if (typeof token !== "string" || !/^[A-Za-z0-9_-]{32,128}$/.test(token)) return json({ error: "Ödeme oturumu doğrulanamadı" }, 403);
-  const { data: t } = await db.from("garanti_checkout_tokens").select("token_hash,created_at").eq("order_id", orderId).maybeSingle();
-  if (!t || t.token_hash !== await sha256(token) || Date.now() - new Date(t.created_at).getTime() > 2 * 3600_000)
+  const { data: t } = await db.from("garanti_checkout_tokens").select("token_hash").eq("order_id", orderId).maybeSingle();
+  if (!t || t.token_hash !== await sha256(token))
     return json({ error: "Ödeme oturumu doğrulanamadı" }, 403);
   return start(orderId, req, null);
 }
@@ -65,11 +65,10 @@ async function publicStart(orderId: string, token: unknown, req: Request) {
 async function start(orderId: string, req: Request, adminId: string | null, totalPayments = CFG.totalPayments) {
   const { data: s } = await db.from("garanti_settings").select("enabled").maybeSingle();
   if (!s?.enabled) return json({ error: "Garanti BBVA ödemesi henüz aktif değil" }, 403); // real 7.500 TL test stays locked until activation
-  const { data: o } = await db.from("orders").select("id,status,amount,customer_name,customer_email,customer_phone,package_name,created_at").eq("id", orderId).maybeSingle();
+  const { data: o } = await db.from("orders").select("id,status,amount,customer_name,customer_email,customer_phone,package_name").eq("id", orderId).maybeSingle();
   if (!o || o.status !== "pending") return json({ error: "Sipariş ödemeye uygun değil" }, 409);
-  // Ownership mitigation: card start is only allowed right after checkout creates the order (2h window),
-  // and a signed-in caller may only start orders on their own e-mail.
-  if (!o.created_at || Date.now() - new Date(o.created_at).getTime() > 2 * 3600_000) return json({ error: "Sipariş süresi doldu, lütfen yeniden sipariş oluşturun" }, 409);
+  // Order age is not authorization: public checkout requires its bound secret;
+  // card switching requires a verified account and its own pending order.
   const auth = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (auth) {
     const { data: u } = await db.auth.getUser(auth);
