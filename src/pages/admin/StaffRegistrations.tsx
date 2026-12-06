@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { cities, popularSpecialties } from "@/components/home/data";
-import { STAFF, leaderboard } from "@/lib/growthPlan.js";
+import { leaderboard } from "@/lib/growthPlan.js";
 
 type Reg = { id: string; staff_name: string; full_name: string; phone: string | null; email: string | null; specialty: string | null; city: string | null; registration_date: string; status: string; created_at: string };
 const MONTHS = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
@@ -49,25 +49,29 @@ export default function StaffRegistrations() {
       return { total: all.count ?? 0, active: act.count ?? 0 };
     },
   });
+  const me = useQuery({
+    queryKey: ["my-registration-staff"],
+    queryFn: async () => { const { data, error } = await (supabase as any).rpc("my_registration_staff_name"); if (error) throw error; return (data as string | null) ?? null; },
+  });
   useLiveRefresh(["staff_registrations"], () => regs.refetch(), { intervalMs: 15000 });
 
   const save = useMutation({
     mutationFn: async (status: "completed" | "draft") => {
       const name = form.full_name.trim();
       if (name.length < 2) throw new Error("Ad soyad girin.");
-      if (!form.staff_name) throw new Error("Kaydı alan personeli seçin.");
+      if (!me.data) throw new Error("Bu hesap kayıt personeline bağlı değil.");
       const exp = form.experience_years === "" ? null : Number(form.experience_years);
       if (exp !== null && (!Number.isInteger(exp) || exp < 0 || exp > 70)) throw new Error("Deneyim yılı 0–70 arası olmalı.");
       const { error } = await (supabase as any).from("staff_registrations").insert({
         full_name: name, phone: form.phone.trim() || null, email: form.email.trim() || null, user_role: form.user_role,
         specialty: form.specialty || null, city: form.city || null, education: form.education.trim() || null, university: form.university.trim() || null,
         experience_years: exp, consultation_types: form.consultation_types, registration_date: form.registration_date, address: form.address.trim() || null,
-        staff_name: form.staff_name, status,
+        staff_name: me.data, status,
       });
       if (error) throw new Error(error.message.includes("row-level") ? "Kayıt eklenemedi: yetki veya çalışma saati dışında." : "Kayıt eklenemedi.");
       return status;
     },
-    onSuccess: (status) => { toast({ title: status === "draft" ? "Taslak kaydedildi" : "Kayıt oluşturuldu" }); setForm({ ...EMPTY, staff_name: form.staff_name }); qc.invalidateQueries({ queryKey: ["staff-registrations"] }); },
+    onSuccess: (status) => { toast({ title: status === "draft" ? "Taslak kaydedildi" : "Kayıt oluşturuldu" }); setForm(EMPTY); qc.invalidateQueries({ queryKey: ["staff-registrations"] }); },
     onError: (e: Error) => toast({ title: e.message, variant: "destructive" }),
   });
   const update = useMutation({
@@ -120,10 +124,10 @@ export default function StaffRegistrations() {
         <div className="gt-reg-grid">
           <div className="gt-card">
             <h3><UserPlus size={19} />Yeni uzman kaydı</h3>
-            <p className="gt-muted mb-5">Bilgileri tek ekranda tamamlayın; kayıt seçilen personelin hanesine yazılır.</p>
+            <p className="gt-muted mb-5">Bilgileri tek ekranda tamamlayın; kayıt giriş yaptığınız hesabın personeline yazılır.</p>
             <div className="gt-form">
-              <label className="gt-field span4"><span>Kaydı alan personel *</span>
-                <div className="gt-seg">{STAFF.map((s) => <button key={s} type="button" className={form.staff_name === s ? "on" : ""} onClick={() => set("staff_name", s)}>{s}</button>)}</div>
+              <label className="gt-field span4"><span>Kaydı alan personel</span>
+                <div className="gt-seg"><button type="button" className="on" disabled>{me.isLoading ? "…" : me.data ?? "Bu hesap kayıt personeline bağlı değil"}</button></div>
               </label>
               <label className="gt-field"><span>Ad Soyad *</span><input value={form.full_name} onChange={(e) => set("full_name", e.target.value)} placeholder="Ad ve soyad girin" maxLength={120} /></label>
               <label className="gt-field"><span>Telefon</span><input value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="(555) 123 45 67" inputMode="tel" maxLength={30} /></label>

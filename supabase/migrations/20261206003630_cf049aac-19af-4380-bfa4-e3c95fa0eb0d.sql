@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.stamp_staff_registration_owner() FROM public, anon, authenticated;

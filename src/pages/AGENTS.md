@@ -16,3 +16,4 @@
 - specialists.profile_only: profile visible by link (get_public_specialist_by_slug), hidden from lists/referrals (is_active=false), booking blocked by DB trigger and hidden in UI — for ex-members whose profiles stay published.
 - Soru Sor: SMS proof → specialist_question_submit; specialist sees only admin-approved (RLS). Asker phone is never stored or shown — only a SHA256 hash for the daily limit (spam guard only).
 - Hedef (/divan_paneli/hedef, admin-only) and Alınan Kayıtlar share growth.css; plan math lives only in src/lib/growthPlan.js (tested by scripts/growth-plan.test.mjs) and live counts come from the admin-only get_growth_target_stats RPC — one formula for plan and UI.
+- Alınan Kayıtlar owner (staff_name) is stamped server-side by trigger from the signed-in account email (registration_staff_for) — staff cannot credit someone else.
