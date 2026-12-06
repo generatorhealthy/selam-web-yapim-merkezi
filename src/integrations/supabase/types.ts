@@ -10918,6 +10918,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      my_registration_staff_name: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       normalize_phone_digits: { Args: { _phone: string }; Returns: string }
       normalize_ref_code: { Args: { p_text: string }; Returns: string }
       notify_search_engines_async: {
@@ -11007,6 +11011,7 @@ export type Database = {
             }
             Returns: string
           }
+      registration_staff_for: { Args: { _uid: string }; Returns: string }
       release_appointment_to_specialist: {
         Args: { p_appointment_id: string }
         Returns: {
