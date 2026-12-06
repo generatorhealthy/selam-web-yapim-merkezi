@@ -12,7 +12,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { useAdminActivityTracker } from "@/hooks/useAdminActivityTracker";
 import { ADMIN_FAVORITES, favoritesFor } from "@/lib/panelFavorites";
 import {
-  Users, UserPlus, Calendar, FileText, MessageSquare, ShoppingCart, BarChart3, Trophy, Scale, DollarSign,
+  Users, UserPlus, Inbox, Calendar, FileText, MessageSquare, ShoppingCart, BarChart3, Trophy, Scale, DollarSign,
   UserCheck, ArrowRight, ArrowUpRight, Sparkles, Zap, ClipboardCheck, Activity, Clock, MessageCircle, Phone,
   Database, Map, Image, Share2, HardDrive, CreditCard, Shield, Mail, ShieldCheck, Smartphone, Server,
   Briefcase, Handshake, TrendingUp, Search, Bell, ChevronDown, ChevronRight, Star, LayoutGrid, List,
@@ -182,6 +182,19 @@ const AdminDashboard = () => {
   });
 
   useLiveRefresh(["orders", "uzman_basvurulari", "client_referrals", "user_profiles"], () => queryClientLive.invalidateQueries({ queryKey: ["adb-kpis"] }), { enabled: isAdmin, intervalMs: 60000 });
+
+  const newLeads = useQuery({
+    queryKey: ["adb-new-leads", user?.id],
+    enabled: isAdmin,
+    refetchInterval: 5000,
+    refetchIntervalInBackground: false,
+    queryFn: async () => {
+      const { count, error } = await supabase.from("danisan_basvurulari").select("id", { count: "exact", head: true }).eq("status", "new");
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+  useLiveRefresh(["danisan_basvurulari"], () => queryClientLive.invalidateQueries({ queryKey: ["adb-new-leads"] }), { enabled: isAdmin, intervalMs: 60000 });
 
   const pending = useQuery({
     queryKey: ["adb-pending", user?.id],
@@ -920,6 +933,7 @@ const AdminDashboard = () => {
     { label: "Yeni uzman başvurusu", value: k?.newApplications, values: k?.apps, note: "Yeni gelen / görüşülmemiş başvurular", icon: UserPlus, route: "/divan_paneli/uzman-basvurulari" },
     { label: "Ödeme bekleyen siparişler", value: k?.pendingOrders, values: k?.pendingSeries, note: "Tüm ödeme yöntemleri", icon: Wallet, route: "/divan_paneli/orders" },
     { label: "Bugünkü kayıt ve sipariş", value: k?.newCustomersToday, values: k?.newCustomers, note: "Son 7 günde kayıt olup bugün sipariş veren kişi", icon: ShoppingCart, route: "/divan_paneli/orders" },
+    { label: "Yeni gelen danışanlar", value: newLeads.data, values: undefined, note: "Henüz aranmamış danışan başvuruları", icon: Inbox, route: "/divan_paneli/meta-leads" },
   ];
 
   const p = pending.data;
