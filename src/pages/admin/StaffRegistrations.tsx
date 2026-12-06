@@ -105,7 +105,7 @@ export default function StaffRegistrations() {
     <div className="gt-page">
       <div className="gt-hero" style={{ paddingBottom: 170 }}>
         <div className="gt-wrap">
-          <button type="button" className="gt-back" onClick={() => navigate("/divan_paneli")}><ArrowLeft size={17} />Divan Paneline Dön</button>
+          <button type="button" className="gt-back" onClick={() => navigate("/divan_paneli/dashboard")}><ArrowLeft size={17} />Divan Paneline Dön</button>
           <div className="gt-left">
             <h1 className="gt-title">Alınan Kayıtlar</h1>
             <div className="gt-crumb">Yönetim / Uzmanlar / Alınan Kayıtlar</div>

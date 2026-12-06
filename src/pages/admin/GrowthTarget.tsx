@@ -102,7 +102,7 @@ export default function GrowthTarget() {
     <div className="gt-page">
       <div className="gt-hero">
         <div className="gt-wrap">
-          <button type="button" className="gt-back" onClick={() => navigate("/divan_paneli")}><ArrowLeft size={17} />Divan Paneline Dön</button>
+          <button type="button" className="gt-back" onClick={() => navigate("/divan_paneli/dashboard")}><ArrowLeft size={17} />Divan Paneline Dön</button>
           <div className="gt-center">
             <div className="gt-eyebrow">Büyüme merkezi · Hedef takibi</div>
             <h1 className="gt-title">Hedefine her gün biraz daha yakın.</h1>
