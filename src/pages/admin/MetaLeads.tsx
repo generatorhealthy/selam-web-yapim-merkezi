@@ -1,7 +1,10 @@
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { isCallbackDue } from "@/lib/panelListFilters";
 import "./panel-pages.css";
-import { LayoutGrid, List } from "lucide-react";
+import { LayoutGrid, List, Users, CalendarDays, Inbox } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import ClientReferrals from "./ClientReferrals";
+import ClientCalendar from "./ClientCalendar";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -203,6 +206,9 @@ export const loadAllLeads = (force = false): Promise<any[]> => {
 
 const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const { userProfile: ivrRole } = useUserRole();
+  const [viewParams, setViewParams] = useSearchParams();
+  const view = embedded ? "leads" : (viewParams.get("gorunum") || "leads");
+  const setView = (v: string) => setViewParams((prev) => { const n = new URLSearchParams(prev); if (v === "leads") n.delete("gorunum"); else n.set("gorunum", v); return n; }, { replace: true });
   const [statisticsOpen, setStatisticsOpen] = useState(false);
   const [dueOnly, setDueOnly] = useState(false);
   const [listView, setListView] = useState(false);
@@ -429,6 +435,26 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
     return acc;
   }, {} as Record<string, number>);
 
+  const viewTabs = embedded ? null : (
+    <div className="ap-view-tabs" role="tablist" aria-label="Danışan sayfaları">
+      {[["leads","Danışan Başvuruları",Inbox],["yonlendirme","Danışan Yönlendirme",Users],["takvim","Danışan Takvimi",CalendarDays]].map(([v,label,Icon]: any)=>(
+        <button key={v} type="button" role="tab" aria-selected={view===v} className={`ap-view-tab ${view===v?"is-active":""}`} onClick={()=>setView(v)}><Icon size={16}/>{label}</button>
+      ))}
+    </div>
+  );
+
+  if (view === "yonlendirme" || view === "takvim") return (
+    <div className="ap-page flex flex-col">
+      <HorizontalNavigation />
+      <main className="ap-inner w-full flex-1">
+        <AdminBackButton />
+        {viewTabs}
+        {view === "yonlendirme" ? <ClientReferrals key="yonlendirme" embedded /> : <ClientCalendar key="takvim" embedded />}
+      </main>
+      <Footer />
+    </div>
+  );
+
   if (statisticsOpen && ivrRole?.role === "admin") return (
     <div className="ap-page flex flex-col">
       {!embedded && <HorizontalNavigation />}
@@ -442,6 +468,7 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
       {!embedded && <HorizontalNavigation />}
       <main className="ap-inner w-full flex-1">
         {!embedded && <AdminBackButton />}
+        {viewTabs}
 
         <div className="ap-heading"><div><div className="ap-crumb">Danışanlar &amp; Randevu / Danışan Yönlendirme Sistemi</div><h1>Danışan yönlendirme sistemi</h1><p>Meta reklamlarından gelen danışan başvuruları</p></div>
           <div className="ap-actions"><span className="ap-live"><span className="ap-live-dot"/>Otomatik · 15 dk</span><Button className="ap-primary" onClick={handleSync} disabled={syncing}><RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`}/>{syncing ? 'Güncelleniyor...' : 'Şimdi Güncelle'}</Button></div>
