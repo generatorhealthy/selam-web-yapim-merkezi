@@ -5,6 +5,7 @@ CREATE TABLE public.specialist_question_notifications (
   read_at timestamptz,
   sms_id uuid NOT NULL UNIQUE
 );
+REVOKE ALL ON public.specialist_question_notifications FROM PUBLIC, anon, authenticated;
 GRANT SELECT, UPDATE(read_at) ON public.specialist_question_notifications TO authenticated;
 GRANT ALL ON public.specialist_question_notifications TO service_role;
 ALTER TABLE public.specialist_question_notifications ENABLE ROW LEVEL SECURITY;

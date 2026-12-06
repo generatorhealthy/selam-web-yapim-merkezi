@@ -8950,6 +8950,53 @@ export type Database = {
           },
         ]
       }
+      specialist_question_notifications: {
+        Row: {
+          created_at: string
+          id: string
+          read_at: string | null
+          sms_id: string
+          specialist_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          read_at?: string | null
+          sms_id: string
+          specialist_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sms_id?: string
+          specialist_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "specialist_question_notifications_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "specialist_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "specialist_question_notifications_specialist_id_fkey"
+            columns: ["specialist_id"]
+            isOneToOne: false
+            referencedRelation: "public_specialists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "specialist_question_notifications_specialist_id_fkey"
+            columns: ["specialist_id"]
+            isOneToOne: false
+            referencedRelation: "specialists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       specialist_questions: {
         Row: {
           asker_name: string

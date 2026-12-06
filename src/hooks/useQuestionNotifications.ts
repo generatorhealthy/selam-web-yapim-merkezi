@@ -14,11 +14,11 @@ export function useQuestionNotifications(specialistId?: string) {
     refetchOnWindowFocus: true,
     queryFn: async () => {
       if (!specialistId) return [];
-      const { data, error } = await supabase.from("specialist_question_notifications" as never)
+      const { data, error } = await supabase.from("specialist_question_notifications")
         .select("id,specialist_id,created_at,read_at").eq("specialist_id", specialistId)
         .order("created_at", { ascending: false }).limit(200);
       if (error) throw error;
-      return (data || []) as unknown as QuestionNotice[];
+      return (data || []) as QuestionNotice[];
     },
   });
   useEffect(() => {
@@ -34,7 +34,7 @@ export function useQuestionNotifications(specialistId?: string) {
   const markRead = useMutation({
     mutationFn: async (id: string) => {
       if (!specialistId) throw new Error("Uzman oturumu gerekli");
-      const { error } = await (supabase as any).from("specialist_question_notifications")
+      const { error } = await supabase.from("specialist_question_notifications")
         .update({ read_at: new Date().toISOString() }).eq("id", id).eq("specialist_id", specialistId).is("read_at", null);
       if (error) throw error;
     },

@@ -23,6 +23,7 @@ with tempfile.TemporaryDirectory(prefix='question-notifications-') as tmp:
  try:
   q('''CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
   CREATE SCHEMA auth; GRANT USAGE ON SCHEMA auth TO authenticated;
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon,authenticated;
   CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
   CREATE FUNCTION public.is_admin_or_staff() RETURNS boolean LANGUAGE sql AS $$ SELECT current_setting('request.jwt.claim.sub',true)='33333333-3333-4333-8333-333333333333' $$;
   CREATE FUNCTION public.panel_gate_ok() RETURNS boolean LANGUAGE sql AS $$ SELECT coalesce(current_setting('test.gate',true),'open') <> 'closed' $$;
