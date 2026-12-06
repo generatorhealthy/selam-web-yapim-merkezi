@@ -64,7 +64,6 @@ const QUICK = [
   { title: "Panel Güvenliği", route: "/divan_paneli/panel-guvenligi" },
   { title: "Görüşme Raporları", route: "/divan_paneli/call-reports" },
   { title: "Sözleşmeler", route: "/divan_paneli/contracts" },
-  { title: "Danışan Takvimi", route: "/divan_paneli/client-calendar" },
   { title: "Uzman Başvuruları", route: "/divan_paneli/specialist-applications" },
   { title: "E-posta Logları", route: "/divan_paneli/email-logs" },
   { title: "Santral Hizmeti", route: "/divan_paneli/pbx-management" },
@@ -355,7 +354,7 @@ const AdminDashboard = () => {
       staffOnly: true
     },
     {
-      title: "Danışan Yönlendirme Sistemi",
+      title: "Danışan Aktarım Sistemi",
       description: "Meta reklamlarından gelen danışan başvuruları",
       icon: UserCheck,
       gradient: "from-rose-500 via-pink-500 to-fuchsia-600",
@@ -375,30 +374,6 @@ const AdminDashboard = () => {
       shadowColor: "shadow-indigo-500/20",
       route: "/divan_paneli/uzman-basvurulari",
       buttonText: "Başvuruları Görüntüle",
-      adminOnly: false,
-      staffOnly: true
-    },
-    {
-      title: "Danışan Yönlendirme",
-      description: "Aylık danışan yönlendirme takibi",
-      icon: UserCheck,
-      gradient: "from-orange-500 via-amber-500 to-yellow-600",
-      bgGradient: "from-orange-50 to-yellow-50",
-      shadowColor: "shadow-orange-500/20",
-      route: "/divan_paneli/client-referrals",
-      buttonText: "Yönlendirmeleri Görüntüle",
-      adminOnly: false,
-      staffOnly: true
-    },
-    {
-      title: "Danışan Takvimi",
-      description: "Ödeme günlerine göre uzman takibi",
-      icon: Calendar,
-      gradient: "from-purple-500 via-indigo-500 to-blue-600",
-      bgGradient: "from-purple-50 to-blue-50",
-      shadowColor: "shadow-purple-500/20",
-      route: "/divan_paneli/client-calendar",
-      buttonText: "Takvimi Görüntüle",
       adminOnly: false,
       staffOnly: true
     },

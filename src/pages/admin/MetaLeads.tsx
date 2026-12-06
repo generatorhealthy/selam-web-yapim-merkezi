@@ -470,7 +470,7 @@ const MetaLeads = ({ embedded = false }: { embedded?: boolean } = {}) => {
         {!embedded && <AdminBackButton />}
         {viewTabs}
 
-        <div className="ap-heading"><div><div className="ap-crumb">Danışanlar &amp; Randevu / Danışan Yönlendirme Sistemi</div><h1>Danışan yönlendirme sistemi</h1><p>Meta reklamlarından gelen danışan başvuruları</p></div>
+        <div className="ap-heading"><div><div className="ap-crumb">Danışanlar &amp; Randevu / Danışan Aktarım Sistemi</div><h1>Danışan aktarım sistemi</h1><p>Meta reklamlarından gelen danışan başvuruları</p></div>
           <div className="ap-actions"><span className="ap-live"><span className="ap-live-dot"/>Otomatik · 15 dk</span><Button className="ap-primary" onClick={handleSync} disabled={syncing}><RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`}/>{syncing ? 'Güncelleniyor...' : 'Şimdi Güncelle'}</Button></div>
         </div>
         {SHOW_AI_CALL_PANEL && (
