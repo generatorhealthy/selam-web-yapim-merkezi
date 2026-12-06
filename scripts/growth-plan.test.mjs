@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PLAN, SCENARIOS, targetMonth, churnOf, leaderboard } from "../src/lib/growthPlan.js";
+import { PLAN, SCENARIOS, targetMonth, churnOf, leaderboard, pricePlanFromPortfolio } from "../src/lib/growthPlan.js";
 
 const end = (rows, ym) => rows.find((r) => r.month === ym).closing;
 
@@ -25,4 +25,21 @@ test("hedef aralık 2028'de aşılır, kayıp 0,5 yukarı yuvarlanır", () => {
 test("liderlik taslakları saymaz ve çoktan aza sıralar", () => {
   const rows = [{ staff_name: "Sema" }, { staff_name: "Sema" }, { staff_name: "İrem" }, { staff_name: "Fatih", status: "draft" }];
   assert.deepEqual(leaderboard(rows).map((r) => [r.name, r.count]), [["Sema", 2], ["İrem", 1], ["Fatih", 0], ["Songül", 0]]);
+});
+test("farklı aktif paket fiyatları yıl sonu ve aylık ciroda aynı ortalamayı kullanır", () => {
+  const prices = [3000, 3600, 4000, 5000];
+  const priced = pricePlanFromPortfolio(PLAN, { revenue: prices.reduce((a, b) => a + b, 0), matched: 4, active: 5 });
+  assert.equal(priced.average, 3900);
+  assert.equal(priced.rows[0].revenue, 507000);
+  assert.equal(priced.rows.find((r) => r.month === "2027-12").revenue, 2020200);
+  assert.equal(priced.rows.find((r) => r.month === "2028-12").revenue, 4001400);
+  assert.equal(priced.rows.find((r) => r.month === "2029-12").revenue, 4769700);
+  assert.equal(PLAN[0].revenue, 650000);
+});
+test("paket verisi yokken veya eşleşme bulunmazken 5000 TL tahmini kullanılmaz", () => {
+  for (const portfolio of [undefined, { revenue: 0, matched: 0 }, { revenue: 1000, matched: 0 }]) {
+    const priced = pricePlanFromPortfolio(PLAN, portfolio);
+    assert.equal(priced.average, null);
+    assert.ok(priced.rows.every((r) => r.revenue === null));
+  }
 });

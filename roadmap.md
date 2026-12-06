@@ -1,3 +1,9 @@
+# 6 Aralık 2026 — Hedef paket hesapları
+- [x] Hedef kartı/sayfası ve canlı RPC yönetici kapıları salt okunur doğrulandı; erişim kuralları değişmedi.
+- [x] Yıllık ve aylık ciro tahminleri aktif uzmanların eşleşen gerçek paket ortalamasına bağlandı; eksik fiyatlar 5.000 TL sayılmaz.
+- [x] Yedi hesap testi ve derleme geçti; canlı salt okunur toplam 305.285 TL / 90 eşleşen uzman, 3 eksik fiyat doğrulandı.
+- [ ] Gerçek yönetici oturumlu Hedef kabulü — harici Supabase oturumu bu ortamda üretilemiyor.
+
 # 5 Aralık 2026 — Kalan tüm güvenlik işleri
 - [x] Önceki denetim ve güncel kayıtlı tarama/Project monitoring envanteri karşılaştırıldı; tarama kaydı tek başına güncel açık kanıtı sayılmaz.
 - [x] İlk hesap/blog adayları ve SMS aktarım testi hazır: 14 Bun testi, 5 tarayıcı testi, 11 sentetik SQL kontrol grubu geçti; otp_codes şeması salt okunur doğrulandı.

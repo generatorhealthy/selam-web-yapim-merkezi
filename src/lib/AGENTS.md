@@ -3,3 +3,4 @@
 - Marketing session caches carry an expiry and renew before reuse; parallel callers share one issuance promise to avoid expired-token tracking loss and duplicate requests.
 - Public blog author names come from `src/lib/authorLabel.js` so app routes and prerendered HTML agree; editor signatures map to the shared label and only real specialist names pass through.
 - Legacy order names use orderPackageDisplayName for display; preserve persisted billing names, amounts and signed snapshots to avoid rewriting historical evidence.
+- Growth forecasts use pricePlanFromPortfolio with the admin-only live revenue RPC; missing prices remain unknown and the document's customer-count scenarios stay separate from live pricing.

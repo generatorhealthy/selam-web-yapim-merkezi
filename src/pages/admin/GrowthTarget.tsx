@@ -7,7 +7,7 @@ import { ArrowLeft, CalendarDays, Check, Target, TrendingDown, TrendingUp, Users
 import { supabase } from "@/integrations/supabase/client";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useLiveRefresh } from "@/hooks/useLiveRefresh";
-import { PLAN, PLAN_START, PLAN_TARGET, SCENARIOS, TASKS, targetMonth, meetingsFor, plannedNew } from "@/lib/growthPlan.js";
+import { PLAN, PLAN_START, PLAN_TARGET, SCENARIOS, TASKS, targetMonth, meetingsFor, plannedNew, pricePlanFromPortfolio } from "@/lib/growthPlan.js";
 
 type Stats = { active: number; total: number; inactive_this_month: number; monthly: { month: string; new: number }[]; daily: { day: string; new: number }[]; channels: Record<string, number> };
 
@@ -55,6 +55,7 @@ export default function GrowthTarget() {
     queryFn: async () => { const { data, error } = await (supabase as any).rpc("get_growth_target_revenue"); if (error) throw error; return data as { revenue: number; matched: number; active: number }; },
   });
   useLiveRefresh(["specialists", "automatic_orders"], () => { refetch(); rev.refetch(); }, { enabled: isAdmin, intervalMs: 30000 });
+  const pricing = useMemo(() => pricePlanFromPortfolio(PLAN, rev.isError ? undefined : rev.data), [rev.data, rev.isError]);
 
   const today = istanbulDay();
   const ym = today.slice(0, 7);
@@ -118,7 +119,8 @@ export default function GrowthTarget() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <div className="gt-big">{fmt(v.active)} / {fmt(PLAN_TARGET)} <small>aktif müşteri</small></div>
-                <div className="gt-muted mt-1">%{v.pct.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} tamamlandı · aylık ciro potansiyeli {rev.data ? tl(Number(rev.data.revenue)) : "—"}</div>
+                <div className="gt-muted mt-1">%{v.pct.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} tamamlandı · aylık ciro potansiyeli {rev.data && !rev.isError ? tl(Number(rev.data.revenue)) : "—"}</div>
+                {rev.data && !rev.isError && <div className="gt-note mt-2">Paket tutarı eşleşen {rev.data.matched} / {rev.data.active} aktif uzman{rev.data.active > rev.data.matched ? ` · ${rev.data.active - rev.data.matched} uzmanın paket tutarı eksik; toplama ve ortalamaya dahil değil.` : "."}</div>}
               </div>
               <span className="gt-pill"><Target size={13} />Plan hedefi: {monthLabel(v.goalYm)}</span>
             </div>
@@ -174,7 +176,7 @@ export default function GrowthTarget() {
         </div>
 
         <div className="gt-card">
-          <div className="flex flex-wrap items-center justify-between gap-2"><h3>Büyümenin matematiği</h3><span className="gt-muted">Aylık %10 kayıp · 5.000 TL paket</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h3>Büyümenin matematiği</h3><span className="gt-muted">Aylık %10 kayıp · aktif paket ortalaması {pricing.average === null ? "—" : tl(pricing.average)}</span></div>
           <svg className="gt-chart" style={{ height: 260 }} viewBox="0 0 700 260" preserveAspectRatio="none">
             {ticks.map((t) => <g key={t}><line x1="0" x2="700" y1={260 - (t / scenarioMax) * 244 - 4} y2={260 - (t / scenarioMax) * 244 - 4} stroke={t === 1000 ? "#16a34a" : "#eef1f8"} strokeDasharray={t === 1000 ? "6 4" : "3 4"} /></g>)}
             {Object.entries(scenarioData).map(([k, pts]) => <Line key={k} points={pts} color={scColors[k]} fill={k === "Kademeli plan"} max={scenarioMax} w={700} h={260} />)}
@@ -183,7 +185,7 @@ export default function GrowthTarget() {
           <div className="flex justify-between gt-muted"><span>Ara 26</span><span>Ara 27</span><span>Ara 28</span><span>Ara 29</span></div>
           <div className="gt-legend">{Object.keys(scenarioData).map((k) => <span key={k}><i style={{ background: scColors[k] }} />{k}</span>)}<span><i style={{ background: "#16a34a" }} />1.000 hedef çizgisi</span><span><i style={{ background: "#f59e0b" }} />Bugün</span></div>
           <div className="gt-grid3 mt-4">
-            {(["2027-12", "2028-12", "2029-12"]).map((m) => { const r = PLAN.find((x) => x.month === m)!; return <div key={m} className="rounded-2xl border border-[#edf0f8] p-4"><div className="gt-muted">{monthLabel(m)} sonu</div><div className="gt-kpi-v">{fmt(r.closing)} müşteri</div><div className="gt-muted">Aylık ciro potansiyeli {tl(r.revenue)}</div></div>; })}
+            {(["2027-12", "2028-12", "2029-12"]).map((m) => { const r = pricing.rows.find((x) => x.month === m); if (!r) return null; return <div key={m} className="rounded-2xl border border-border p-4"><div className="gt-muted">{monthLabel(m)} sonu</div><div className="gt-kpi-v">{fmt(r.closing)} müşteri</div><div className="gt-muted">Tahmini aylık ciro potansiyeli {r.revenue === null ? "—" : tl(r.revenue)}</div></div>; })}
           </div>
           <p className="gt-note mt-3">Formül: kapanış = açılış + yeni ücretli kayıt − kayıp; kayıp = açılış × %10. 35–40 kayıt/ayla denge 350–400 müşteride kalır, hedef için kapasitenin kademeli artması gerekir. Bu bir yönetim hedefidir, gerçekleşme garantisi değildir.</p>
         </div>
@@ -199,12 +201,12 @@ export default function GrowthTarget() {
           <div className="gt-scroll mt-3">
             <table className="gt-table">
               <thead><tr><th>Ay</th><th>Açılış</th><th>Yeni</th><th>Kayıp</th><th>Net</th><th>Kapanış</th><th>Ciro pot.</th><th className="!text-left">Yönetim görevi</th></tr></thead>
-              <tbody>{PLAN.map((r) => <tr key={r.month} className={r.month === ym ? "is-now" : r.month === targetMonth() ? "is-goal" : ""}>
-                <td>{monthLabel(r.month)}</td><td>{fmt(r.opening)}</td><td>{r.new}</td><td>{r.loss}</td><td>+{r.net}</td><td><b>{fmt(r.closing)}</b></td><td>{tl(r.revenue)}</td><td className="!text-left gt-muted" style={{ minWidth: 260 }}>{TASKS[r.month as keyof typeof TASKS]}</td>
+              <tbody>{pricing.rows.map((r) => <tr key={r.month} className={r.month === ym ? "is-now" : r.month === targetMonth() ? "is-goal" : ""}>
+                <td>{monthLabel(r.month)}</td><td>{fmt(r.opening)}</td><td>{r.new}</td><td>{r.loss}</td><td>+{r.net}</td><td><b>{fmt(r.closing)}</b></td><td>{r.revenue === null ? "—" : tl(r.revenue)}</td><td className="!text-left gt-muted" style={{ minWidth: 260 }}>{TASKS[r.month as keyof typeof TASKS]}</td>
               </tr>)}</tbody>
             </table>
           </div>
-          <p className="gt-note mt-3">Ciro potansiyeli = ay sonu portföyü × 5.000 TL (KDV dahil); gerçek tahsilat değildir. Her ay fiili kapanış bir sonraki ayın açılışına aktarılmalıdır.</p>
+          <p className="gt-note mt-3">Tahmini ciro potansiyeli = ay sonu portföyü × aktif uzmanların paket ortalaması ({pricing.average === null ? "paket verisi bekleniyor" : tl(pricing.average)}). Ortalama, eşleşen gerçek paket tutarlarının toplamı ÷ eşleşen aktif uzman sayısıdır; eksik fiyatlar için 5.000 TL varsayılmaz. Gelecekte aynı paket dağılımının sürmesi varsayılır; gerçek tahsilat değildir. Müşteri sayıları belgedeki büyüme planıdır.</p>
         </div>
       </div>
     </div>

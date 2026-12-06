@@ -37,6 +37,15 @@ export const SCENARIOS = {
 };
 export const targetMonth = (rows = PLAN, target = PLAN_TARGET) => rows.find((r) => r.closing >= target)?.month ?? null;
 
+/** Live portfolio mix prices forecasts; missing amounts never fall back to the document's price. */
+export function pricePlanFromPortfolio(rows, portfolio) {
+  const revenue = Number(portfolio?.revenue);
+  const matched = Number(portfolio?.matched);
+  const average = Number.isFinite(revenue) && revenue > 0 && Number.isInteger(matched) && matched > 0
+    ? revenue / matched : null;
+  return { average, rows: rows.map((row) => ({ ...row, revenue: average === null ? null : row.closing * average })) };
+}
+
 /** Görüşme ihtiyacı: %15 dönüşüm, 22 iş günü. */
 export const meetingsFor = (n, conv = 0.15) => ({ month: Math.round(n / conv), day: Math.round(n / conv / 22) });
 
