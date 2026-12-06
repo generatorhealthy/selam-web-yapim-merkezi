@@ -18,6 +18,7 @@ import { EDITOR_LABEL, authorDisplayName, isEditorName } from "@/lib/authorLabel
 import { blogCategoryOf } from "@/lib/blogCategory";
 import { blogShareImage } from "@/lib/blogShareImage";
 import { BlogNotice } from "@/components/BlogNotice";
+import { normalizeBlogWhitespace } from "@/lib/blogWhitespace.js";
 import { iconUrl } from "@/components/home/media";
 import { createSpecialtySlug } from "@/utils/doctorUtils";
 import { ChevronRight, Link2, Bookmark, Lightbulb, BadgeCheck, ArrowRight, ArrowUpRight, FileText } from "lucide-react";
@@ -82,7 +83,7 @@ const extractHeadings = (html: string): TocItem[] => {
   const headings: TocItem[] = [];
   let match;
   while ((match = headingRegex.exec(html)) !== null) {
-    const text = match[2].replace(/<[^>]*>/g, '').trim();
+    const text = new DOMParser().parseFromString(normalizeBlogWhitespace(match[2]), 'text/html').body.textContent?.trim() || '';
     if (text) {
       const id = text
         .toLowerCase()
@@ -113,7 +114,7 @@ const extractFaqFromContent = (html: string): { question: string; answer: string
 // Add IDs to headings in HTML for anchor links
 const addHeadingIds = (html: string): string => {
   return html.replace(/<h([2-3])([^>]*)>(.*?)<\/h[2-3]>/gi, (match, level, attrs, content) => {
-    const text = content.replace(/<[^>]*>/g, '').trim();
+    const text = new DOMParser().parseFromString(normalizeBlogWhitespace(content), 'text/html').body.textContent?.trim() || '';
     const id = text
       .toLowerCase()
       .replace(/[^a-z0-9\u00e7\u011f\u0131\u00f6\u015f\u00fc\s-]/g, '')
@@ -287,7 +288,7 @@ const BlogDetail = () => {
   // Memoized TOC and FAQ extraction
   const tocItems = useMemo(() => blog ? extractHeadings(blog.content) : [], [blog]);
   const faqItems = useMemo(() => blog ? extractFaqFromContent(blog.content) : [], [blog]);
-  const processedContent = useMemo(() => blog ? addHeadingIds(blog.content.replace(/\n/g, '<br>')) : '', [blog]);
+  const processedContent = useMemo(() => blog ? addHeadingIds(normalizeBlogWhitespace(blog.content)) : '', [blog]);
 
   // E-E-A-T: Gerçek yazar / uzman inceleme bilgisi
   const reviewer = useMemo(() => {
@@ -582,7 +583,7 @@ const BlogDetail = () => {
                 {tocOpen && <nav>{h2s.map((t) => <a key={t.id} href={`#${t.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(t.id)?.scrollIntoView({ behavior: 'smooth' }); setTocOpen(false); }}>{t.text}</a>)}</nav>}
               </div>
             )}
-            <SafeHtmlContent content={processedContent} className="bd-prose" />
+            <SafeHtmlContent content={processedContent} className="bd-prose" preserveHeadingIds />
 
             {reviewer && (
               <div className="bd-note"><ShieldCheck size={20} /><div><p>Bu içerik <strong>{reviewer.displayName}</strong> tarafından incelenmiştir.</p>{reviewedDate && <p className="opacity-80">Son güncelleme / inceleme: {new Date(reviewedDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</p>}</div></div>

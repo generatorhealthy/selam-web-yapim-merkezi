@@ -7,6 +7,7 @@ import { Clock, Eye, Share2, BookOpen } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { authorDisplayName } from "@/lib/authorLabel";
 import { BLOG_NOTICE_TEXT, BLOG_NOTICE_TITLE } from "@/lib/blogNotice";
+import { normalizeBlogWhitespace } from "@/lib/blogWhitespace.js";
 
 const isNativeApp = Capacitor.isNativePlatform();
 
@@ -257,7 +258,7 @@ export default function MobileBlogDetail() {
                 lineHeight: 1.75,
               }}
             >
-              <SafeHtmlContent content={blog.content.replace(/\n/g, "<br>")} />
+              <SafeHtmlContent content={normalizeBlogWhitespace(blog.content)} className="break-words [&_*]:min-w-0 [&_*]:max-w-full" />
             </div>
           </div>
 

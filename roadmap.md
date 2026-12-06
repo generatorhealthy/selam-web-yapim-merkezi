@@ -1,3 +1,8 @@
+# 6 Aralık 2026 — Blog kutularında taşma
+- [x] Yazı/yan kutu sütunları, uzun başlıklar ve tikli listeler için ortak taşma koruması eklendi; boşluk kodları temizlendi.
+- [x] İki kamu kaynağından 2.746 içerik (1.611 tekil bağlantı) 1440/830/390/320 genişliklerinde tarandı: içerik taşması yok; gönderilen gerçek Nurhayat Bidav yazısı üç boyutta doğrulandı.
+- [x] Beş boşluk/bilgilendirme ve gerçek prerender adapter testi geçti; gerçek başlık bağlantısı çalıştı, derleme başarılı. Mağaza uygulaması ve Hostinger yayını bu yerel kontrolün kapsamında değil.
+
 # 6 Aralık 2026 — Alınan Kayıtlar silme
 - [x] Listede admin-only silme düğmesi ve kişi adını gösteren onay penceresi eklendi; uzman hesabı silinmez.
 - [x] Canlı kısıtlayıcı silme politikası yalnız admin için uygulandı; diğer kayıt işlemleri değişmez.

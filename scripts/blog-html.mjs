@@ -8,5 +8,5 @@ export function cleanBlogHtml(html, purify) {
     ALLOWED_ATTR: ['href', 'target', 'rel', 'src', 'alt', 'title', 'class', 'style', 'width', 'height', 'data-list'],
     FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button'],
     ALLOW_DATA_ATTR: false,
-  }).replace(/<h1(\s[^>]*)?>/gi, '<h2>').replace(/<\/h1>/gi, '</h2>');
+  }).replace(/&(?:amp;)*nbsp;|&#0*160;|&#x0*a0;|\u00a0/gi, ' ').replace(/<h1(\s[^>]*)?>/gi, '<h2>').replace(/<\/h1>/gi, '</h2>');
 }

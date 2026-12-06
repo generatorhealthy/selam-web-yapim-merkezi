@@ -5,3 +5,4 @@
 - Legacy order names use orderPackageDisplayName for display; preserve persisted billing names, amounts and signed snapshots to avoid rewriting historical evidence.
 - Growth forecasts use pricePlanFromPortfolio with the admin-only live revenue RPC; missing prices remain unknown and the document's customer-count scenarios stay separate from live pricing.
 - Staff tracking deletion uses deleteStaffRegistration and requires one returned deleted ID; admin-only restrictive RLS protects the operation and specialist accounts are never deleted by this action.
+- Blog whitespace normalization removes editor nonbreaking spaces only at rendering; preserve stored text, checklist markup and sanitized heading anchors, with bounded article/sidebar grid tracks.

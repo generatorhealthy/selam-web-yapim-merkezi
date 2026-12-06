@@ -27,11 +27,11 @@ export const sanitizeEmail = (email: string): string => {
   return sanitized.substring(0, 100); // Reasonable email length limit
 };
 
-export const sanitizeHtml = (html: string): string => {
+export const sanitizeHtml = (html: string, preserveHeadingIds = false): string => {
   return DOMPurify.sanitize(html, {
     // Stricter HTML sanitization for security
     ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li'],
-    ALLOWED_ATTR: ['class'], // Removed potentially dangerous attributes
+    ALLOWED_ATTR: preserveHeadingIds ? ['class', 'id'] : ['class'],
     FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'input', 'button'],
     FORBID_ATTR: ['onclick', 'onload', 'onerror', 'onmouseover', 'onfocus', 'onblur'],
   });
