@@ -1,7 +1,8 @@
 # 6 Aralık 2026 — Onay sonrası soru bildirimi
-- [ ] Onayla birlikte yalnız ilgili aktif uzmana genel SMS kuyruğu ve içeriksiz panel bildirimi oluşturma; eski sorulara toplu gönderim yok.
-- [ ] Panel sayacı, bildirim okundu durumu ve canlı yenileme; soru/telefon bildirimlere dahil edilmez.
-- [ ] Sentetik SQL ve panel doğrulaması, ayrı canlı yayın onayı; gerçek kişiye deneme SMS gönderilmez.
+- [x] Onayla birlikte yalnız ilgili aktif uzmana genel SMS kuyruğu ve içeriksiz panel bildirimi oluşturuldu; eski sorulara toplu gönderim yok.
+- [x] Panel sayacı, bildirim okundu durumu ve canlı yenileme eklendi; soru/telefon bildirimlere dahil edilmez.
+- [x] Altı sentetik SQL kontrol grubu, 1440/390 örnek oturumlu panel ve okundu akışı geçti; onaylı canlı migration ve daraltılmış grant doğrulandı.
+- [ ] Gerçek uzman oturumlu onay→SMS teslim kabulü — harici Supabase oturumu üretilemiyor; gerçek kişiye deneme SMS gönderilmedi.
 
 # 6 Aralık 2026 — Blog kutularında taşma
 - [x] Yazı/yan kutu sütunları, uzun başlıklar ve tikli listeler için ortak taşma koruması eklendi; boşluk kodları temizlendi.
